@@ -215,7 +215,7 @@ Cada integrante aporta su punto de vista y su "granito de arena" para que los si
 </td>
 <td>
 
-**👁️ Punto de vista:** *"Cuanta más autonomía le damos a un agente, más importante es que cada acción sea controlada, trazable y reversible."*
+**👁️ Punto de vista:** *"Cuanta más autonomía le damos a un agente, mas importante es que cada acción sea controlada, trazable y reversible."*
 
 **🔐 Su aporte:**
 - Define permisos mínimos, sandboxing y **guardrails** para cada agente.
