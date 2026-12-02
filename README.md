@@ -230,7 +230,7 @@ Cada decisión de July se apoya en un marco de referencia, en tres niveles: la *
 
 > Es el stack habitual del equipo CoreSystems-AI. **July se construye con las tecnologías de la cooperativa**: Angular y React, .NET 10, Oracle y Jenkins con Groovy ([SAD-05](Documentacion/Arquitectura/3-vista-de-desarrollo/stack_tecnologico_PJL.md), vigente desde la decisión D-01 de [REV-04](Documentacion/Complementarios/revisiones/revision-inconsistencias-repositorio.md)).
 
-| Rol | 🌐 Web | 📱 Móvil | 🤖 Agentes / IA |
+| Rol | 🌐 Web | 📱 Móvil | 🤖 Agentes / 🤖IA |
 |---|---|---|---|
 | 🏗️ Arquitectura | Microservicios por capacidad desde el inicio | API-first compartida con web | Orquestación y MCP |
 | 🛡️ Seguridad | OWASP ASVS, OAuth 2.0 / OIDC | OWASP MASVS, almacenamiento seguro | Guardrails y auditoría |
