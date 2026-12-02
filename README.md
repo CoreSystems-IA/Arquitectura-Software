@@ -211,7 +211,7 @@ Cada decisión de July se apoya en un marco de referencia, en tres niveles: la *
 </details>
 
 <details>
-<summary><b>🚫 Evaluadas y no adoptadas</b></summary>
+<summary><b> Evaluadas y no adoptadas</b></summary>
 
 <br/>
 
