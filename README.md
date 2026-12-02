@@ -194,7 +194,7 @@ Cada decisión de July se apoya en un marco de referencia, en tres niveles: la *
 </details>
 
 <details>
-<summary><b>📐 Arquitectura y modelado</b></summary>
+<summary><b> Arquitectura y modelado</b></summary>
 
 <br/>
 
