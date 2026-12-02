@@ -1,6 +1,6 @@
 # Especificación de casos de uso · July · solo pasos
 
-**ID:** CU-09 · **Versión:** 2.1 · **Fecha:** 2026-11-04 · **Estado:** Borrador  
+**ID:** CU-09 · **Versión:** 2.2 · **Fecha:** 2026-12-01 · **Estado:** Borrador  
 **Deriva de:** CU-08 ([`especificaciones-casos-de-uso.md`](especificaciones-casos-de-uso.md))  
 
 Las tres especificaciones unificadas de CU-08, una por flujo de valor, solo con la oración de cada paso y el caso de nivel 3 que realiza. La descomposición en sujeto, método, entidad y relación está en CU-08.
@@ -107,6 +107,11 @@ Las tres especificaciones unificadas de CU-08, una por flujo de valor, solo con 
 | 31i | **Sistema core** devuelve la condición «por verificar» por tiempo agotado a **July**. Continúa en el paso 32. | 1.2.2.2 |
 | | *A10 · El prospecto llegó por el widget web y aún no hay teléfono (reemplaza los pasos 30 a 32)* | |
 | 30j | **July** registra el lead con la condición «por verificar» en el **Lead**. Continúa en el paso 33. | 1.2.2.3 |
+| | *A11 · El prospecto retira su consentimiento (después del paso 34; regla R2, igual después de cualquier paso posterior al 21)* | |
+| 35k | **Prospecto** retira el consentimiento de datos a **July**. | 1.2.1.2 |
+| 36k | **July** registra el consentimiento retirado en el **Prospecto**. | 1.2.1.2 |
+| 37k | **Prospecto** devuelve el consentimiento retirado a **July**. | 1.2.1.2 |
+| 38k | **July** avisa el retiro del consentimiento al **Delegado de protección de datos**. Fin. | 1.2.1.2 |
 
 ## Flujo 2 · Captura, simulación y precalificación
 
@@ -220,7 +225,7 @@ Las tres especificaciones unificadas de CU-08, una por flujo de valor, solo con 
 
 | Paso | Especificación | CU nivel 3 |
 |---|---|---|
-| | *A6 · El monto está fuera del rango de la línea (reemplaza el paso 39)* | |
+| | *A6 · El monto está fuera del rango de la línea (reemplaza el paso 39; ocurre cuando en el paso 37 el prospecto pide simular un monto distinto del que validó el paso 9)* | |
 | 39f | **Simulación** devuelve el monto fuera del rango de la línea a **July**. | 2.2.1.1 |
 | 40f | **July** valida el monto y el plazo en la **Línea de crédito**. | 2.2.1.1 |
 | 41f | **Línea de crédito** devuelve los montos mínimo y máximo permitidos a **July**. | 2.2.1.1 |
@@ -316,8 +321,8 @@ Las tres especificaciones unificadas de CU-08, una por flujo de valor, solo con 
 
 | Paso | Especificación | CU nivel 3 |
 |---|---|---|
-| | *A1 · La ficha tiene datos incompletos (reemplaza el paso 6)* | |
-| 6a | **Lead** devuelve la ficha con los datos faltantes marcados a **July**. Continúa en el paso 7. | 3.1.1.1 |
+| | *A1 · La condición de socio quedó por verificar (reemplaza el paso 6)* | |
+| 6a | **Lead** devuelve la ficha con la condición de socio «por verificar» marcada a **July**. Continúa en el paso 7. | 3.1.1.1 |
 | | *A2 · El lead ya existe en el CRM (reemplaza el paso 8)* | |
 | 8b | **CRM de la cooperativa** devuelve el identificador del registro existente a **July**. Continúa en el paso 9, que actualiza ese registro. | 3.1.2.2 |
 | | *A3 · El CRM falla y se agotan los reintentos (reemplaza el paso 10)* | |
@@ -406,4 +411,4 @@ Las tres especificaciones unificadas de CU-08, una por flujo de valor, solo con 
 ## Reglas transversales
 
 - **R1 · Consentimiento previo.** **July** no pide ni guarda datos personales mientras el consentimiento no esté aceptado; sin consentimiento solo ofrece el menú básico.
-- **R2 · Retiro del consentimiento.** Si el **Prospecto** retira su consentimiento, **July** lo registra como rechazado, deja de pedir datos personales y avisa al **Delegado de protección de datos**.
+- **R2 · Retiro del consentimiento.** Si el **Prospecto** retira su consentimiento, **July** lo registra como rechazado, deja de pedir datos personales y avisa al **Delegado de protección de datos** (flujo 1, A11).

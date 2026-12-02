@@ -2,7 +2,8 @@
 
 **ID:** REV-02 · **Versión:** 1.3 · **Fecha:** 2026-11-04 · **Estado:** Aprobado  
 **Deriva de:** REV-01, CAP-03, CU-02 a CU-09, CLS-01, CLS-02, DOM-01, DOM-02, SEC-01, ROB-01  
-**Alcance:** plan de cambios, ya ejecutado; el resultado está en la [sección 8](#8-ejecución).
+**Alcance:** plan de cambios, ya ejecutado; el resultado está en la [sección 8](#8-ejecución).  
+**Nota posterior (2026-12-01, REV-04).** El plan se conserva como se ejecutó. Desde entonces: las carpetas siguen las vistas 4+1 (`Arquitectura/01-…` a `08-…` pasaron a `0-escenarios/`, `1-vista-logica/` y `2-vista-de-procesos/`, el 2026-11-25); la cadena llega a 10 artefactos (09 · Linaje y 10 · Modelo de datos); `PanelCooperativa` es clase de CLS-02 (borde del sistema) y participante de CU-08; y CU-08 v2.2 tiene 286 pasos.
 
 Plan para rehacer la cadena de documentos de July de modo que cada artefacto salga del anterior sin tablas de conversión intermedias. Primero muestra el diagnóstico de lo que hoy rompe la cadena y después los cambios, documento por documento, en el orden en que se harán.
 

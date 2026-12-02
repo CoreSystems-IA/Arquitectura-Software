@@ -364,9 +364,9 @@ class July {
   }
 
   _retirarConsentimiento() {
-    this._regla('R2', 'Prospecto.registrarConsentimiento(false, versionAviso): July deja de pedir datos personales.');
+    this._t(1, '35k', '36k');
     this.prospecto.registrarConsentimiento(false, DATOS.version);
-    this._regla('R2', 'July avisa el retiro del consentimiento al Delegado de protección de datos.');
+    this._t(1, '37k', '38k');
     this._avisar(this.col.proteccion, 'Retiro del consentimiento');
     const menu = this._plantilla('MENU_BASICO');
     this._decir('Listo, registré el retiro de tu consentimiento y ya no te pediré datos personales. El Delegado de protección de datos quedó avisado.', { opciones: menu.opciones });

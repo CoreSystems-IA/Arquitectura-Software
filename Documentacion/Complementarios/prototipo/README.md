@@ -1,6 +1,6 @@
 # Prototipo conversacional de July
 
-**ID:** PRO-01 · **Versión:** 0.1 · **Fecha:** 2026-11-04 · **Estado:** Borrador  
+**ID:** PRO-01 · **Versión:** 0.2 · **Fecha:** 2026-12-01 · **Estado:** Borrador  
 **Deriva de:** [CU-08](../../Arquitectura/0-escenarios/03-especificacion-casos-de-uso/especificaciones-casos-de-uso.md), [CU-09](../../Arquitectura/0-escenarios/03-especificacion-casos-de-uso/especificacion-casos-de-uso-solo-pasos.md), [CLS-01](../../Arquitectura/1-vista-logica/05-diccionario-de-datos/diccionario-de-datos-etapa3.md), CLS-02, [NEG-01](../negocio/guia-negocio-cooperativa-y-captacion.md) y [REV-01](../revisiones/revision-consistencia-etapa3.md)
 
 Primer prototipo funcional del chatbot: un prospecto conversa con July mientras un panel muestra, en vivo, qué paso de CU-08 se ejecuta, qué método de CLS-02 lo realiza y qué le toca hacer a cada colaborador de la cooperativa.
@@ -23,7 +23,7 @@ Para una presentación, abre la pestaña **Escenarios** y pulsa **Reproducir** e
 
 ## Qué cubre
 
-Los tres flujos de valor de CU-08, con sus alternativos y las reglas R1 y R2. Las pruebas recorren **281 de los 282 pasos**. El que falta, F3:6a (ficha con datos incompletos), no se puede alcanzar aquí porque el flujo 3 solo arranca con la captura terminada.
+Los tres flujos de valor de CU-08 v2.2, con sus alternativos y las reglas R1 y R2 (R2 es el alternativo A11 del flujo 1). Las pruebas recorren **los 286 pasos**. F3:6a, que en CU-08 v2.1 era inalcanzable, ahora es la ficha con la condición de socio «por verificar»: lo recorre el guion «Lead que ya existe en el CRM y socio por verificar», en el que el Sistema core no responde.
 
 La simulación reproduce los valores de NEG-01: 5 000 USD a 24 meses da una cuota de 249,62 USD y un total de 5 990,89 USD, y a 36 meses una cuota de 180,76 USD.
 
@@ -65,7 +65,7 @@ El prototipo implementa las clases y los métodos de CLS-02 con sus mismos nombr
 | **Umbral de A_REVISAR** | CLS-01 no define «justo en el límite». Usa `umbralRevision`: APTO hasta el 90 % de la capacidad y A_REVISAR hasta el 100 %. | Valor y nombre del parámetro, con el Comité de crédito. |
 | **Inicio del flujo 3** | CU-08 lo dispara al terminar la precalificación. Aquí arranca después de la cita, para que `priorizar()` sepa si hay cita (criterio de CALIENTE en NEG-01). | Si CU-08 se ajusta o si la prioridad se recalcula al reservar. |
 | **Captura de datos** | Los pasos 14 y 24 de CU-08 piden varios datos juntos. Aquí se piden de uno en uno, según NEG-01 («evitar formularios largos»), y monto, plazo y destino también se aceptan en una frase. | Si la especificación lo refleja. |
-| **Atributos de apoyo** | `Mensaje.tarjeta`, `Lead.ficha`, `Simulacion.lineaCredito`, `Simulacion.tasaEfectiva` y `SolicitudCredito.fueraDeEdad` no están en CLS-01. | Cuáles pasan al modelo. |
+| **Atributos de apoyo** | `Mensaje.tarjeta`, `Lead.ficha`, `Simulacion.lineaCredito`, `Simulacion.tasaEfectiva`, `SolicitudCredito.fueraDeEdad` y `simulaciones`, `Colaborador.agenda`, `bandeja` y `publicaciones`, y la clase `Sesion` no están en CLS-01. | Decidido en REV-04 (D-05): son auxiliares de la simulación y no pasan al modelo mientras las brechas de LIN-01 sigan como propuesta. `Simulacion.lineaCredito` corresponde a la brecha B-02 y `Colaborador.bandeja`, al panel. |
 
 ## Estructura
 

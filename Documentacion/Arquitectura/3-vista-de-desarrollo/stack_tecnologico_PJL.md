@@ -3,15 +3,15 @@
 | Campo | Valor |
 |---|---|
 | **ID** | SAD-05 |
-| **Versión** | 1.1 |
-| **Fecha** | 2026-11-26 |
-| **Estado** | Borrador |
+| **Versión** | 1.2 |
+| **Fecha** | 2026-12-01 |
+| **Estado** | Vigente para el equipo (decisión D-01 de REV-04, 2026-12-01); falta la ratificación de la cooperativa |
 | **Deriva de** | SAD-04 (stack tecnológico de July, v2.0), SAD-03 (14 microservicios y plataforma), SAD-02 (controles de seguridad por rol), DAT-01 y DAT-02 (modelo y DDL de datos), CLS-01 (`PanelCooperativa`, `Canal`, `RolColaborador`) |
-| **Alimenta a** | SAD-01, vistas de implementación y despliegue |
+| **Alimenta a** | SAD-01 (vistas de implementación y despliegue), SAD-06, SAD-07, `CLAUDE.md`, INF-01 a INF-06 y el código |
 
 > **Para qué sirve.** Reorganiza el stack de SAD-04 sobre las cinco tecnologías que ya usa la Cooperativa Padre Julián Lorente (PJL): **Groovy, Angular, React, Oracle y .NET**. Construir July con lo que el equipo de TI de la cooperativa ya conoce, licencia y opera reduce el costo de mantenerlo después de la entrega. Se conservan los requisitos de SAD-04 que no dependen del lenguaje: **gateway con WSO2** y **la app móvil existente se integra, no se construye**. La [sección 12](#12-resumen-de-tecnologías) resume cada tecnología con su porqué, cómo se aplica y su fundamento.
 >
-> **Lo que no es:** no cambia la cadena de trazabilidad ni los 14 microservicios de SAD-03; cambia con qué se construyen. SAD-04 queda como la propuesta anterior hasta que la cooperativa apruebe esta. Las versiones son las vigentes a la fecha del documento y se ajustan a las que tenga instaladas la cooperativa.
+> **Lo que no es:** no cambia la cadena de trazabilidad ni los 14 microservicios de SAD-03; cambia con qué se construyen. El equipo adoptó este stack el 2026-12-01 (decisión D-01 de REV-04) y SAD-04 pasó a `Obsoleto`; la cooperativa todavía debe ratificarlo. Las versiones son las vigentes a la fecha del documento y se ajustan a las que tenga instaladas la cooperativa.
 
 ## Contenido
 

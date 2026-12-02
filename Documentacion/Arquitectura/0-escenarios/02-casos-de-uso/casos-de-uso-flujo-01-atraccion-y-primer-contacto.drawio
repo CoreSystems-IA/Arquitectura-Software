@@ -175,7 +175,11 @@
                 <mxCell id="flujo01-c58" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#C9D2E3;align=left;verticalAlign=top;spacingLeft=8;fontSize=11;" value="&lt;b&gt;Cómo leerlo&lt;/b&gt;&lt;br&gt;• El actor principal solo inicia casos de nivel 1 (etapas de valor).&lt;br&gt;• Cada nivel incluye («include») a los del nivel siguiente.&lt;br&gt;• Los actores externos solo participan en casos de nivel 3, así entre el actor principal y un externo siempre hay 3 niveles.&lt;br&gt;• Colores: azul nivel 1, dorado nivel 2, amarillo claro nivel 3; actores externos en dorado." vertex="1">
                     <mxGeometry height="100" width="620" x="220" y="1182" as="geometry"/>
                 </mxCell>
-            </root>
+            <mxCell id="flujo01-c60" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#F2C230;strokeColor=#15213A;fontSize=12;" value="&lt;b&gt;Delegado de protección de datos&lt;/b&gt;&lt;br&gt;(actor externo)" vertex="1">
+                    <mxGeometry height="70" width="36" x="1400" y="712" as="geometry"/>
+                </mxCell><mxCell id="flujo01-c61" edge="1" parent="1" source="flujo01-c28" style="endArrow=none;html=1;rounded=0;strokeColor=#8A94A8;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="flujo01-c60" value="">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell></root>
         </mxGraphModel>
     </diagram>
 </mxfile>

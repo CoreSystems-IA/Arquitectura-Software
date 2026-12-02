@@ -1,6 +1,6 @@
 # Guion de presentación del README
 
-**ID:** PRE-01 · **Versión:** 1.0 · **Fecha:** 2026-11-05 · **Estado:** Borrador  
+**ID:** PRE-01 · **Versión:** 1.1 · **Fecha:** 2026-12-01 · **Estado:** Borrador  
 **Deriva de:** [`README.md`](../../../README.md) del repositorio, [PRO-01](../prototipo/README.md), [CU-08](../../Arquitectura/0-escenarios/03-especificacion-casos-de-uso/especificaciones-casos-de-uso.md), [CLS-01](../../Arquitectura/1-vista-logica/05-diccionario-de-datos/diccionario-de-datos-etapa3.md) y el [índice de documentación](../../README.md)
 
 Guion hablado para presentar el README completo, en su mismo orden. Cada bloque dice quién habla, qué se muestra en pantalla y qué se dice. Los turnos se repartieron según el rol de cada integrante y se pueden cambiar.
@@ -22,11 +22,11 @@ Guion hablado para presentar el README completo, en su mismo orden. Cada bloque 
 | 11 | Casos de uso y especificación | 02 y 03 | Jean Pool | 1:30 |
 | 12 | Modelo de dominio y diccionario | 04 y 05 | Aaron | 1:20 |
 | 13 | Clases y secuencia | 06 y 07 | Juan | 1:10 |
-| 14 | Robustez | 08 | Jean Pool | 0:40 |
+| 14 | Robustez, linaje y modelo de datos | 08, 09 y 10 | Jean Pool y Aaron | 1:10 |
 | 15 | Un paso de punta a punta | Cadena completa | Carlos | 1:00 |
 | 16 | Demo del prototipo | Material complementario | Jean Pool y Luis | 3:00 |
 | 17 | Material complementario y cierre | Material complementario | Carlos | 1:20 |
-| | **Total** | | | **≈ 25 min** |
+| | **Total** | | | **≈ 25,5 min** |
 
 El texto hablado suma unas 2 500 palabras, cerca de 19 minutos a 130 palabras por minuto. El resto del tiempo es margen para los cambios de pantalla y la demo. Conviene cronometrar un ensayo completo.
 
@@ -162,7 +162,7 @@ El texto hablado suma unas 2 500 palabras, cerca de 19 minutos a 130 palabras po
 
 > Todo nuestro trabajo está en la carpeta Documentación, y un índice registra cada artefacto con su identificador, de qué deriva, su fecha y su estado.
 >
-> La idea central es esta cadena de ocho artefactos. Empezamos por el mapa de capacidades de negocio, y cada artefacto sale del anterior. Eso significa que cualquier clase, método o mensaje del diseño se puede rastrear hasta la capacidad de negocio que lo justifica. Nada aparece porque sí.
+> La idea central es esta cadena de diez artefactos, del mapa de capacidades al modelo de datos. Empezamos por el mapa de capacidades de negocio, y cada artefacto sale del anterior. Eso significa que cualquier clase, método o mensaje del diseño se puede rastrear hasta la capacidad de negocio que lo justifica. Nada aparece porque sí.
 >
 > Y no lo comprobamos a ojo: tenemos un script que revisa la cadena con ocho reglas, de V1 a V8, y hoy todas pasan.
 >
@@ -184,7 +184,7 @@ El texto hablado suma unas 2 500 palabras, cerca de 19 minutos a 130 palabras po
 
 > Los casos de uso salen directamente del mapa: cada capacidad se convierte en un caso de uso con el mismo nivel y el mismo número. Hay un diagrama por flujo de valor. El Prospecto inicia los casos de nivel 1, que incluyen los de nivel 2, y estos los de nivel 3. Los actores externos, como WhatsApp, el Sistema core, el CRM o el Asesor comercial, solo participan en el nivel 3.
 >
-> Después viene la especificación, que es la pieza que alimenta todo lo demás. Hay una por flujo de valor, y en total suman 282 pasos, contando los flujos alternativos: 183 llamadas y 99 retornos.
+> Después viene la especificación, que es la pieza que alimenta todo lo demás. Hay una por flujo de valor, y en total suman 286 pasos, contando los flujos alternativos: 186 llamadas y 100 retornos.
 >
 > Cada paso es una oración con un solo verbo. Y de esa oración sacamos cuatro cosas: el sujeto, el método, la entidad y la relación. Por eso la especificación no es solo texto: es la materia prima del diseño. También incluye dos reglas de protección de datos que aplican en todo momento: el consentimiento previo y el retiro del consentimiento.
 
@@ -194,7 +194,7 @@ El texto hablado suma unas 2 500 palabras, cerca de 19 minutos a 130 palabras po
 
 > El modelo de dominio recoge los conceptos del negocio que aparecen en la especificación: prospecto, conversación, solicitud, simulación, precalificación, lead, asesor, línea de crédito. Son 12 conceptos con sus atributos y asociaciones. Es deliberadamente limpio: no tiene métodos, ni tipos, ni clases del sistema. Es el negocio, sin tecnología.
 >
-> El diccionario de datos da el siguiente paso. A esos conceptos les agrega tipos, métodos y las clases del sistema: July como control; el Canal, el Sistema core y el CRM como interfaz; y los conceptos del dominio como entidades. El resultado son 17 clases, 53 métodos, 16 enumeraciones con sus transiciones de estado y 39 relaciones.
+> El diccionario de datos da el siguiente paso. A esos conceptos les agrega tipos, métodos y las clases del sistema: July como control; el Canal, el Sistema core, el CRM y el Panel de la cooperativa como interfaz; y los conceptos del dominio como entidades. El resultado son 18 clases, 53 métodos, 16 enumeraciones con sus transiciones de estado y 41 relaciones.
 >
 > La regla es simple: cada método es el verbo de un paso de la especificación, y está en la clase de quien lo recibe.
 
@@ -206,11 +206,13 @@ El texto hablado suma unas 2 500 palabras, cerca de 19 minutos a 130 palabras po
 >
 > Los diagramas de secuencia muestran esas clases en acción. Hay uno por flujo de valor, y cada caso de nivel 2 va en su propio marco. La regla más estricta está aquí: cada llamada es un método de su clase en el diagrama de clases, con los mismos parámetros, y lleva el mismo número de paso de la especificación. Si un mensaje no existe como método, la cadena está rota.
 
-### Bloque 14 · 08 Robustez
+### Bloque 14 · 08 Robustez, 09 Linaje y 10 Modelo de datos
 
-**Presenta:** Jean Pool · **En pantalla:** un diagrama de robustez
+**Presenta:** Jean Pool y Aaron · **En pantalla:** un diagrama de robustez y el diagrama entidad-relación
 
-> El último artefacto es el diagrama de robustez. También hay uno por flujo, con tres tipos de objetos: borde, que es por donde entra y sale la información; control, que es la lógica; y entidad, que son los datos. Cada control lleva el método que lo implementa, y cada conexión lleva los pasos de la especificación que la recorren.
+> **Jean Pool:** Sigue el diagrama de robustez. También hay uno por flujo, con tres tipos de objetos: borde, que es por donde entra y sale la información; control, que es la lógica; y entidad, que son los datos. Cada control lleva el método que lo implementa, y cada conexión lleva los pasos de la especificación que la recorren.
+
+> **Aaron:** La cadena termina en los datos. El linaje dice, para cada capacidad de nivel 3, qué dato crea, lee o actualiza, de dónde sale y a dónde llega. El modelo de datos lleva las clases a 26 tablas con su bitácora; en July cada tabla vive en el esquema de Oracle de su microservicio.
 
 ### Bloque 15 · Un paso de punta a punta
 
@@ -218,7 +220,7 @@ El texto hablado suma unas 2 500 palabras, cerca de 19 minutos a 130 palabras po
 
 > Para que se vea que la cadena funciona, sigamos un solo paso. En el mapa está la capacidad 1.2.1.2, «Consentimiento de datos». Esa capacidad se convierte en el caso de uso 1.2.1.2, «Aceptar el aviso de privacidad». En la especificación es el paso 20 del flujo 1: «July registra el consentimiento aceptado en el Prospecto». Prospecto es un concepto del dominio. En el diccionario y en el diagrama de clases, ese verbo es el método `registrarConsentimiento`, con los parámetros `aceptado` y `versionAviso`. En la secuencia aparece como el mensaje 20. Y en robustez es el control «Registrar consentimiento».
 >
-> Es la misma decisión en ocho artefactos, y detrás de ella está la ley de protección de datos que mencionó Alex.
+> Es la misma decisión en diez artefactos, y detrás de ella está la ley de protección de datos que mencionó Alex.
 
 ### Bloque 16 · Demo del prototipo
 
@@ -246,7 +248,7 @@ El texto hablado suma unas 2 500 palabras, cerca de 19 minutos a 130 palabras po
 
 **Luis:**
 
-> Hay que aclarar qué es real y qué no. Las pruebas recorren 281 de los 282 pasos. El que falta es la ficha con datos incompletos, que aquí no se puede alcanzar. Pero WhatsApp, el core y el CRM son simulados, la comprensión del lenguaje usa palabras clave y no un modelo de IA, y los montos, tasas y reglas son ilustrativos hasta confirmarlos con la cooperativa.
+> Hay que aclarar qué es real y qué no. Las pruebas recorren los 286 pasos, incluido el retiro del consentimiento y la ficha con la condición de socio por verificar. Pero WhatsApp, el core y el CRM son simulados, la comprensión del lenguaje usa palabras clave y no un modelo de IA, y los montos, tasas y reglas son ilustrativos hasta confirmarlos con la cooperativa.
 
 ### Bloque 17 · Material complementario y cierre
 
@@ -271,7 +273,7 @@ El texto hablado suma unas 2 500 palabras, cerca de 19 minutos a 130 palabras po
 | ¿Ya cumplen la normativa? | No lo afirmamos. No hay certificación, y de 36 entradas hay 11 parciales y 16 pendientes. Faltan, entre otros, la evaluación de impacto y el registro de actividades de tratamiento. | Alex |
 | ¿Ya logran atender en menos de 2 minutos? | Es la meta del reto. El prototipo mide la primera respuesta, pero con integraciones simuladas, así que no es una medición real. | Juan |
 | ¿Por qué la capacidad de pago es el 15 % de los ingresos? | Es un supuesto del prototipo. NEG-01 la calcula con ingresos menos gastos, pero CU-08 y CLS-01 solo capturan ingresos. Hay que decidirlo con la cooperativa. | Aaron |
-| ¿Por qué el prototipo cubre 281 y no 282 pasos? | El paso F3:6a, ficha con datos incompletos, no se puede alcanzar: en el prototipo, el flujo 3 solo arranca con la captura terminada. | Jean Pool |
+| ¿El prototipo cubre todos los pasos? | Sí, los 286. El alternativo F3:6a, que antes no se podía alcanzar, ahora marca en la ficha la condición de socio «por verificar» cuando el Sistema core no respondió. | Jean Pool |
 | ¿Por qué la robustez va después de la secuencia? | En ICONIX suele ir antes. En nuestra cadena, ROB-01 deriva de SEC-01 y CLS-02: toma las líneas de vida de la secuencia y las resume por flujo como bordes, controles y entidades. | Carlos |
 | ¿El stack del README ya está implementado? | No. Es el stack de referencia del equipo. El prototipo es HTML, CSS y JavaScript sin dependencias. | Carlos |
 | ¿Qué falta en el SAD? | La visión general de procesos, las vistas de implementación y despliegue, calidad y seguridad, además de los datos de contacto y los nombres de autores y revisores. | Carlos |

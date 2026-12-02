@@ -1,10 +1,11 @@
 # Especificaciones de casos de uso · July
 
-**ID:** CU-08 · **Versión:** 2.1 · **Fecha:** 2026-11-04 · **Estado:** Borrador  
-**Deriva de:** CU-03 a CU-06 ([`casos-de-uso-por-flujo.md`](../02-casos-de-uso/casos-de-uso-por-flujo.md)), CAP-03 y las decisiones de [REV-02](../../../Complementarios/planes/plan-trazabilidad-flujos-unificados.md)  
+**ID:** CU-08 · **Versión:** 2.2 · **Fecha:** 2026-12-01 · **Estado:** Borrador  
+**Deriva de:** CU-03 a CU-06 ([`casos-de-uso-por-flujo.md`](../02-casos-de-uso/casos-de-uso-por-flujo.md)) y CAP-03  
+**Sigue las decisiones de:** [REV-02](../../../Complementarios/planes/plan-trazabilidad-flujos-unificados.md) (relacionado, no deriva de él: REV-02 se escribió a partir de esta especificación)  
 **Uso:** fuente del modelo de dominio (DOM-01), del diccionario de datos (CLS-01) y de los diagramas de secuencia (SEC-01)  
 
-Especificación unificada de los casos de uso de July: **una por flujo de valor**, con un solo flujo principal numerado de corrido que recorre sus casos de nivel 1 y 2 en el orden de CU-06 y llega hasta los actores y sistemas externos. Cada paso es una oración con un solo verbo y cita el caso de nivel 3 de CU-06 que realiza. En total hay 282 pasos: 183 llamadas a un método y 99 retornos.
+Especificación unificada de los casos de uso de July: **una por flujo de valor**, con un solo flujo principal numerado de corrido que recorre sus casos de nivel 1 y 2 en el orden de CU-06 y llega hasta los actores y sistemas externos. Cada paso es una oración con un solo verbo y cita el caso de nivel 3 de CU-06 que realiza. En total hay 286 pasos: 186 llamadas a un método y 100 retornos.
 
 Los casos de uso (CU-02 a CU-06) no cambian: esta especificación toma de ellos los números, los nombres y los actores.
 
@@ -45,6 +46,7 @@ Cada parte de la oración alimenta el modelo:
 9. **Actores de configuración.** El Administrador del asistente, el Área de productos y crédito, el Comité de crédito, el Jefe comercial y el Personal de agencia no conversan en tiempo real: cuando July les consulta algo (`Colaborador.consultarPublicacion(tipo)`, `Colaborador.consultarAgenda(…)`), devuelven lo que publicaron. Cuando July les informa algo, lo reciben como un mensaje (`Colaborador.recibir(mensaje)`) y devuelven el acuse.
 10. **Flujos alternativos.** Se nombran con un número de alternativo (A1, A2…) y una letra en sus pasos (5a, 5b…). Dicen qué pasos reemplazan («reemplaza el paso N») o después de cuál ocurren («después del paso N»), empiezan con el sujeto de ese paso y terminan en *Fin*, *Continúa en el paso N* o *Vuelve al paso N*, cuyo sujeto es el receptor del último paso del alternativo.
 11. **Caso de nivel 3.** Cada paso cita un solo caso de nivel 3 de CU-06 y su actor externo tal como CU-06 lo nombra.
+12. **Efectos de composición.** Algunos métodos cambian también el estado de otra clase (por ejemplo, `SolicitudCredito.precalificar()` pasa el lead a PRECALIFICADO). Esos cambios no tienen paso propio: se declaran en la regla 10 de [CLS-01](../../1-vista-logica/05-diccionario-de-datos/diccionario-de-datos-etapa3.md#1-criterios), y SAD-03 los implementa como eventos entre microservicios.
 
 ### Participantes
 
@@ -63,7 +65,8 @@ Cada parte de la oración alimenta el modelo:
 | Comité de crédito | `Colaborador` | Persona · publica las reglas, recibe casos y solicitudes y comunica la resolución |
 | Jefe comercial | `Colaborador` | Persona · publica prioridad y enrutamiento y recibe avisos |
 | Personal de agencia | `Colaborador` | Persona · publica la agenda y registra la atención de la cita |
-| Delegado de protección de datos | `Colaborador` | Persona · recibe avisos (retiro del consentimiento) |
+| Delegado de protección de datos | `Colaborador` | Persona · recibe avisos (retiro del consentimiento, flujo 1, A11) |
+| Panel de la cooperativa | `PanelCooperativa` | Borde del sistema · vista por la que los colaboradores consultan, reciben avisos y responden |
 | Conversación | `Conversacion` | Entidad |
 | Lead | `Lead` | Entidad |
 | Solicitud de crédito | `SolicitudCredito` | Entidad |
@@ -72,7 +75,7 @@ Cada parte de la oración alimenta el modelo:
 | Línea de crédito | `LineaCredito` | Entidad · configuración |
 | Plantilla de mensaje | `PlantillaMensaje` | Entidad · configuración |
 
-WhatsApp Business API y el Widget web son dos instancias de `Canal`. Los colaboradores que solo publican configuración o reciben avisos son instancias de `Colaborador` con su rol; el Asesor comercial es un `Colaborador` con clase propia (`AsesorComercial`) porque el enrutamiento necesita su agencia, sus productos y su carga. El Delegado de protección de datos solo aparece en la regla transversal R2.
+WhatsApp Business API y el Widget web son dos instancias de `Canal`. Los colaboradores que solo publican configuración o reciben avisos son instancias de `Colaborador` con su rol; el Asesor comercial es un `Colaborador` con clase propia (`AsesorComercial`) porque el enrutamiento necesita su agencia, sus productos y su carga. El Delegado de protección de datos recibe el aviso de la regla R2, que se especifica en el flujo 1, A11. El Panel de la cooperativa es parte de July: es el medio por el que cada colaborador recibe sus avisos (`Colaborador.recibir()`) y responde lo que publicó (`Colaborador.consultarPublicacion()`, `Colaborador.consultarAgenda()`). Por eso ningún paso lo nombra como receptor: el receptor es siempre el `Colaborador`. El Servicio de notificaciones de CAP-03 es la parte del panel que entrega esos avisos por correo.
 
 ### Correspondencia con el modelo ArchiMate
 
@@ -83,7 +86,7 @@ El modelo ArchiMate (CAP-03) representa los casos de uso como 25 servicios de ap
 | SA-01 Iniciar conversación | CU 1.1 (1.1.1.1 a 1.1.2.3) y CU 1.2.1.1 |
 | SA-02 Aceptar aviso de privacidad | CU 1.2.1.2 |
 | SA-03 Registrar lead | CU 1.2.2.3 |
-| SA-04 Identificar intención y responder preguntas frecuentes | CU 1.2.2.1 |
+| SA-04 Identificar intención y responder preguntas frecuentes | CU 1.2.2.1 (el Proveedor de LLM de CAP-03 solo clasifica la intención y extrae valores dentro de `LineaCredito.buscar()`; no es participante) |
 | SA-05 Reconocer socio existente | CU 1.2.2.2 |
 | SA-06 Derivar a asesor humano | CU 1.2.1.3 |
 | SA-07 Capturar datos del prospecto | CU 2.1.1 (2.1.1.1 a 2.1.1.3), CU 2.1.2.1 y CU 2.1.2.2 |
@@ -103,19 +106,19 @@ El modelo ArchiMate (CAP-03) representa los casos de uso como 25 servicios de ap
 | SA-21 Gestionar líneas, tasas y requisitos | Fuera del alcance del reto; publica lo que consulta CU 2.2.2 |
 | SA-22 Configurar reglas de precalificación | Fuera del alcance del reto |
 | SA-23 Configurar priorización y enrutamiento | Fuera del alcance del reto |
-| SA-24 Consultar trazabilidad y embudo | Fuera del alcance del reto: el embudo lo calcula el CRM |
-| SA-25 Atender derechos sobre datos personales | Reglas transversales R1 y R2 (abajo); los derechos de acceso, rectificación y eliminación los atiende el Delegado de protección de datos fuera de July |
+| SA-24 Consultar trazabilidad y embudo | Sin caso propio: July registra cada evento de negocio (MS-14, tabla `evento` de DAT-01) para la trazabilidad; el tablero del embudo y su consulta quedan fuera del reto |
+| SA-25 Atender derechos sobre datos personales | Reglas transversales R1 y R2 (abajo; R2 es el flujo 1, A11); los derechos de acceso, rectificación y eliminación los atiende el Delegado de protección de datos fuera de July |
 
-**Alcance del reto.** July es el chatbot de captación. La configuración que publican las áreas (guiones, catálogo, reglas, criterios, agenda) se carga como datos iniciales versionados y July solo la lee; su edición desde un back-office (SA-20 a SA-23) y el tablero del embudo (SA-24) quedan fuera del reto.
+**Alcance del reto.** July es el chatbot de captación. La configuración que publican las áreas (guiones, catálogo, reglas, criterios, agenda) se carga como datos iniciales versionados y July solo la lee; su edición desde un back-office (SA-20 a SA-23) y el tablero del embudo (SA-24) quedan fuera del reto. El registro de eventos que alimenta ese tablero sí es parte de July (SAD-03, MS-14).
 
 ### Reglas transversales
 
-Valen en cualquier paso de cualquier flujo; por eso no tienen número de paso propio.
+Valen en cualquier paso de cualquier flujo. R1 no tiene número de paso propio; R2 se especifica una vez como alternativo numerado (flujo 1, A11) y vale igual después de cualquier paso posterior al 21 del flujo 1.
 
 | Regla | Especificación | Métodos (CLS-01) |
 |---|---|---|
 | R1 · Consentimiento previo | **July** no pide ni guarda datos personales (identidad, contacto, ingresos) mientras el consentimiento no esté aceptado (flujo 1, paso 20). Sin consentimiento solo ofrece el menú básico (flujo 1, A5). | `July.atender(mensaje)` revisa `Prospecto.consentimientoAceptado` |
-| R2 · Retiro del consentimiento | Si el **Prospecto** escribe que retira su consentimiento, **July** lo registra como rechazado en el **Prospecto**, deja de pedir datos personales y avisa al **Delegado de protección de datos**, que atiende la eliminación o rectificación fuera de July. | `Prospecto.registrarConsentimiento(aceptado, versionAviso)`, `Colaborador.recibir(mensaje)` |
+| R2 · Retiro del consentimiento | Si el **Prospecto** escribe que retira su consentimiento, **July** lo registra como rechazado en el **Prospecto**, deja de pedir datos personales y avisa al **Delegado de protección de datos**, que atiende la eliminación o rectificación fuera de July. Pasos: flujo 1, 35k a 38k. | `Prospecto.registrarConsentimiento(aceptado, versionAviso)`, `Colaborador.recibir(mensaje)` |
 
 ---
 
@@ -131,7 +134,7 @@ Valen en cualquier paso de cualquier flujo; por eso no tienen número de paso pr
 | [1](#flujo-1) | 1.1.2.2 | Encolar mensajes en picos de demanda | Ninguno, lo resuelve July | — | 11d, 12d, 13d, 14d |
 | [1](#flujo-1) | 1.1.2.3 | Verificar la firma del webhook | WhatsApp Business API | 2, 3, 4 | 4c, 5c |
 | [1](#flujo-1) | 1.2.1.1 | Recibir saludo y menú de opciones | Administrador del asistente | 13, 14, 15, 16, 22, 23, 24 | — |
-| [1](#flujo-1) | 1.2.1.2 | Aceptar el aviso de privacidad | Ninguno, lo resuelve July | 17, 18, 19, 20, 21 | 19e, 20e, 21e, 22e, 23e, 24e |
+| [1](#flujo-1) | 1.2.1.2 | Aceptar el aviso de privacidad | Delegado de protección de datos | 17, 18, 19, 20, 21 | 19e, 20e, 21e, 22e, 23e, 24e, 35k, 36k, 37k, 38k |
 | [1](#flujo-1) | 1.2.1.3 | Derivar a un asesor humano | Asesor comercial | — | 25f, 26f, 27f, 28f, 29f, 30f, 31f |
 | [1](#flujo-1) | 1.2.2.1 | Detectar la intención de crédito | Ninguno, lo resuelve July | 25, 26, 27, 28, 29 | 27g, 28g, 26h, 27h, 28h |
 | [1](#flujo-1) | 1.2.2.2 | Reconocer si ya es socio | Sistema core | 30, 31 | 31i |
@@ -177,11 +180,11 @@ Valen en cualquier paso de cualquier flujo; por eso no tienen número de paso pr
 | Flujo de valor | 1 · Atracción y primer contacto |
 | Casos de nivel 1 | CU 1.1 Contactar a July por un canal digital (etapa Canales de contacto), CU 1.2 Recibir el primer contacto (etapa Primer contacto) |
 | Actor principal | Prospecto |
-| Actores secundarios | WhatsApp Business API, Widget web, Equipo de marketing, Administrador del asistente, Asesor comercial, Sistema core |
+| Actores secundarios | WhatsApp Business API, Widget web, Equipo de marketing, Administrador del asistente, Asesor comercial, Sistema core, Delegado de protección de datos |
 | Objetivo | Recibir la demanda digital, responder al prospecto en menos de 2 minutos, obtener su consentimiento de datos y registrar su intención como lead. |
 | Disparador | El prospecto escribe al número de WhatsApp de la cooperativa o abre el chat del sitio web. |
 | Precondiciones | El número de WhatsApp y el widget web están conectados a July. El Administrador del asistente publicó el guion de bienvenida y los menús. |
-| Postcondiciones | El mensaje está en July, verificado y con su origen etiquetado; el consentimiento quedó registrado; el lead tiene número de seguimiento, o el prospecto fue derivado a un asesor. |
+| Postcondiciones | El mensaje está en July, verificado y con su origen etiquetado; el consentimiento quedó registrado; el lead tiene número de seguimiento, o el prospecto fue derivado a un asesor. Si el prospecto retira el consentimiento, el retiro queda registrado y el Delegado de protección de datos, avisado. |
 
 ### CU 1.1 · Contactar a July por un canal digital (nivel 1 · etapa Canales de contacto)
 
@@ -239,11 +242,11 @@ Incluye CU 1.2.1 Recibir atención inmediata y CU 1.2.2 Identificar al prospecto
 | 14 | **July** consulta el guion de bienvenida vigente al **Administrador del asistente**. | `July` | consulta → `Colaborador.consultarPublicacion(tipo)` | `PlantillaMensaje` (tipo = BIENVENIDA, texto, version) | `July` → `Colaborador` | 1.2.1.1 | Administrador del asistente |
 | 15 | **Administrador del asistente** devuelve el guion de bienvenida publicado a **July**. | `Colaborador` | devuelve → *retorno* | — | `Colaborador` → `July` | 1.2.1.1 | Administrador del asistente |
 | 16 | **July** compone el saludo con el aviso de privacidad en la **Plantilla de mensaje**. | `July` | compone → `PlantillaMensaje.componer(datos)` | `PlantillaMensaje` (texto, opciones) | `July` → `PlantillaMensaje` | 1.2.1.1 | Administrador del asistente |
-| 17 | **Plantilla de mensaje** devuelve el saludo con el aviso de privacidad a **July**. | `PlantillaMensaje` | devuelve → *retorno* | — | `PlantillaMensaje` → `July` | 1.2.1.2 | Ninguno, lo resuelve July |
-| 18 | **July** envía el saludo con el aviso de privacidad al **Prospecto**. | `July` | envía → `Prospecto.recibir(mensaje)` | `Mensaje` (contenido, opciones) | `July` → `Prospecto` | 1.2.1.2 | Ninguno, lo resuelve July |
-| 19 | **Prospecto** acepta el aviso de privacidad a **July**. | `Prospecto` | acepta → `July.atender(mensaje)` | `Mensaje` (contenido = acepto) | `Prospecto` → `July` | 1.2.1.2 | Ninguno, lo resuelve July |
-| 20 | **July** registra el consentimiento aceptado en el **Prospecto**. | `July` | registra → `Prospecto.registrarConsentimiento(aceptado, versionAviso)` | `Prospecto` (consentimientoAceptado = true, versionAviso, fechaConsentimiento) | `July` → `Prospecto` | 1.2.1.2 | Ninguno, lo resuelve July |
-| 21 | **Prospecto** devuelve el consentimiento registrado a **July**. | `Prospecto` | devuelve → *retorno* | — | `Prospecto` → `July` | 1.2.1.2 | Ninguno, lo resuelve July |
+| 17 | **Plantilla de mensaje** devuelve el saludo con el aviso de privacidad a **July**. | `PlantillaMensaje` | devuelve → *retorno* | — | `PlantillaMensaje` → `July` | 1.2.1.2 | Delegado de protección de datos |
+| 18 | **July** envía el saludo con el aviso de privacidad al **Prospecto**. | `July` | envía → `Prospecto.recibir(mensaje)` | `Mensaje` (contenido, opciones) | `July` → `Prospecto` | 1.2.1.2 | Delegado de protección de datos |
+| 19 | **Prospecto** acepta el aviso de privacidad a **July**. | `Prospecto` | acepta → `July.atender(mensaje)` | `Mensaje` (contenido = acepto) | `Prospecto` → `July` | 1.2.1.2 | Delegado de protección de datos |
+| 20 | **July** registra el consentimiento aceptado en el **Prospecto**. | `July` | registra → `Prospecto.registrarConsentimiento(aceptado, versionAviso)` | `Prospecto` (consentimientoAceptado = true, versionAviso, fechaConsentimiento) | `July` → `Prospecto` | 1.2.1.2 | Delegado de protección de datos |
+| 21 | **Prospecto** devuelve el consentimiento registrado a **July**. | `Prospecto` | devuelve → *retorno* | — | `Prospecto` → `July` | 1.2.1.2 | Delegado de protección de datos |
 | 22 | **July** consulta el menú de opciones vigente al **Administrador del asistente**. | `July` | consulta → `Colaborador.consultarPublicacion(tipo)` | `PlantillaMensaje` (tipo = MENU, opciones) | `July` → `Colaborador` | 1.2.1.1 | Administrador del asistente |
 | 23 | **Administrador del asistente** devuelve el menú de opciones publicado a **July**. | `Colaborador` | devuelve → *retorno* | — | `Colaborador` → `July` | 1.2.1.1 | Administrador del asistente |
 | 24 | **July** muestra el menú de opciones completo al **Prospecto**. | `July` | muestra → `Prospecto.recibir(mensaje)` | `Mensaje` (contenido, opciones) | `July` → `Prospecto` | 1.2.1.1 | Administrador del asistente |
@@ -263,12 +266,12 @@ Incluye CU 1.2.1 Recibir atención inmediata y CU 1.2.2 Identificar al prospecto
 | Paso | Especificación | Sujeto | Verbo → método | Sustantivo → entidad (atributos) | Relación (sujeto → receptor) | CU nivel 3 | Actor externo (CU-06) |
 |---|---|---|---|---|---|---|---|
 | | *A5 · El prospecto no acepta el aviso (reemplaza los pasos 19 a 34)* | | | | | | |
-| 19e | **Prospecto** rechaza el aviso de privacidad a **July**. | `Prospecto` | rechaza → `July.atender(mensaje)` | `Mensaje` (contenido = no acepto) | `Prospecto` → `July` | 1.2.1.2 | Ninguno, lo resuelve July |
-| 20e | **July** registra el consentimiento rechazado en el **Prospecto**. | `July` | registra → `Prospecto.registrarConsentimiento(aceptado, versionAviso)` | `Prospecto` (consentimientoAceptado = false, versionAviso) | `July` → `Prospecto` | 1.2.1.2 | Ninguno, lo resuelve July |
-| 21e | **Prospecto** devuelve el consentimiento registrado a **July**. | `Prospecto` | devuelve → *retorno* | — | `Prospecto` → `July` | 1.2.1.2 | Ninguno, lo resuelve July |
-| 22e | **July** consulta el menú básico vigente al **Administrador del asistente**. | `July` | consulta → `Colaborador.consultarPublicacion(tipo)` | `PlantillaMensaje` (tipo = MENU_BASICO, opciones) | `July` → `Colaborador` | 1.2.1.2 | Ninguno, lo resuelve July |
-| 23e | **Administrador del asistente** devuelve el menú básico publicado a **July**. | `Colaborador` | devuelve → *retorno* | — | `Colaborador` → `July` | 1.2.1.2 | Ninguno, lo resuelve July |
-| 24e | **July** muestra el menú básico de información general al **Prospecto**. Fin. | `July` | muestra → `Prospecto.recibir(mensaje)` | `Mensaje` (contenido, opciones) | `July` → `Prospecto` | 1.2.1.2 | Ninguno, lo resuelve July |
+| 19e | **Prospecto** rechaza el aviso de privacidad a **July**. | `Prospecto` | rechaza → `July.atender(mensaje)` | `Mensaje` (contenido = no acepto) | `Prospecto` → `July` | 1.2.1.2 | Delegado de protección de datos |
+| 20e | **July** registra el consentimiento rechazado en el **Prospecto**. | `July` | registra → `Prospecto.registrarConsentimiento(aceptado, versionAviso)` | `Prospecto` (consentimientoAceptado = false, versionAviso) | `July` → `Prospecto` | 1.2.1.2 | Delegado de protección de datos |
+| 21e | **Prospecto** devuelve el consentimiento registrado a **July**. | `Prospecto` | devuelve → *retorno* | — | `Prospecto` → `July` | 1.2.1.2 | Delegado de protección de datos |
+| 22e | **July** consulta el menú básico vigente al **Administrador del asistente**. | `July` | consulta → `Colaborador.consultarPublicacion(tipo)` | `PlantillaMensaje` (tipo = MENU_BASICO, opciones) | `July` → `Colaborador` | 1.2.1.2 | Delegado de protección de datos |
+| 23e | **Administrador del asistente** devuelve el menú básico publicado a **July**. | `Colaborador` | devuelve → *retorno* | — | `Colaborador` → `July` | 1.2.1.2 | Delegado de protección de datos |
+| 24e | **July** muestra el menú básico de información general al **Prospecto**. Fin. | `July` | muestra → `Prospecto.recibir(mensaje)` | `Mensaje` (contenido, opciones) | `July` → `Prospecto` | 1.2.1.2 | Delegado de protección de datos |
 | | *A6 · El prospecto pide hablar con una persona (reemplaza los pasos 25 a 34; también se llega desde el paso 74l del flujo 2)* | | | | | | |
 | 25f | **Prospecto** solicita hablar con un asesor a **July**. | `Prospecto` | solicita → `July.atender(mensaje)` | `Mensaje` (contenido) | `Prospecto` → `July` | 1.2.1.3 | Asesor comercial |
 | 26f | **July** envía la derivación con el historial de la conversación al **Asesor comercial**. | `July` | envía → `AsesorComercial.recibir(mensaje)` | `Mensaje` (contenido = derivación e historial) | `July` → `AsesorComercial` | 1.2.1.3 | Asesor comercial |
@@ -288,6 +291,11 @@ Incluye CU 1.2.1 Recibir atención inmediata y CU 1.2.2 Identificar al prospecto
 | 31i | **Sistema core** devuelve la condición «por verificar» por tiempo agotado a **July**. Continúa en el paso 32. | `SistemaCore` | devuelve → *retorno* | — | `SistemaCore` → `July` | 1.2.2.2 | Sistema core |
 | | *A10 · El prospecto llegó por el widget web y aún no hay teléfono (reemplaza los pasos 30 a 32)* | | | | | | |
 | 30j | **July** registra el lead con la condición «por verificar» en el **Lead**. Continúa en el paso 33. | `July` | registra → `Lead.registrar(prospecto, conversacion, linea, necesidad)` | `Lead` (lineaCredito, necesidad, estado = NUEVO) | `July` → `Lead` | 1.2.2.3 | Ninguno, lo resuelve July |
+| | *A11 · El prospecto retira su consentimiento (después del paso 34; regla R2, igual después de cualquier paso posterior al 21)* | | | | | | |
+| 35k | **Prospecto** retira el consentimiento de datos a **July**. | `Prospecto` | retira → `July.atender(mensaje)` | `Mensaje` (contenido = retiro el consentimiento) | `Prospecto` → `July` | 1.2.1.2 | Delegado de protección de datos |
+| 36k | **July** registra el consentimiento retirado en el **Prospecto**. | `July` | registra → `Prospecto.registrarConsentimiento(aceptado, versionAviso)` | `Prospecto` (consentimientoAceptado = false, versionAviso, fechaConsentimiento) | `July` → `Prospecto` | 1.2.1.2 | Delegado de protección de datos |
+| 37k | **Prospecto** devuelve el consentimiento retirado a **July**. | `Prospecto` | devuelve → *retorno* | — | `Prospecto` → `July` | 1.2.1.2 | Delegado de protección de datos |
+| 38k | **July** avisa el retiro del consentimiento al **Delegado de protección de datos**. Fin. | `July` | avisa → `Colaborador.recibir(mensaje)` | `Mensaje` (contenido = retiro del consentimiento) | `July` → `Colaborador` | 1.2.1.2 | Delegado de protección de datos |
 
 <a id="flujo-2"></a>
 ## Flujo 2 · Captura, simulación y precalificación
@@ -301,7 +309,7 @@ Incluye CU 1.2.1 Recibir atención inmediata y CU 1.2.2 Identificar al prospecto
 | Objetivo | Convertir la conversación en una solicitud con datos validados, una simulación elegida, un resultado de precalificación y una cita en agencia. |
 | Disparador | El prospecto con lead registrado pide iniciar su solicitud de crédito. |
 | Precondiciones | El lead está registrado y el prospecto aceptó el aviso de privacidad (flujo 1). El Área de productos y crédito publicó el catálogo, el Comité de crédito las reglas de precalificación y el Personal de agencia su agenda. |
-| Postcondiciones | La solicitud está confirmada y precalificada como APTO, A_REVISAR o NO_APTO; la simulación elegida está guardada y, si el prospecto la pidió, la cita está reservada. Con un resultado NO_APTO, el prospecto puede quedar derivado a un asesor para revisar su caso. |
+| Postcondiciones | La solicitud está confirmada y precalificada como APTO, A_REVISAR o NO_APTO; la simulación elegida está guardada. Con APTO o A_REVISAR, la cita en agencia está reservada: el flujo principal siempre la agenda (A14 solo cambia la fecha) y el flujo 3 la usa. Con un resultado NO_APTO, el prospecto puede quedar derivado a un asesor para revisar su caso. |
 
 ### CU 2.1 · Completar el perfil del crédito (nivel 1 · etapa Perfilamiento)
 
@@ -418,7 +426,7 @@ Incluye CU 2.2.1 Calcular las condiciones del crédito y CU 2.2.2 Consultar prod
 
 | Paso | Especificación | Sujeto | Verbo → método | Sustantivo → entidad (atributos) | Relación (sujeto → receptor) | CU nivel 3 | Actor externo (CU-06) |
 |---|---|---|---|---|---|---|---|
-| | *A6 · El monto está fuera del rango de la línea (reemplaza el paso 39)* | | | | | | |
+| | *A6 · El monto está fuera del rango de la línea (reemplaza el paso 39; ocurre cuando en el paso 37 el prospecto pide simular un monto distinto del que validó el paso 9)* | | | | | | |
 | 39f | **Simulación** devuelve el monto fuera del rango de la línea a **July**. | `Simulacion` | devuelve → *retorno* | — | `Simulacion` → `July` | 2.2.1.1 | Ninguno, lo resuelve July |
 | 40f | **July** valida el monto y el plazo en la **Línea de crédito**. | `July` | valida → `LineaCredito.validarCondiciones(monto, plazo)` | `LineaCredito` (montoMinimo, montoMaximo, plazos) | `July` → `LineaCredito` | 2.2.1.1 | Ninguno, lo resuelve July |
 | 41f | **Línea de crédito** devuelve los montos mínimo y máximo permitidos a **July**. | `LineaCredito` | devuelve → *retorno* | — | `LineaCredito` → `July` | 2.2.1.1 | Ninguno, lo resuelve July |
@@ -503,7 +511,7 @@ Incluye CU 2.3.1 Evaluar al prospecto con reglas y CU 2.3.2 Recibir orientación
 | Actores secundarios | Jefe comercial, CRM de la cooperativa, Prospecto, WhatsApp Business API, Personal de agencia, Comité de crédito |
 | Objetivo | Poner cada lead precalificado en manos de un asesor y llevarlo hasta el desembolso o la pérdida, con su estado sincronizado en el CRM. |
 | Disparador | El lead termina la precalificación como APTO o A_REVISAR (flujo 2, paso 69 o alternativo A11). July inicia el flujo; el Asesor comercial es su beneficiario. |
-| Precondiciones | El prospecto completó la precalificación (flujo 2). El Jefe comercial publicó los criterios de prioridad y las reglas de enrutamiento. |
+| Precondiciones | El prospecto completó la precalificación (flujo 2) como APTO o A_REVISAR y tiene una cita reservada en una agencia, de la que `Lead.asignar()` toma la agencia. El Jefe comercial publicó los criterios de prioridad y las reglas de enrutamiento. |
 | Postcondiciones | El lead está registrado en el CRM, asignado a un asesor y cerrado como DESEMBOLSADO o PERDIDO, con su estado final sincronizado. |
 
 ### CU 3.1 · Recibir la oportunidad precalificada (nivel 1 · etapa Entrega de oportunidades)
@@ -531,8 +539,8 @@ Incluye CU 3.1.1 Generar la ficha del prospecto y CU 3.1.2 Registrar el lead en 
 
 | Paso | Especificación | Sujeto | Verbo → método | Sustantivo → entidad (atributos) | Relación (sujeto → receptor) | CU nivel 3 | Actor externo (CU-06) |
 |---|---|---|---|---|---|---|---|
-| | *A1 · La ficha tiene datos incompletos (reemplaza el paso 6)* | | | | | | |
-| 6a | **Lead** devuelve la ficha con los datos faltantes marcados a **July**. Continúa en el paso 7. | `Lead` | devuelve → *retorno* | — | `Lead` → `July` | 3.1.1.1 | Ninguno, lo resuelve July |
+| | *A1 · La condición de socio quedó por verificar (reemplaza el paso 6)* | | | | | | |
+| 6a | **Lead** devuelve la ficha con la condición de socio «por verificar» marcada a **July**. Continúa en el paso 7. | `Lead` | devuelve → *retorno* | — | `Lead` → `July` | 3.1.1.1 | Ninguno, lo resuelve July |
 | | *A2 · El lead ya existe en el CRM (reemplaza el paso 8)* | | | | | | |
 | 8b | **CRM de la cooperativa** devuelve el identificador del registro existente a **July**. Continúa en el paso 9, que actualiza ese registro. | `CRMCooperativa` | devuelve → *retorno* | — | `CRMCooperativa` → `July` | 3.1.2.2 | CRM de la cooperativa |
 | | *A3 · El CRM falla y se agotan los reintentos (reemplaza el paso 10)* | | | | | | |

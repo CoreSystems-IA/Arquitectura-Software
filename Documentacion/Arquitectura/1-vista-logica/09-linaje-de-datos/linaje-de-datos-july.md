@@ -3,11 +3,11 @@
 | Campo | Valor |
 |---|---|
 | **ID** | LIN-01 |
-| **Versión** | 1.0 |
-| **Fecha** | 2026-11-12 |
+| **Versión** | 1.1 |
+| **Fecha** | 2026-12-01 |
 | **Estado** | Borrador |
 | **Deriva de** | [CAP-03 · Modelo ArchiMate, etapa 3](../../0-escenarios/01-mapa-capacidades/Archi/mapa-capacidades-y-casos-de-uso-etapa3.archimate) (mapa de capacidades validado, base del análisis), [CAP-04 · Imagen del mapa](../../0-escenarios/01-mapa-capacidades/mapa-capacidades-y-casos-de-uso-etapa3.png), [CU-08 · Especificaciones de casos de uso](../../0-escenarios/03-especificacion-casos-de-uso/especificaciones-casos-de-uso.md), [DOM-01 · Modelo de dominio](../04-modelo-de-dominio/modelo-de-dominio-etapa3.drawio), [CLS-01 · Diccionario de datos](../05-diccionario-de-datos/diccionario-de-datos-etapa3.md) |
-| **Relacionado con** | [SAD-01 · Documento de arquitectura](../../../Complementarios/arquitectura/documento-arquitectura-software-july.docx) (vista de datos), [SAD-02 · Seguridad, suplantación y veracidad](../../../Complementarios/arquitectura/seguridad-bots-suplantacion-y-veracidad.md) (hallazgo H4 y clasificación de datos), [PRE-02 · Apuntes de presentación](../../../Complementarios/presentacion/apuntes-presentacion-cooperativa.md) (fórmulas del prototipo) |
+| **Relacionado con** | [DAT-01 · Modelo de datos](../10-modelo-de-datos/modelo-de-datos-july.md) (lleva el linaje a tablas; implementa las brechas como propuesta), [SAD-01 · Documento de arquitectura](../../../Complementarios/arquitectura/documento-arquitectura-software-july.docx) (vista de datos), [SAD-02 · Seguridad, suplantación y veracidad](../../../Complementarios/arquitectura/seguridad-bots-suplantacion-y-veracidad.md) (hallazgo H4 y clasificación de datos), [PRE-02 · Apuntes de presentación](../../../Complementarios/presentacion/apuntes-presentacion-cooperativa.md) (fórmulas del prototipo) |
 | **Alimenta a** | SAD-01, sección «Vista de datos» |
 
 > **Propósito.** Este documento establece, de forma trazable, **de dónde sale cada dato** que maneja July (Cooperativa Padre Julián Lorente), **qué capacidad de negocio lo crea, lo transforma o lo consume** y **a dónde llega**. El eje del análisis es el mapa de capacidades vigente (CAP-03): cada dato se ancla a una capacidad de nivel 3, a su servicio de aplicación (SA-01 a SA-25), a los pasos de CU-08 que lo mueven y al atributo de CLS-01 donde queda.
@@ -35,7 +35,7 @@
 
 ## 1. Resumen ejecutivo
 
-- **Cobertura.** Se analizaron los 63 elementos de capacidad de CAP-03 (7 de nivel 1, 14 de nivel 2 y 42 de nivel 3), los 3 flujos de valor con sus 7 etapas, los 25 servicios de aplicación, los 9 actores de negocio, los 6 componentes de aplicación y el evento «Temporizador: pendiente vencido». Las 42 capacidades de nivel 3 tienen linaje asignado: **37 crean o actualizan datos** y **5 solo los leen** (1.1.2.3 y 2.1.2.1, que son puntos de control; 3.1.1.1 y 3.1.1.3, que arman la ficha sin guardarla; y 3.1.2.2, que consulta duplicados en el CRM; ver [sección 8](#8-matriz-capacidad--entidad-crear-leer-actualizar)).
+- **Cobertura.** Se analizaron los 63 elementos de capacidad de CAP-03 (7 de nivel 1, 14 de nivel 2 y 42 de nivel 3), los 3 flujos de valor con sus 7 etapas, los 25 servicios de aplicación, los 9 actores de negocio, los 6 componentes de aplicación y el evento «Temporizador: pendiente vencido». Las capacidades de soporte 4 a 4.3 que REV-04 añadió a CAP-03 (gobierno y cumplimiento) no tienen nivel 3 ni pasos en CU-08 y quedan fuera de este linaje. Las 42 capacidades de nivel 3 tienen linaje asignado: **38 crean o actualizan datos** y **4 solo los leen** (1.1.2.3, que es un punto de control; 3.1.1.1 y 3.1.1.3, que arman la ficha sin guardarla; y 3.1.2.2, que consulta duplicados en el CRM; ver [sección 8](#8-matriz-capacidad--entidad-crear-leer-actualizar)).
 - **Fuentes.** Los datos de July nacen en **12 fuentes** ([sección 4.1](#41-fuentes-de-datos)): el prospecto (datos declarados), los dos canales, el Sistema core, cuatro áreas que publican configuración, tres roles que registran hechos operativos y el propio July (datos generados y calculados).
 - **Destinos.** Salen hacia **8 destinos** ([sección 4.3](#43-destinos-y-consumidores)); el principal es el **CRM de la cooperativa**, que recibe el lead dos veces: al entregarse (flujo 3, paso 9) y al cerrarse (flujo 3, paso 53).
 - **Linaje crítico.** El dato de mayor impacto es el **resultado de precalificación**: combina 4 datos declarados, 1 dato de configuración del Área de productos, 3 parámetros del Comité de crédito y 3 datos del Sistema core ([L-01](#l-01-resultado-de-precalificación)).
@@ -240,19 +240,19 @@ Para cada capacidad de nivel 3: servicio que la realiza, datos de entrada con su
 
 | Capacidad nivel 3 | SA | Entradas (fuente) | Transformación | Salidas (entidad.atributo) | Destino | Pasos |
 |---|---|---|---|---|---|---|
-| **1.1.1.1 WhatsApp Business API** | SA-01 | Texto, tipo y adjuntos (F-01); `idExterno`, teléfono del remitente, fecha y hora (F-02) | `Canal.recibir(mensaje)` recibe y notifica a July | `Mensaje.contenido`, `tipo`, `adjuntos`, `idExterno`, `fechaHora` | July; la respuesta vuelve a D-01 | F1: 1, 12 |
-| **1.1.1.2 Widget web** | SA-01 | Página de origen (F-03); texto (F-01) | `Canal.abrirSesion(paginaOrigen)` emite el token; `Canal.recibir(mensaje)` | `Conversacion.tokenSesion`; `Mensaje.contenido`, `firma` (= token) | July | F1: 1a, 2a, 3a |
+| **1.1.1.1 Mensajería instantánea** | SA-01 | Texto, tipo y adjuntos (F-01); `idExterno`, teléfono del remitente, fecha y hora (F-02) | `Canal.recibir(mensaje)` recibe y notifica a July | `Mensaje.contenido`, `tipo`, `adjuntos`, `idExterno`, `fechaHora` | July; la respuesta vuelve a D-01 | F1: 1, 12 |
+| **1.1.1.2 Chat en el sitio web** | SA-01 | Página de origen (F-03); texto (F-01) | `Canal.abrirSesion(paginaOrigen)` emite el token; `Canal.recibir(mensaje)` | `Conversacion.tokenSesion`; `Mensaje.contenido`, `firma` (= token) | July | F1: 1a, 2a, 3a |
 | **1.1.1.3 Registro de origen** | SA-01 | Etiqueta de campaña del enlace o la página (F-11, F-03); `TipoCanal` | `Conversacion.etiquetarOrigen(campana)`; null = origen directo | `Conversacion.campana`, `canal` | D-05 Equipo de marketing (aviso con canal y campaña) | F1: 7, 8, 9, 10 · 7b, 8b |
 | **1.1.2.1 Formato común por canal** | SA-01 | Mensaje del proveedor (F-02, F-03) | `Conversacion.registrarMensaje(mensaje)`: normaliza al formato común, lo añade al historial y, si es el primero, abre la conversación y crea el prospecto | `Mensaje` completo; `Conversacion.idConversacion`, `prospecto`, `canal`, `estado` = ACTIVA, `fechaUltimaActividad`, `historial`; `Prospecto.idProspecto`, `telefono` (WhatsApp) | July | F1: 5, 6, 11 · 4a, 5a, 6a |
 | **1.1.2.2 Absorción de picos** | SA-01 | `July.capacidadMaxima` (F-12) | `Conversacion.encolar()` | `Conversacion.estado` = EN_COLA; tiempo de espera estimado (`Duration`, no se guarda) | D-01 (aviso de espera) | F1: 11d, 12d, 13d, 14d |
-| **1.1.2.3 Verificación de webhooks** | SA-01 | `Mensaje.firma` (F-02); `Canal.credencial` | `Canal.verificarAutenticidad(mensaje)` → `Boolean` | Ningún dato de negocio; decide si el mensaje entra al linaje (PC-01) | WhatsApp Business API (error de integración si la firma es inválida) | F1: 2, 3, 4 · 4c, 5c |
+| **1.1.2.3 Autenticación de mensajes entrantes** | SA-01 | `Mensaje.firma` (F-02); `Canal.credencial` | `Canal.verificarAutenticidad(mensaje)` → `Boolean` | Ningún dato de negocio; decide si el mensaje entra al linaje (PC-01) | WhatsApp Business API (error de integración si la firma es inválida) | F1: 2, 3, 4 · 4c, 5c |
 
 #### 1.2 Primer contacto
 
 | Capacidad nivel 3 | SA | Entradas (fuente) | Transformación | Salidas (entidad.atributo) | Destino | Pasos |
 |---|---|---|---|---|---|---|
 | **1.2.1.1 Respuesta automática** | SA-01 | `PlantillaMensaje` BIENVENIDA y MENU vigentes (F-05) | `Colaborador.consultarPublicacion(tipo)`; `PlantillaMensaje.componer(datos)` | `Mensaje.contenido`, `opciones` | D-01 | F1: 13, 14, 15, 16, 22, 23, 24 |
-| **1.2.1.2 Consentimiento de datos** | SA-02 | Aviso de privacidad con su versión (F-05); respuesta del prospecto (F-01); reloj (F-12) | `Prospecto.registrarConsentimiento(aceptado, versionAviso)` | `Prospecto.consentimientoAceptado`, `versionAviso`, `fechaConsentimiento` | Habilita la captura de datos personales (R1); D-08 en caso de retiro (R2) | F1: 17 a 21 · 19e a 24e |
+| **1.2.1.2 Consentimiento de datos** | SA-02 | Aviso de privacidad con su versión (F-05); respuesta del prospecto (F-01); reloj (F-12) | `Prospecto.registrarConsentimiento(aceptado, versionAviso)` | `Prospecto.consentimientoAceptado`, `versionAviso`, `fechaConsentimiento` | Habilita la captura de datos personales (R1); D-08 en caso de retiro (R2, F1: A11) | F1: 17 a 21 · 19e a 24e · 35k a 38k |
 | **1.2.1.3 Derivación a asesor** | SA-06 | Pedido del prospecto (F-01); historial; aceptación del asesor (F-10) | `Colaborador.recibir(mensaje)` con la derivación; `Conversacion.traspasar(asesor)` | `Conversacion.asesorAsignado`, `estado` = DERIVADA | D-02 (derivación con historial) | F1: 25f a 31f |
 | **1.2.2.1 Detección de intención** | SA-04 | Necesidad en texto libre (F-01); `LineaCredito.codigo`, `nombre`, `palabrasClave` (F-06); preguntas frecuentes (F-05) | `LineaCredito.buscar(criterio)` → línea o null; `PlantillaMensaje.buscarRespuesta(texto)`; confirmación del prospecto | Línea detectada y confirmada (pasa a `Lead.lineaCredito` en 1.2.2.3); necesidad (pasa a `Lead.necesidad`) | D-01 | F1: 25 a 29 · 27g, 28g · 26h, 27h, 28h |
 | **1.2.2.2 Reconocimiento de socio** | SA-05 | `Prospecto.telefono` (F-02) o `cedula` | `SistemaCore.consultarSocio(prospecto)` → `CondicionSocio`; POR_VERIFICAR si vence `tiempoMaximoRespuesta` | `Prospecto.condicionSocio`, `fechaIngresoSocio` y, si es socio, `nombres`, `cedula`, `correo`, `edad`, `actividadRegistrada` (F-04) | July | F1: 30, 31 · 31i |
@@ -291,7 +291,7 @@ Para cada capacidad de nivel 3: servicio que la realiza, datos de entrada con su
 | **2.3.1.3 Clasificación final** | SA-11 | Capacidad de pago, cuota elegida, edad, reglas | Clasificación dentro de `precalificar()`; `SolicitudCredito.derivarARevision()` para A_REVISAR | `SolicitudCredito.resultado`, `factores`, `numeroCasoRevision` | D-04 (caso a revisar); D-01 (número de caso) | F2: 69 · 69k a 74k · 69l |
 | **2.3.2.1 Explicación del resultado** | SA-11 | `resultado`, `factores`, `capacidadPago` | `SolicitudCredito.explicarResultado()`; `Simulacion.sugerirAlternativa(capacidadPago)` para NO_APTO | Explicación (texto, no se guarda fuera del historial); `Simulacion` alternativa | D-01 | F2: 70, 71, 72 · 70l a 74l |
 | **2.3.2.2 Documentos a preparar** | SA-12 | `Prospecto.condicionSocio` (F-04); `LineaCredito.requisitos`, `requisitosAfiliacion` (F-06) | `LineaCredito.requisitosPara(condicion)` | Lista de documentos (no se guarda) | D-01 | F2: 73 a 76 · 75m |
-| **2.3.2.3 Afiliación y cita** | SA-12 | Agencia preferida y horario elegido (F-01); horarios libres (F-09) | `Colaborador.consultarAgenda(agencia, desde, hasta)`; `Cita.reservar(lead, agencia, fechaHora)` | `Cita.idCita`, `lead`, `agencia`, `fechaHora`, `estado` = RESERVADA; `Lead.citas` | D-07 (cita reservada); D-01 (confirmación) | F2: 77 a 86 · 79n a 82n |
+| **2.3.2.3 Agendamiento de cita** | SA-12 | Agencia preferida y horario elegido (F-01); horarios libres (F-09) | `Colaborador.consultarAgenda(agencia, desde, hasta)`; `Cita.reservar(lead, agencia, fechaHora)` | `Cita.idCita`, `lead`, `agencia`, `fechaHora`, `estado` = RESERVADA; `Lead.citas` | D-07 (cita reservada); D-01 (confirmación) | F2: 77 a 86 · 79n a 82n |
 
 ### 7.3 Flujo 3 · Entrega, seguimiento y conversión
 
@@ -323,12 +323,12 @@ Para cada capacidad de nivel 3: servicio que la realiza, datos de entrada con su
 
 | Capacidad nivel 3 | Pro | Con | Men | Lea | Sol | Sim | Cit | Lín | Pla | Reg | Col |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| 1.1.1.1 WhatsApp Business API | | | C | | | | | | | | |
-| 1.1.1.2 Widget web | | A | C | | | | | | | | |
+| 1.1.1.1 Mensajería instantánea | | | C | | | | | | | | |
+| 1.1.1.2 Chat en el sitio web | | A | C | | | | | | | | |
 | 1.1.1.3 Registro de origen | | A | C | | | | | | | | |
 | 1.1.2.1 Formato común por canal | C | C | C | | | | | | | | |
 | 1.1.2.2 Absorción de picos | | A | C | | | | | | | | |
-| 1.1.2.3 Verificación de webhooks | | | L | | | | | | | | |
+| 1.1.2.3 Autenticación de mensajes entrantes | | | L | | | | | | | | |
 | 1.2.1.1 Respuesta automática | | | C | | | | | | L | | |
 | 1.2.1.2 Consentimiento de datos | A | | C | | | | | | L | | |
 | 1.2.1.3 Derivación a asesor | | A | C | | | | | | | | L |
@@ -338,7 +338,7 @@ Para cada capacidad de nivel 3: servicio que la realiza, datos de entrada con su
 | 2.1.1.1 Identidad y contacto | A | | C | | A | | | | | | |
 | 2.1.1.2 Ingresos y actividad | | | C | | A | | | | | | |
 | 2.1.1.3 Monto, plazo y destino | | | C | A | C | | | | | | |
-| 2.1.2.1 Validación de formatos | L | | | | L | | | L | | | |
+| 2.1.2.1 Validación de formatos | A | | | | A | | | L | | | |
 | 2.1.2.2 Guardado del avance | | A | | | | | | | | | |
 | 2.1.2.3 Retoma tras abandono | | A | C | | | | | | L | | |
 | 2.2.1.1 Cuota y amortización | | | C | | L | C | | L | | | |
@@ -352,7 +352,7 @@ Para cada capacidad de nivel 3: servicio que la realiza, datos de entrada con su
 | 2.3.1.3 Clasificación final | | | C | | A | | | | | | |
 | 2.3.2.1 Explicación del resultado | | | C | | L | C | | | | | |
 | 2.3.2.2 Documentos a preparar | L | | C | | | | | L | | | |
-| 2.3.2.3 Afiliación y cita | | | C | L | | | C | | | | L |
+| 2.3.2.3 Agendamiento de cita | | | C | L | | | C | | | | L |
 | 3.1.1.1 Consolidación de datos | L | | | L | L | L | | | | | |
 | 3.1.1.2 Priorización del lead | | | | A | L | | L | | | L | L |
 | 3.1.1.3 Historial de conversación | | L | L | | | | | | | | |
@@ -371,7 +371,7 @@ Para cada capacidad de nivel 3: servicio que la realiza, datos de entrada con su
 - **Creación única.** Cada entidad de negocio la crea una sola capacidad: `Prospecto` y `Conversacion` (1.1.2.1), `Lead` (1.2.2.3), `SolicitudCredito` (2.1.1.3), `Cita` (2.3.2.3). `Simulacion` la crean tres (2.2.1.1, 2.2.1.3 y 2.3.2.1), todas con `Simulacion.calcular()` o `sugerirAlternativa()`. `Mensaje` lo crean casi todas, porque es el portador de todo intercambio.
 - **Configuración de solo lectura.** `LineaCredito`, `PlantillaMensaje` y `ReglaNegocio` nunca tienen C ni A en el alcance del reto: las crean SA-20 a SA-23, fuera de él.
 - **Entidad más disputada.** `Lead` se crea o actualiza en 10 capacidades de 6 etapas; es la entidad con más riesgo de inconsistencia y la que más necesita bitácora (B-03).
-- **Capacidades de solo lectura.** 1.1.2.3 y 2.1.2.1 son puntos de control; 3.1.1.1 y 3.1.1.3 arman la ficha, que no se guarda (B-07); 3.1.2.2 solo consulta el CRM. 2.2.1.2 y 2.2.2.3 no calculan nada nuevo: solo crean el `Mensaje` que presenta datos ya calculados o publicados.
+- **Capacidades de solo lectura.** 1.1.2.3 es un punto de control; 2.1.2.1 también lo es, pero según M7 actualiza `Prospecto` y `SolicitudCredito` (F2: 16, `registrarDato()`), así que no cuenta como de solo lectura; 3.1.1.1 y 3.1.1.3 arman la ficha, que no se guarda (B-07); 3.1.2.2 solo consulta el CRM. 2.2.1.2 y 2.2.2.3 no calculan nada nuevo: solo crean el `Mensaje` que presenta datos ya calculados o publicados.
 
 ## 9. Linaje por atributo
 
@@ -620,7 +620,7 @@ flowchart TB
 
 ## 11. Brechas del linaje y propuestas
 
-Ningún cambio está aplicado. Cada propuesta, si se aprueba, se propaga por la cadena y se verifica con REV-02.
+**Estado (decisión D-05 de REV-04, 2026-12-01).** Ninguna brecha está aprobada, así que CU-08, CLS-01 y CLS-02 no cambian. DAT-01 y DAT-02 ya incorporan B-01 a B-08 y B-10 **como propuesta**: cada objeto lleva en DAT-02 la marca `-- PROPUESTA B-NN`. B-09 no se resuelve en la base. Cada propuesta, si se aprueba, se lleva primero a CU-08 y CLS-01, se propaga por la cadena y se verifica con REV-02. Para B-10, REV-04 fijó el servicio dueño (MS-10 para las agencias y MS-12 para colaboradores y asesores); sigue faltando la capacidad que los publique.
 
 | ID | Brecha | Evidencia | Impacto | Propuesta | Documentos afectados |
 |---|---|---|---|---|---|
@@ -654,7 +654,7 @@ Ningún cambio está aplicado. Cada propuesta, si se aprueba, se propaga por la 
 | PC-11 | Resultado condicionado | 2.3.1.2 | F2: 67j | Completitud | Marca `resultadoCondicionado` = true |
 | PC-12 | Control de duplicados en el CRM | 3.1.2.2 | F3: 7, 8 | Unicidad | Actualiza el registro existente (F3: 8b) |
 | PC-13 | Reintentos con espera progresiva | 3.1.2.3 | F3: 10c | Disponibilidad | Avisa al Jefe comercial (F3: 11c) |
-| PC-14 | Ficha con datos faltantes marcados | 3.1.1.1 | F3: 6a | Completitud | El asesor ve qué falta |
+| PC-14 | Condición de socio «por verificar» marcada en la ficha | 3.1.1.1 | F3: 6a | Completitud | El asesor la verifica en la agencia |
 | PC-15 | Motivo obligatorio para PERDIDO | 3.2.2.3 | F3: 51 | Completitud | No cierra sin motivo |
 
 ## 13. Datos personales y transferencias

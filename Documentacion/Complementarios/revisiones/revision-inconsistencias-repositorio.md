@@ -3,8 +3,8 @@
 | Campo | Valor |
 |---|---|
 | **ID** | REV-04 |
-| **Versión** | 1.0 |
-| **Fecha** | 2026-11-30 |
+| **Versión** | 1.1 |
+| **Fecha** | 2026-12-01 |
 | **Estado** | Borrador |
 | **Método** | Unión de dos revisiones del mismo día: la «normal» (REV-04-N: lectura directa, scripts y `grep`) y la hecha con graphify (REV-04-G). La base es REV-04-N; de REV-04-G se suman I-22 a I-24, comprobados en el repositorio |
 | **Deriva de** | [REV-04-N](grafyVSnormal/inconsistencias_normal.md), [REV-04-G](grafyVSnormal/inconsistencias_Grapyfy.md), [Índice `Documentacion/README.md`](../../README.md), [REV-03](revision-coherencia-trazabilidad-cadena-completa.md), CAP-03, CAP-05, CU-02 a CU-09, CLS-01, LIN-01, DAT-01 a DAT-03, SAD-01 a SAD-07, PRE-01, PRE-02, PRO-01, REA-01, REA-02, INF-01 a INF-06, [`CLAUDE.md`](../../../CLAUDE.md), la portada [`README.md`](../../README.md) y el código de `src/`, `tests/`, `deployments/`, `.config/` y la raíz |
@@ -21,6 +21,7 @@
 5. [Plan de cambios](#5-plan-de-cambios)
 6. [Archivos afectados y sus conexiones](#6-archivos-afectados-y-sus-conexiones)
 7. [Cómo se comprueba](#7-cómo-se-comprueba)
+8. [Decisiones y estado después de aplicar el plan](#8-decisiones-y-estado-después-de-aplicar-el-plan)
 
 ## 1. Cómo se revisó y qué salió bien
 
@@ -557,3 +558,51 @@ node Documentacion/Complementarios/prototipo/pruebas/pruebas.js
 Además, con scripts propios (no se guardaron en el repositorio): enlaces relativos de todos los `.md`; rutas en texto plano que no existen; cabeceras contra la matriz del índice; enumeraciones de CLS-01 contra `EnumeracionesCls01.cs` y contra los `CREATE TYPE` de DAT-02; nombres de servicios y esquemas en SAD-03, `src/Services/`, `NombresRecursos.cs` y `01-usuarios.sh`; uso de cada herramienta de `.config/dotnet-tools.json`; y el texto de los `.docx` (SAD-01, su copia v0.3 e INF-01 a INF-06), extraído de `word/document.xml`. Esas comprobaciones son las que la fase 1 propone convertir en las reglas V9 a V15.
 
 Al terminar el plan, las reglas V1 a V15 deben salir en OK y cada hallazgo de REV-03 y de este documento debe tener su estado (corregido, descartado o pendiente con fecha) en el índice.
+
+## 8. Decisiones y estado después de aplicar el plan
+
+El plan se aplicó el 2026-12-01. La vista de despliegue (sección 8 de SAD-01 y su figura) queda fuera a propósito: el curso aún no llega a esa fase.
+
+### Decisiones
+
+| ID | Decisión | Quién la tomó | Inconsistencias |
+|---|---|---|---|
+| D-01 | **SAD-05 es el stack vigente** (Angular, React, .NET 10, Oracle, Jenkins con Groovy); SAD-04 pasa a `Obsoleto`. Falta la ratificación de la cooperativa (P-08 de SAD-01) | Equipo, a pedido del usuario | I-01, I-22 |
+| D-02 | **`PanelCooperativa` se conserva como borde del sistema** y entra en CU-08 como participante; «Deriva de» (origen del contenido, sin ciclos) se separa de «Relacionado con» (alineación) | Equipo, a pedido del usuario | I-05 |
+| D-03 | **El flujo 2 siempre reserva la cita** con APTO o A_REVISAR (la postcondición lo dice y el flujo 3 lo exige); **F3·6a** pasa a ser la ficha con la condición de socio «por verificar», que ocurre cuando el Sistema core no respondió en el flujo 1 | Propuesta de esta revisión | I-08 |
+| D-04 | **Los efectos de composición se declaran** (regla 10 de CLS-01 y regla 12 de CU-08, con una nota en SEC-01) en lugar de añadir pasos | Propuesta de esta revisión | I-09 |
+| D-05 | **Las brechas de LIN-01 quedan como propuesta**: DAT-02 marca cada objeto con `-- PROPUESTA B-NN`; CU-08 y CLS-01 no cambian; los atributos extra del prototipo son auxiliares | Equipo, a pedido del usuario | I-10, I-17 |
+| D-06 | **`regla_negocio` y `regla_parametro` tienen una copia por esquema** (MS-09, MS-11 y MS-12), cada una con un solo tipo; **`colaborador` lo guarda MS-12** y la identidad, el IAM | Propuesta de esta revisión | I-02, I-13 |
+
+Otras decisiones menores: R2 se especifica como alternativo A11 del flujo 1 (pasos 35k a 38k) y el actor de 1.2.1.2 es el Delegado de protección de datos (I-07); SA-24 queda dentro de July como registro de eventos y el tablero del embudo, fuera del reto (I-07); las capacidades 1.1.1.1, 1.1.1.2, 1.1.2.3 y 2.3.2.3 se renombran por lo que hace el negocio (I-21); los planes nuevos usan `PLA` y los trasladados conservan su ID; los nombres de archivo heredados se dejan como excepción registrada en el índice (I-18); la copia v0.3 del SAD se borra (I-04).
+
+### Estado de cada inconsistencia
+
+| ID | Estado | Qué se hizo | Qué falta |
+|---|---|---|---|
+| I-01 | Corregida | D-01; SAD-01 v0.5 (implementación, procesos, datos, calidad, DA-08 y DA-10), SAD-04 obsoleto, SAD-05 v1.2, SAD-06 v1.2, DAT-01 v1.2, `CLAUDE.md`, portada | Ratificación de la cooperativa; la vista de despliegue de SAD-01 (siguiente fase) |
+| I-02 | Corregida en parte | DAT-01, sección 7.5: tabla → esquema → microservicio y las 24 claves foráneas que pasan a ser referencias; DAT-02 como referencia lógica | El DDL de Oracle por esquema (PO-09 de SAD-07, etapa 0-B o 1) |
+| I-03 | Corregida | SAD-06 v1.2 con el árbol, las rutas y el Vertical Slice de SAD-07 (DV-01, DV-02) y Jenkins; SAD-01, sección 7.3 | Redibujar la figura de componentes (PO-08) |
+| I-04 | Corregida | SAD-01 v0.5: rutas 4+1, REF36 a REF39 (SAD-05 a SAD-07, REV-04), «Deriva de» con SAD-02 a SAD-07; copia v0.3 borrada | — |
+| I-05 | Corregida | D-02; «Deriva de» de CU-02 a CU-05, CU-08, CLS-01, CLS-02, SAD-01 y SAD-06; nota en REV-02; regla V14 en OK | — |
+| I-06 | Corregida | CU-02 rehecho desde CU-06 (Comité de crédito y Delegado nuevos, 16 uniones corregidas); CU-02 a CU-05 derivan de CAP-03; regla V9 | — |
+| I-07 | Corregida | CAP-03: capacidades 4 a 4.3 realizadas por SA-20 y SA-22 a SA-25, Proveedor de LLM, Servicio de notificaciones documentado; R2 como A11; SA-24 alineado en CU-08, SAD-01 y SAD-03; CAP-04 y CAP-05 regenerados | Una capacidad que publique colaboradores y agencias (B-10) |
+| I-08 | Corregida | D-03 en CU-08, CU-09 y SAD-01; prototipo con 286 de 286 pasos | — |
+| I-09 | Corregida | D-04 en CLS-01, CU-08, SEC-01 y SAD-01 | — |
+| I-10 | Corregida | D-05 en DAT-01, DAT-02 y LIN-01, sección 11; DAT-02 vuelto a crear en PostgreSQL 16.14 | — |
+| I-11 | Corregida | CLS-01 v3.3: pasos de `Canal`, relaciones 40 y 41 en `July` y `Colaborador`, regla 4 (42 pasos) | — |
+| I-12 | Corregida | LIN-01 v1.1: 2.1.2.1 actualiza; 38 y 4; DAT-01 en el encabezado | — |
+| I-13 | Corregida | D-06 en SAD-03, SAD-06, DAT-01 y SAD-01 | — |
+| I-14 | Corregida | PRE-01 y PRE-02 v1.1, nota en REV-02, SAD-02, REA-02 y fila de PRE-02 | — |
+| I-15 | Corregida | Portada: cadena hasta 10 con secciones 09 y 10, ejemplo de robustez, SAD v0.5, material complementario completo, stack del equipo aclarado, carpetas de `Complementarios/` y vistas 3 y 4 | — |
+| I-16 | Corregida en parte | PNG regenerados: CLS-02, SEC-01, ROB-01, CU-03, CAP-04 y DAT-03 (nuevo); figuras de SAD-01 reemplazadas | Figuras de despliegue (siguiente fase) y de componentes (PO-08), sin fuente editable |
+| I-17 | Corregida | D-05: README y comentario en `dominio.js` | — |
+| I-18 | Corregida | Cabeceras de REF-02 y REF-04, fechas de REF-04 y CU-07, regla de `PLA`, excepciones de nombres en el índice, tipo de REV-02 «Plan» | — |
+| I-19 | Corregida en parte | `CLAUDE.md`: regla de versiones `Microsoft.*` precisada y regla de `README.md` por carpeta aclarada | `dotnet-ef` sin uso: se resuelve al retomar 0-B (el código está en pausa) |
+| I-20 | Corregida en parte | `verificar-trazabilidad.py`: V9 (CU-02 ↔ CU-06), V10 (CU-09 ↔ CU-08), V14 (ciclos) y V15 (enumeraciones y esquemas), todas en OK; antes de los cambios V9 daba 16 errores y V14, 12 | V11 (DAT ↔ CLS-01), V12 (cabeceras ↔ índice) y V13 (rutas en texto plano) |
+| I-21 | Corregida | B-01 y B-02 (renombres en CAP-03, LIN-01 y SAD-03) y B-03 (A6 aclarado) | — |
+| I-22 | Corregida | SAD-03 v1.3 | — |
+| I-23 | Corregida | SAD-01 v0.5 y su fila del índice | — |
+| I-24 | Corregida | `README.md` de MS-03 y de `deployments/configs` | — |
+
+**Comprobación final (2026-12-01):** reglas V1 a V10, V14 y V15 en OK; `node pruebas/pruebas.js` con 286 de 286 pasos; DAT-02 creado sin errores en PostgreSQL 16.14; SAD-01 e informes por rol con su XML válido.

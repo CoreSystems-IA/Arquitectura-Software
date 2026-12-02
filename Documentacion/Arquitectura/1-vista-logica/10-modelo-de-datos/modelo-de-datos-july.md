@@ -3,15 +3,17 @@
 | Campo | Valor |
 |---|---|
 | **ID** | DAT-01 |
-| **Versión** | 1.1 |
-| **Fecha** | 2026-11-18 |
+| **Versión** | 1.2 |
+| **Fecha** | 2026-12-01 |
 | **Estado** | Borrador |
-| **Deriva de** | [LIN-01 · Linaje de datos](../09-linaje-de-datos/linaje-de-datos-july.md), [CLS-01 · Diccionario de datos](../05-diccionario-de-datos/diccionario-de-datos-etapa3.md) (v3.2), [DOM-01 · Modelo de dominio](../04-modelo-de-dominio/modelo-de-dominio-etapa3.drawio) y las decisiones de datos de [REV-01, sección 5](../../../Complementarios/revisiones/revision-consistencia-etapa3.md) |
-| **Implementación** | [DAT-02 · Script DDL para PostgreSQL 16](modelo-de-datos-july.sql) |
+| **Deriva de** | [LIN-01 · Linaje de datos](../09-linaje-de-datos/linaje-de-datos-july.md), [CLS-01 · Diccionario de datos](../05-diccionario-de-datos/diccionario-de-datos-etapa3.md) (v3.3), [DOM-01 · Modelo de dominio](../04-modelo-de-dominio/modelo-de-dominio-etapa3.drawio) y las decisiones de datos de [REV-01, sección 5](../../../Complementarios/revisiones/revision-consistencia-etapa3.md) |
+| **Implementación** | [DAT-02 · Script DDL de referencia para PostgreSQL 16](modelo-de-datos-july.sql). El físico vigente es Oracle con un esquema por microservicio (SAD-05, SAD-03): el reparto está en la [sección 7.5](#75-reparto-por-esquema-de-oracle) y la traducción del DDL es el pendiente PO-09 de SAD-07 |
 | **Diagrama** | [DAT-03 · Diagrama entidad-relación en draw.io](modelo-de-datos-july.drawio): las 26 tablas con todas sus columnas, las relaciones con notación pata de gallo y los tipos enumerados, en una sola página |
 | **Relacionado con** | [SAD-02 · Seguridad](../../../Complementarios/arquitectura/seguridad-bots-suplantacion-y-veracidad.md) (cifrado, índice ciego, bitácora), [SAD-01](../../../Complementarios/arquitectura/documento-arquitectura-software-july.docx) (vista de datos) |
 
 > **Propósito.** Este documento lleva el diccionario de datos (CLS-01) a un **modelo lógico y físico relacional**, guiado por el linaje de datos (LIN-01): cada tabla sale de una clase «entidad», cada columna de un atributo o de una brecha de linaje (B-NN), y cada restricción de un punto de control de calidad (PC-NN) o de una regla de CLS-01. El script DAT-02 lo implementa y fue ejecutado en PostgreSQL 16 ([sección 11](#11-verificación)).
+>
+> **Referencia lógica.** El stack vigente es SAD-05 (decisión D-01 de REV-04): Oracle con un esquema por microservicio. DAT-01 y DAT-02 son la referencia lógica de nombres, tipos y restricciones; la [sección 7.5](#75-reparto-por-esquema-de-oracle) dice en qué esquema queda cada tabla y qué claves foráneas pasan a ser referencias entre servicios.
 >
 > **Lo que no es.** No cambia CLS-01 ni CLS-02. Las columnas que vienen de las brechas de LIN-01 son propuestas: si se aprueban, también deben llegar a CLS-01 y CLS-02 ([sección 7.4](#74-diferencias-con-cls-01)).
 
@@ -52,9 +54,9 @@
 | Conceptual | DOM-01 | Conceptos del negocio, sus atributos y asociaciones, sin tipos |
 | Lógico de clases | CLS-01, CLS-02 | Clases, atributos tipados, métodos y relaciones |
 | **Lógico relacional** | **DAT-01 (este documento)** | Tablas, columnas, claves, cardinalidades y restricciones, normalizado a tercera forma normal |
-| **Físico** | **DAT-02** | DDL para PostgreSQL 16: tipos, índices, triggers, vistas y comentarios |
+| **Físico de referencia** | **DAT-02** | DDL para PostgreSQL 16: tipos, índices, triggers, vistas y comentarios. El físico de Oracle por esquema sale de él (PO-09 de SAD-07) |
 
-**Sistema gestor.** PostgreSQL 16, como decidió REV-01 (sección 5, «Datos»): enumeraciones como `ENUM`, dinero en `NUMERIC(14,2)`, tasas en `NUMERIC(7,4)`, versiones de configuración con índice único parcial y registro de auditoría de los cambios de estado.
+**Sistema gestor.** DAT-02 se escribió y se probó en PostgreSQL 16, como decidió REV-01 (sección 5, «Datos»). Desde REV-04 el motor vigente es Oracle (SAD-05), con la correspondencia de tipos de SAD-05, sección 6.2. En DAT-02: enumeraciones como `ENUM`, dinero en `NUMERIC(14,2)`, tasas en `NUMERIC(7,4)`, versiones de configuración con índice único parcial y registro de auditoría de los cambios de estado.
 
 **Fuera del modelo.**
 
@@ -676,6 +678,44 @@ Estas diferencias son las que habría que llevar a CLS-01 y CLS-02 si el modelo 
 | `Mensaje.firma` y `Conversacion.tokenSesion` no se guardan en claro | Minimización y seguridad (SAD-02) |
 | Nombres, cédula, teléfono y correo se guardan cifrados con índice ciego | REV-01, sección 5, y SAD-02 |
 
+### 7.5 Reparto por esquema de Oracle
+
+Cada tabla queda en el esquema de su microservicio dueño (SAD-03, columna «Datos propios»). `regla_negocio` y `regla_parametro` tienen la misma estructura en tres esquemas, y cada copia guarda un solo tipo de regla (decisión D-06 de REV-04): así cada copia tiene un solo dueño.
+
+| Esquema | Microservicio | Tablas |
+|---|---|---|
+| `ms01` | MS-01 Canales | `campana` |
+| `ms02` | MS-02 Conversación | `conversacion`, `mensaje`, `mensaje_opcion`, `mensaje_adjunto`, `plantilla_mensaje`, `plantilla_opcion` |
+| — | MS-03 Comprensión del lenguaje | Ninguna (sin estado) |
+| `ms04` | MS-04 Prospectos y consentimiento | `prospecto` |
+| `ms05` | MS-05 Leads | `lead` |
+| `ms06` | MS-06 Solicitud de crédito | `solicitud_credito`, `solicitud_factor`, `solicitud_documento` |
+| `ms07` | MS-07 Simulación financiera | `simulacion` |
+| `ms08` | MS-08 Catálogo de productos | `linea_credito`, `linea_credito_version`, `linea_plazo`, `linea_palabra_clave`, `linea_requisito` |
+| `ms09` | MS-09 Precalificación | `regla_negocio`, `regla_parametro` (solo PRECALIFICACION) |
+| `ms10` | MS-10 Agenda y citas | `cita`, `agencia` |
+| `ms11` | MS-11 Entrega de oportunidades | `regla_negocio`, `regla_parametro` (solo PRIORIDAD) |
+| `ms12` | MS-12 Asignación y seguimiento | `regla_negocio`, `regla_parametro` (solo ENRUTAMIENTO), `colaborador`, `asesor_comercial`, `asesor_linea` |
+| `ms13` | MS-13 Notificaciones | Registro de envíos (fuera de DAT-01) |
+| `ms14` | MS-14 Auditoría y trazabilidad | `evento` |
+
+**Claves foráneas que cruzan esquemas.** De las 39 claves foráneas de DAT-02, 24 unen tablas de servicios distintos. En Oracle se quedan como columna con el mismo nombre y tipo, **sin** restricción `FOREIGN KEY`; la integridad la mantiene el servicio con el identificador que recibe en el comando o en el evento:
+
+| Referencia (tabla.columna → tabla) | Esquemas | Cómo se mantiene |
+|---|---|---|
+| `conversacion.id_prospecto` → `prospecto`; `lead.(id_conversacion, id_prospecto)` → `conversacion` | `ms02` → `ms04`; `ms05` → `ms02` | El prospecto y la conversación se crean con el primer mensaje (efecto de composición de CLS-01, regla 10) y su identificador viaja en `MensajeRecibido` |
+| `solicitud_credito.id_lead` → `lead`; `cita.id_lead` → `lead` | `ms06`, `ms10` → `ms05` | Identificador del lead en el comando de MS-02 |
+| `simulacion.id_solicitud` → `solicitud_credito` | `ms07` → `ms06` | Identificador de la solicitud en el comando de MS-02 |
+| `lead.linea_codigo`, `asesor_linea.linea_codigo` → `linea_credito`; `simulacion.id_linea_version` → `linea_credito_version` | `ms05`, `ms12`, `ms07` → `ms08` | Lectura del catálogo vigente (MS-08); la versión se copia al calcular (B-02) |
+| `lead.(id_regla_prioridad, …)`, `lead.(id_regla_enrutamiento, …)`, `solicitud_credito.(id_regla_precalificacion, …)` → `regla_negocio` | `ms05` → `ms11`, `ms12`; `ms06` → `ms09` | La versión de la regla viaja en el evento que publica el resultado (`PrecalificacionEmitida`, prioridad y asignación) |
+| `prospecto.(id_aviso_privacidad, tipo_aviso)` → `plantilla_mensaje` | `ms04` → `ms02` | Versión del aviso en el comando de consentimiento |
+| `conversacion.campana_codigo` → `campana` | `ms02` → `ms01` | Campaña reconocida en `MensajeRecibido` |
+| `conversacion.id_asesor_asignado`, `lead.id_asesor` → `asesor_comercial` | `ms02`, `ms05` → `ms12` | `AsesorAsignado` |
+| `colaborador.agencia_codigo` → `agencia` | `ms12` → `ms10` | Lectura del catálogo de agencias (MS-10) |
+| `*.publicado_por`, `mensaje.id_colaborador_emisor`, `mensaje.id_colaborador_destino`, `solicitud_documento.registrado_por`, `evento.id_colaborador` → `colaborador` (8 claves) | `ms01`, `ms02`, `ms06`, `ms08`, `ms09`, `ms11`, `ms14` → `ms12` | Identificador del colaborador autenticado (IAM) en cada comando del panel |
+
+Las 15 claves foráneas restantes unen tablas del mismo esquema y se conservan como `FOREIGN KEY`.
+
 ## 8. Reglas de integridad
 
 ### 8.1 En la base
@@ -742,6 +782,8 @@ El script DAT-02 se ejecutó en **PostgreSQL 16.14** (contenedor `postgres:16`) 
 4. **Cambio de versión permitido:** desactivar la versión vigente de una línea y publicar otra funciona, y `v_linea_vigente` devuelve la nueva.
 5. **Detección de alteraciones:** con los triggers desactivados (como podría hacerlo un superusuario) se alteró un evento; `fn_evento_verificar()` lo informa como «huella alterada».
 
+El 2026-12-01, con las marcas `PROPUESTA B-NN` de la versión 1.1 de DAT-02, se volvió a ejecutar la creación en PostgreSQL 16.14: 26 tablas sin errores. El recorrido y los 19 casos inválidos no se repitieron, porque solo cambiaron comentarios.
+
 Los diagramas Mermaid de la sección 5 no se verificaron en un visor.
 
 ## 12. Decisiones abiertas
@@ -750,9 +792,9 @@ Los diagramas Mermaid de la sección 5 no se verificaron en un visor.
 |---|---|---|---|
 | D1 | Plazos de conservación por clase de dato (conversaciones, leads perdidos, bitácora) y si se borra o se anonimiza al vencer | Delegado de protección de datos | Procedimiento de supresión; `evento` guarda solo valores enmascarados |
 | D2 | Forma de los seguros y cargos: tasa mensual sobre el saldo, porcentaje del monto o valor fijo | Área de productos y crédito | `linea_credito_version.seguro_tasa_mensual`, `cargos_fijos` |
-| D3 | Quién mantiene el catálogo de agencias, los colaboradores y las líneas de cada asesor | Jefe comercial y administración | `agencia`, `colaborador`, `asesor_linea` (B-10) |
+| D3 | Quién mantiene el catálogo de agencias, los colaboradores y las líneas de cada asesor. **Servicio dueño decidido en REV-04 (D-06):** `agencia` en MS-10; `colaborador`, `asesor_comercial` y `asesor_linea` en MS-12, con la identidad en el IAM. Falta quién los publica en la cooperativa | Jefe comercial y administración | `agencia`, `colaborador`, `asesor_linea` (B-10) |
 | D4 | Si el CRM es el sistema de registro de la ficha o July debe guardar cada ficha enviada | Jefe comercial | B-07 |
-| D5 | Si se aprueban las brechas de LIN-01, para llevarlas a CLS-01 y CLS-02 | Equipo de arquitectura | Sección 7.4 |
+| D5 | ~~Si se aprueban las brechas de LIN-01~~ **Decidida en REV-04 (D-05, 2026-12-01):** las brechas quedan como propuesta; DAT-02 marca cada objeto con `-- PROPUESTA B-NN` y CU-08, CLS-01 y CLS-02 no cambian hasta que se aprueben | Equipo de arquitectura | Sección 7.4 |
 
 ## 13. Mantenimiento
 

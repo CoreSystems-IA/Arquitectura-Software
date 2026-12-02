@@ -1,5 +1,8 @@
 # El Mapa de Capacidades de Negocio: la «Piedra de Rosetta» de la alineación Negocio/TI
 
+**ID:** REF-02 · **Versión:** 1.0 · **Fecha:** 2026-10-21 · **Estado:** Aprobado  
+**Deriva de:** REF-01 (traducción al español del informe de Ulrich y Rosen, 2011)
+
 **Cutter Consortium — Informe Ejecutivo, *Enterprise Architecture* (Arquitectura Empresarial), Vol. 14, N.º 2, 8 de marzo de 2011**
 
 **Autores:** William Ulrich, Consultor Sénior, Cutter Consortium; y Michael Rosen, Director de la Práctica de Arquitectura Empresarial

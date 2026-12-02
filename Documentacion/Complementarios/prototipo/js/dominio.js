@@ -1,4 +1,5 @@
 // Clases «entidad» de CLS-01 y CLS-02, con los mismos nombres de clase, método y parámetro.
+// Los atributos que no están en CLS-01 (ficha, tasaEfectiva, fueraDeEdad, agenda…) son auxiliares de la simulación (README, «Diferencias con el modelo»).
 
 let ultimoId = 0;
 const nuevoId = (prefijo) => `${prefijo}-${String(++ultimoId).padStart(5, '0')}`;
@@ -310,7 +311,7 @@ class Lead {
       `Cédula: ${p.cedula || falta}`,
       `Teléfono: ${p.telefono || falta}`,
       `Correo: ${p.correo || falta}`,
-      `Condición de socio: ${p.condicionSocio}`,
+      `Condición de socio: ${p.condicionSocio === 'POR_VERIFICAR' ? `${falta} verificar (POR_VERIFICAR)` : p.condicionSocio}`,
       `Línea: ${this.lineaCredito.nombre}`,
       `Necesidad: ${this.necesidad}`,
       `Ingresos mensuales: ${s && s.ingresosMensuales ? dinero(s.ingresosMensuales) : falta}`,

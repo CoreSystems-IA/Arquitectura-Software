@@ -33,7 +33,7 @@
 |---|---|
 | [1. Sobre nosotros](#sobre-nosotros) | [Quiénes somos](#quienes-somos) · [Misión](#mision) · [Visión](#vision) · [Conceptos clave](#conceptos) · [DevOps](#devops) · [Normas y estándares](#normas) · [Stack](#stack) · [Equipo](#equipo) · [Contacto](#contacto) |
 | [2. El reto](#el-reto) | [En qué consiste](#en-que-consiste) · [Objetivo general](#objetivo) · [Alcance](#alcance) |
-| [3. Avance del proyecto](#avance) | [Cadena de trazabilidad](#cadena) · [01 Mapa de capacidades](#a01) · [02 Casos de uso](#a02) · [03 Especificación](#a03) · [04 Modelo de dominio](#a04) · [05 Diccionario de datos](#a05) · [06 Diagrama de clases](#a06) · [07 Secuencia](#a07) · [08 Robustez](#a08) · [Complementarios](#complementarios) · [Organización del monorrepositorio](#organizacion-monorepo) |
+| [3. Avance del proyecto](#avance) | [Cadena de trazabilidad](#cadena) · [01 Mapa de capacidades](#a01) · [02 Casos de uso](#a02) · [03 Especificación](#a03) · [04 Modelo de dominio](#a04) · [05 Diccionario de datos](#a05) · [06 Diagrama de clases](#a06) · [07 Secuencia](#a07) · [08 Robustez](#a08) · [09 Linaje](#a09) · [10 Modelo de datos](#a10) · [Complementarios](#complementarios) · [Organización del monorrepositorio](#organizacion-monorepo) |
 
 ---
 
@@ -169,7 +169,7 @@ Cada decisión de July se apoya en un marco de referencia, en tres niveles: la *
 | ISO/IEC TR 24027:2021 | Sesgo en decisiones asistidas por IA | Revisar las reglas de precalificación (CU 2.3.1) | ⏳ |
 | ISO/IEC TS 8200:2024 | Controlabilidad de sistemas de IA | Derivar a un asesor humano (CU 1.2.1.3) y traspaso con contexto (CU 3.2.1.3) | 🟡 |
 | ISO/IEC 12792:2025 | Taxonomía de transparencia de sistemas de IA | Explicación del resultado (CU 2.3.2.1, `SolicitudCredito.explicarResultado()`) | 🟡 |
-| [ISO/IEC 25059:2023](https://www.iso.org/standard/80655.html) | Modelo de calidad para sistemas de IA; está en revisión | Vista de calidad del SAD, aún en blanco | ⏳ |
+| [ISO/IEC 25059:2023](https://www.iso.org/standard/80655.html) | Modelo de calidad para sistemas de IA; está en revisión | Vista de calidad del SAD (sección 10) | 🟡 |
 | [ISO 9241-110:2020](https://www.iso.org/standard/75258.html) | Principios de interacción; no cubre aspectos propios de la IA | Diseño de los flujos conversacionales | 🟡 |
 | [ISO 24495-1:2023](https://www.iso.org/standard/78907.html) | Lenguaje claro en documentos de texto | Plantillas de mensajes y explicación del resultado | ⏳ |
 | [ISO 24617-2:2020](https://www.iso.org/standard/76443.html) | Anotación de actos de diálogo; la norma ISO más cercana al diálogo, aunque no sirve para construir chatbots | Etiquetado de conversaciones si se entrena un modelo | ⏳ |
@@ -189,7 +189,7 @@ Cada decisión de July se apoya en un marco de referencia, en tres niveles: la *
 | [ISO/IEC TS 27560:2023](https://www.iso.org/standard/80392.html) | Estructura del registro de consentimiento | `Prospecto.registrarConsentimiento(aceptado, versionAviso)` guarda la aceptación y la versión, no toda la estructura | 🟡 |
 | [ISO/IEC 29100:2024](https://www.iso.org/standard/85938.html) | Marco y vocabulario de privacidad | Reglas transversales R1 y R2 de CU-08 | ✅ |
 | [ISO/IEC 27701:2025](https://www.iso.org/standard/27701) | Sistema de gestión de la privacidad | Operación de July en la cooperativa | ⏳ |
-| [ISO/IEC 27001:2022](https://www.iso.org/standard/27001) | Sistema de gestión de seguridad de la información | Verificación de webhooks (CU 1.1.2.3); la vista de seguridad del SAD sigue en blanco | 🟡 |
+| [ISO/IEC 27001:2022](https://www.iso.org/standard/27001) | Sistema de gestión de seguridad de la información | Verificación de webhooks (CU 1.1.2.3); vista de seguridad del SAD (sección 11) | 🟡 |
 
 </details>
 
@@ -205,8 +205,8 @@ Cada decisión de July se apoya en un marco de referencia, en tres niveles: la *
 | [ISO/IEC/IEEE 29148:2018](https://www.iso.org/standard/72089.html) | Ingeniería de requisitos; hay una nueva edición en borrador | [02 Casos de uso](#a02) y [03 Especificación](#a03) | ✅ |
 | [ISO/IEC 19505-1](https://www.iso.org/standard/32624.html) y [19505-2:2012](https://www.iso.org/standard/52854.html) (UML) | Notación de los diagramas | [02 Casos de uso](#a02), [06 Clases](#a06) y [07 Secuencia](#a07) | ✅ |
 | [ISO/IEC 11179-1:2023](https://www.iso.org/standard/78914.html) | Marco para describir y registrar datos | [05 Diccionario de datos](#a05), como referencia conceptual | 🟡 |
-| [ISO/IEC/IEEE 42010:2022](https://www.iso.org/standard/74393.html) | Descripción de arquitectura mediante vistas | [SAD](#complementarios): faltan las vistas de procesos, implementación y despliegue | 🟡 |
-| [ISO/IEC 25010:2023](https://www.iso.org/standard/78176.html) | Modelo de calidad del producto de software | Vista de calidad del SAD, aún en blanco | ⏳ |
+| [ISO/IEC/IEEE 42010:2022](https://www.iso.org/standard/74393.html) | Descripción de arquitectura mediante vistas | [SAD](#complementarios): todas las vistas desarrolladas; la de despliegue se revisará en la siguiente fase | 🟡 |
+| [ISO/IEC 25010:2023](https://www.iso.org/standard/78176.html) | Modelo de calidad del producto de software | Vista de calidad del SAD (sección 10) | 🟡 |
 
 </details>
 
@@ -227,6 +227,8 @@ Cada decisión de July se apoya en un marco de referencia, en tres niveles: la *
 
 <a id="stack"></a>
 ## 🧱 Stack tecnológico (aplicación web + móvil)
+
+> Es el stack habitual del equipo CoreSystems-AI. **July se construye con las tecnologías de la cooperativa**: Angular y React, .NET 10, Oracle y Jenkins con Groovy ([SAD-05](Documentacion/Arquitectura/3-vista-de-desarrollo/stack_tecnologico_PJL.md), vigente desde la decisión D-01 de [REV-04](Documentacion/Complementarios/revisiones/revision-inconsistencias-repositorio.md)).
 
 | Rol | 🌐 Web | 📱 Móvil | 🤖 Agentes / IA |
 |---|---|---|---|
@@ -428,8 +430,8 @@ La configuración que publican las áreas de la cooperativa (guiones, catálogo 
 
 Todo el trabajo se documenta en [`Documentacion/`](Documentacion/README.md), cuyo índice registra cada artefacto con su ID, de qué deriva, su fecha y su estado. La documentación se divide en dos carpetas:
 
-- **[`Documentacion/Arquitectura/`](Documentacion/Arquitectura/)** — los artefactos de la **cadena de trazabilidad**, numerados en el orden en que cada uno deriva del anterior.
-- **[`Documentacion/Complementarios/`](Documentacion/Complementarios/)** — material de apoyo: referencias, revisiones, guía del negocio, el documento de arquitectura (SAD) y plantillas.
+- **[`Documentacion/Arquitectura/`](Documentacion/Arquitectura/)** — los artefactos de la **cadena de trazabilidad**, agrupados por las vistas 4+1 y numerados en el orden en que cada uno deriva del anterior, más la vista de desarrollo (`3-vista-de-desarrollo/`: microservicios, stack y vista de desarrollo) y la física (`4-vista-fisica/`: despliegue).
+- **[`Documentacion/Complementarios/`](Documentacion/Complementarios/)** — material de apoyo: referencias, revisiones, planes, registros de lo ya realizado, guía del negocio, el documento de arquitectura (SAD), informes por rol, prototipo, presentaciones y plantillas.
 
 <a id="cadena"></a>
 ## 🔗 Cadena de trazabilidad
@@ -445,6 +447,8 @@ flowchart LR
     E --> F["06 · Diagrama de clases<br/>CLS"]
     F --> G["07 · Diagrama de secuencia<br/>SEC"]
     G --> H["08 · Diagrama de robustez<br/>ROB"]
+    E --> I["09 · Linaje de datos<br/>LIN"]
+    I --> J["10 · Modelo de datos<br/>DAT"]
 ```
 
 Todo el modelo se organiza en **3 flujos de valor** y **7 etapas**, que se repiten en cada artefacto de la cadena:
@@ -465,6 +469,8 @@ Todo el modelo se organiza en **3 flujos de valor** y **7 etapas**, que se repit
 | 06 | Diagrama de clases | CLS-02 | Lógica | [`06-diagrama-de-clases/`](Documentacion/Arquitectura/1-vista-logica/06-diagrama-de-clases/) | Borrador |
 | 07 | Diagramas de secuencia | SEC-01 | Procesos | [`07-diagrama-de-secuencia/`](Documentacion/Arquitectura/2-vista-de-procesos/07-diagrama-de-secuencia/) | Borrador |
 | 08 | Diagramas de robustez | ROB-01 | Lógica | [`08-diagrama-de-robustez/`](Documentacion/Arquitectura/1-vista-logica/08-diagrama-de-robustez/) | Borrador |
+| 09 | Linaje de datos | LIN-01 | Lógica | [`09-linaje-de-datos/`](Documentacion/Arquitectura/1-vista-logica/09-linaje-de-datos/) | Borrador |
+| 10 | Modelo de datos | DAT-01, DAT-02, DAT-03 | Lógica | [`10-modelo-de-datos/`](Documentacion/Arquitectura/1-vista-logica/10-modelo-de-datos/) | Borrador |
 
 <a id="a01"></a>
 ## 01 · 🗺️ Mapa de capacidades de negocio
@@ -511,7 +517,7 @@ Los **conceptos del negocio** que aparecen en la especificación (prospecto, con
 <a id="a05"></a>
 ## 05 · 📖 Diccionario de datos
 
-Toma los conceptos del dominio y les agrega **tipos, métodos y las clases del sistema**: July como «control»; el Canal (WhatsApp y web), el Sistema core y el CRM como «interfaz»; y los conceptos del dominio como «entidad». Cada método es el verbo de un paso de la especificación, en la clase de quien lo recibe. Incluye enumeraciones con sus transiciones de estado, relaciones con tipo, multiplicidad y navegación, y la trazabilidad paso a paso con CU-08.
+Toma los conceptos del dominio y les agrega **tipos, métodos y las clases del sistema**: July como «control»; el Canal (WhatsApp y web), el Sistema core, el CRM y el Panel de la cooperativa (borde del sistema) como «interfaz»; y los conceptos del dominio como «entidad». Cada método es el verbo de un paso de la especificación, en la clase de quien lo recibe. Incluye enumeraciones con sus transiciones de estado, relaciones con tipo, multiplicidad y navegación, y la trazabilidad paso a paso con CU-08.
 
 - 📄 [`diccionario-de-datos-etapa3.md`](Documentacion/Arquitectura/1-vista-logica/05-diccionario-de-datos/diccionario-de-datos-etapa3.md) (CLS-01)
 
@@ -551,7 +557,7 @@ El diccionario de datos llevado a **UML**: las clases con sus estereotipos, atri
 <a id="a08"></a>
 ## 08 · 🧱 Diagramas de robustez
 
-**Un diagrama por flujo de valor** con los objetos **borde**, **control** y **entidad**, cada uno una sola vez por flujo. Cada conexión lleva el caso y el paso de la especificación (por ejemplo, «2.2.1: 4») y cada control lleva el método que lo implementa.
+**Un diagrama por flujo de valor** con los objetos **borde**, **control** y **entidad**, cada uno una sola vez por flujo. Cada conexión lleva el caso y el paso de la especificación (por ejemplo, «32, 30j»: el paso 32 y el alternativo 30j) y cada control lleva el método que lo implementa.
 
 <details>
 <summary><b>Ver los tres diagramas de robustez</b></summary>
@@ -572,16 +578,44 @@ El diccionario de datos llevado a **UML**: las clases con sus estereotipos, atri
 
 - 🖊️ [`diagramas-de-robustez-etapa3.drawio`](Documentacion/Arquitectura/1-vista-logica/08-diagrama-de-robustez/diagramas-de-robustez-etapa3.drawio) (ROB-01, una página por flujo)
 
+<a id="a09"></a>
+## 09 · 🧬 Linaje de datos
+
+De **cada capacidad de nivel 3** a los atributos que crea, lee o actualiza: de dónde sale cada dato, qué lo transforma y a dónde llega, con sus dominios de datos, sus puntos de control de calidad y las brechas del modelo (B-01 a B-10).
+
+- 📄 [`linaje-de-datos-july.md`](Documentacion/Arquitectura/1-vista-logica/09-linaje-de-datos/linaje-de-datos-july.md) (LIN-01)
+
+<a id="a10"></a>
+## 10 · 🗄️ Modelo de datos
+
+Las clases «entidad» del diccionario llevadas a **tablas**, guiadas por el linaje: 26 tablas con sus claves, restricciones y bitácora encadenada. El DDL es la referencia lógica (probado en PostgreSQL 16); en July cada tabla vive en el esquema de Oracle de su microservicio.
+
+![Modelo de datos de July](Documentacion/Arquitectura/1-vista-logica/10-modelo-de-datos/modelo-de-datos-july.png)
+
+- 📄 Modelo y reparto por esquema: [`modelo-de-datos-july.md`](Documentacion/Arquitectura/1-vista-logica/10-modelo-de-datos/modelo-de-datos-july.md) (DAT-01)
+- 🧾 DDL de referencia: [`modelo-de-datos-july.sql`](Documentacion/Arquitectura/1-vista-logica/10-modelo-de-datos/modelo-de-datos-july.sql) (DAT-02)
+- 🖊️ Diagrama entidad-relación: [`modelo-de-datos-july.drawio`](Documentacion/Arquitectura/1-vista-logica/10-modelo-de-datos/modelo-de-datos-july.drawio) (DAT-03)
+
 <a id="complementarios"></a>
 ## 📚 Material complementario
 
 | Documento | ID | Para qué sirve |
 |---|---|---|
 | [Prototipo conversacional de July](Documentacion/Complementarios/prototipo/README.md) | PRO-01 | Chat funcional con los tres flujos de CU-08 y un panel que muestra cada paso en vivo. Se abre con doble clic en `index.html`. |
-| [Documento de Arquitectura de Software (SAD)](Documentacion/Complementarios/arquitectura/documento-arquitectura-software-july.docx) | SAD-01 | Reúne las vistas del sistema (casos de uso, lógica y datos) sobre la [plantilla SAD](Documentacion/Complementarios/plantillas/SAD_Template.docx). Versión 0.1. |
+| [Documento de Arquitectura de Software (SAD)](Documentacion/Complementarios/arquitectura/documento-arquitectura-software-july.docx) | SAD-01 | Reúne las vistas del sistema (casos de uso, lógica, procesos, implementación, despliegue, datos, calidad y seguridad) sobre la [plantilla SAD](Documentacion/Complementarios/plantillas/SAD_Template.docx). Versión 0.5. |
 | [Guía del negocio cooperativo y de la captación](Documentacion/Complementarios/negocio/guia-negocio-cooperativa-y-captacion.md) | NEG-01 | Modelo de negocio de una cooperativa, regulación en Ecuador, productos, ciclo del crédito, embudo de captación y KPI, y preguntas para los directivos. |
 | [Revisión de consistencia, etapa 3](Documentacion/Complementarios/revisiones/revision-consistencia-etapa3.md) | REV-01 | Consistencia, redundancia y trazabilidad entre documentos, con las decisiones tomadas. |
-| [Plan de trazabilidad unificada por flujo](Documentacion/Complementarios/planes/plan-trazabilidad-flujos-unificados.md) | REV-02 | Plan en curso para alinear toda la cadena por flujo de valor, con sus reglas de verificación. |
+| [Plan de trazabilidad unificada por flujo](Documentacion/Complementarios/planes/plan-trazabilidad-flujos-unificados.md) | REV-02 | Plan ejecutado (Aprobado) que alineó toda la cadena por flujo de valor, con sus reglas de verificación V1 a V8. |
+| [Seguridad frente a bots, suplantación y datos falsos](Documentacion/Complementarios/arquitectura/seguridad-bots-suplantacion-y-veracidad.md) | SAD-02 | Amenazas, verificación de identidad por niveles y hallazgos H1 a H4 (más la práctica H5). |
+| [Microservicios](Documentacion/Arquitectura/3-vista-de-desarrollo/microservicios-july.md) | SAD-03 | Los 14 microservicios a partir del mapa de capacidades, con su dueño de cada capacidad y tabla. |
+| [Stack tecnológico de July](Documentacion/Arquitectura/3-vista-de-desarrollo/stack_tecnologico_PJL.md) | SAD-05 | Stack vigente sobre las tecnologías de la cooperativa. [SAD-04](Documentacion/Arquitectura/3-vista-de-desarrollo/stack-tecnologico-july.md) queda obsoleto. |
+| [Vista de desarrollo](Documentacion/Arquitectura/3-vista-de-desarrollo/vista-de-desarrollo-july.md) | SAD-06 | Capas, componentes, dueño de cada método, reglas de dependencia, pruebas y reparto del trabajo. |
+| [Plan de organización del monorrepositorio](Documentacion/Complementarios/planes/plan-organizacion-monorepositorio.md) | SAD-07 | Árbol del repositorio, interior de cada servicio y etapas de construcción. |
+| [Revisión de la cadena completa](Documentacion/Complementarios/revisiones/revision-coherencia-trazabilidad-cadena-completa.md) | REV-03 | Hallazgos de coherencia y trazabilidad de la cadena 01 a 10. |
+| [Inconsistencias del repositorio y plan de cambios](Documentacion/Complementarios/revisiones/revision-inconsistencias-repositorio.md) | REV-04 | 24 inconsistencias, decisiones D-01 a D-06 y el estado de cada una. |
+| [Informes por rol](Documentacion/Complementarios/informesROL/) | INF-01 a INF-06 | Arquitectura, backend, frontend, UX/UI, base de datos y seguridad. |
+| [Guion de presentación](Documentacion/Complementarios/presentacion/guion-presentacion-readme.md) y [apuntes para la cooperativa](Documentacion/Complementarios/presentacion/apuntes-presentacion-cooperativa.md) | PRE-01, PRE-02 | Cómo presentar el README y July. |
+| [Guía del monorrepositorio](Documentacion/Complementarios/realizado/guia-carpetas-y-archivos-monorepositorio.md) y [registro de cambios](Documentacion/Complementarios/realizado/registro-cambios-monorepositorio.md) | REA-01, REA-02 | Lo ya hecho en el código y en la organización. |
 | [El mapa de capacidades de negocio (traducción)](Documentacion/Complementarios/referencias/Bibliografia/el-mapa-de-capacidades-de-negocio.md) | REF-02 | Marco teórico del mapa de capacidades (Ulrich y Rosen, 2011). |
 
 > 📑 El índice completo, con la matriz de trazabilidad y el historial de cambios, está en [`Documentacion/README.md`](Documentacion/README.md).

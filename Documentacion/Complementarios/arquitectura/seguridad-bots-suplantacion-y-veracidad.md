@@ -7,7 +7,7 @@
 | **Fecha** | 2026-11-11 |
 | **Estado** | Borrador |
 | **Deriva de** | CU-08 (pasos de identidad y canal), CLS-01, CLS-02, NEG-01, PRE-02 (sección 5, leyes e ISO), PRO-01 |
-| **Alimenta a** | SAD-01, sección de seguridad (hoy en blanco) |
+| **Alimenta a** | SAD-01, sección 11 (seguridad), desde la versión 0.3 |
 
 > **Para qué sirve este documento.** Responde tres preguntas: **(1)** cómo demostramos que July va a ser segura, **(2)** cómo evitamos ataques con mensajes de bots y **(3)** cómo sabemos que quien escribe es quien dice ser y que lo que declara es cierto. Cada respuesta se da desde seis roles: Arquitecto de software, Backend, Base de datos, Frontend, UI/UX y Seguridad, con la ley, la norma ISO o el estándar que la sustenta.
 >

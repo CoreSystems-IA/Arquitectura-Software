@@ -1,5 +1,8 @@
 # Manual de Arquitectura: food-delivery-microservices
 
+**ID:** REF-04 · **Versión:** 1.0 · **Fecha:** 2026-11-25 · **Estado:** Aprobado  
+**Deriva de:** REF-03 (versión en Markdown del manual en PDF)
+
 **Manual técnico**
 
 Guía del monorepositorio food-delivery-microservices: árbol completo, arquitectura de servicios e infraestructura, y la finalidad de cada carpeta y subcarpeta verificada en `main`, más el contrato de tooling de `.config`.

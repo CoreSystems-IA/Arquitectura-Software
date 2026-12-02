@@ -15,6 +15,11 @@ Reglas:
     V7  Diagrama de secuencia        ↔ diagrama de robustez (ROB-01); un borde marcado vista="1"
         (el panel de la cooperativa) puede no ser una línea de vida
     V8  Enlaces relativos de los .md y rutas de la matriz del README
+    V9  Diagrama general de casos de uso (CU-02) ↔ actores de cada caso en CU-06 (REV-04)
+    V10 Especificación solo pasos (CU-09)  ↔ especificación (CU-08) (REV-04)
+    V14 Sin ciclos en la columna «Deriva de» del índice (REV-04)
+    V15 Enumeraciones de CLS-01 ↔ código compartido, y esquemas de DAT-01 (sección 7.5)
+        ↔ NombresRecursos.cs y 01-usuarios.sh (REV-04)
 
 Sale con código 1 si alguna regla falla.
 """
@@ -34,8 +39,16 @@ CLS02 = os.path.join(ARQ, '1-vista-logica', '06-diagrama-de-clases', 'diagrama-d
 SEC01 = os.path.join(ARQ, '2-vista-de-procesos', '07-diagrama-de-secuencia', 'diagramas-de-secuencia-etapa3.drawio')
 ROB01 = os.path.join(ARQ, '1-vista-logica', '08-diagrama-de-robustez', 'diagramas-de-robustez-etapa3.drawio')
 
+CU02 = os.path.join(ARQ, '0-escenarios', '02-casos-de-uso', 'casos-de-uso-july.drawio')
+CU09 = os.path.join(ARQ, '0-escenarios', '03-especificacion-casos-de-uso', 'especificacion-casos-de-uso-solo-pasos.md')
+DAT01 = os.path.join(ARQ, '1-vista-logica', '10-modelo-de-datos', 'modelo-de-datos-july.md')
+REPO = os.path.dirname(RAIZ)
+ENUMS_CS = os.path.join(REPO, 'src', 'Services', 'Shared', 'July.Services.Shared', 'Enumeraciones', 'EnumeracionesCls01.cs')
+RECURSOS_CS = os.path.join(REPO, 'src', 'Services', 'Shared', 'July.Services.Shared', 'Recursos', 'NombresRecursos.cs')
+USUARIOS_SH = os.path.join(REPO, 'deployments', 'configs', 'oracle', 'init', '01-usuarios.sh')
+
 # Clases del sistema que no son conceptos del dominio.
-CLASES_SISTEMA = {'July', 'Canal', 'SistemaCore', 'CRMCooperativa'}
+CLASES_SISTEMA = {'July', 'Canal', 'SistemaCore', 'CRMCooperativa', 'PanelCooperativa'}
 
 
 def leer(ruta):
@@ -497,7 +510,131 @@ def v8():
     return errores
 
 
-REGLAS = {'V1': v1, 'V2': v2, 'V3': v3, 'V4': v4, 'V5': v5, 'V6': v6, 'V7': v7, 'V8': v8}
+def v9():
+    """Cada caso de nivel 2 de CU-02 une exactamente a los actores de sus casos de nivel 3 en CU-06,
+    más el actor principal de su flujo (Prospecto en 1 y 2, Asesor comercial en 3)."""
+    errores = []
+    esperado = {}
+    for n3, actores in re.findall(r'^\| (\d\.\d\.\d)\.\d \| [^|]+ \| ([^|]+) \|', leer(CU06), re.M):
+        s = esperado.setdefault(n3, set())
+        if not actores.strip().startswith('Ninguno'):
+            s.update(a.strip() for a in actores.split(','))
+    for n2 in esperado:
+        esperado[n2].add('Prospecto' if n2[0] in '12' else 'Asesor comercial')
+    raiz = ET.parse(CU02).getroot()
+    celdas_xml = {c.get('id'): c for c in raiz.iter('mxCell')}
+    nombre = {}
+    for i, c in celdas_xml.items():
+        if c.get('vertex') != '1':
+            continue
+        v = texto(c.get('value'))
+        m = re.match(r'CU (\d\.\d\.\d)', v)
+        if m:
+            nombre[i] = ('caso', m.group(1))
+        elif 'umlActor' in (c.get('style') or '') or v.startswith('«sistema»'):
+            nombre[i] = ('actor', v.replace('«sistema»', '').strip())
+    real = {}
+    for c in celdas_xml.values():
+        if c.get('edge') != '1':
+            continue
+        a, b = nombre.get(c.get('source')), nombre.get(c.get('target'))
+        if a and b and a[0] == 'actor' and b[0] == 'caso':
+            real.setdefault(b[1], set()).add(a[1])
+    for n2 in sorted(set(esperado) | set(real)):
+        for x in sorted(esperado.get(n2, set()) - real.get(n2, set())):
+            errores.append(f'CU-02: falta unir «{x}» a CU {n2} (CU-06)')
+        for x in sorted(real.get(n2, set()) - esperado.get(n2, set())):
+            errores.append(f'CU-02: «{x}» está unido a CU {n2} y CU-06 no lo pone en ese caso')
+    return errores
+
+
+def v10():
+    """CU-09 tiene los mismos pasos que CU-08, con la misma oración y el mismo caso de nivel 3."""
+    errores = []
+    _, flujos = leer_especificacion()
+    cu09, flujo = {}, None
+    for linea in leer(CU09).split('\n'):
+        m = re.match(r'## Flujo (\d)', linea)
+        if m:
+            flujo = int(m.group(1))
+            cu09[flujo] = {}
+        m = re.match(r'\| (\d+[a-z]?) \| (.+) \| (\d\.\d\.\d\.\d) \|$', linea)
+        if m and flujo:
+            cu09[flujo][m.group(1)] = (m.group(2).strip(), m.group(3))
+    for n, pasos in flujos.items():
+        a = {p['id']: (p['texto'].strip(), p['cu3']) for p in pasos}
+        b = cu09.get(n, {})
+        for i in sorted(set(a) ^ set(b)):
+            errores.append(f'Flujo {n} paso {i}: solo está en {"CU-08" if i in a else "CU-09"}')
+        for i in sorted(set(a) & set(b)):
+            if a[i] != b[i]:
+                errores.append(f'Flujo {n} paso {i}: CU-08 y CU-09 no dicen lo mismo')
+    return errores
+
+
+def ids_de(texto_celda):
+    """IDs citados en una celda, con los rangos «CU-03 a CU-05» expandidos."""
+    ids = set()
+    for a, b in re.findall(r'\b([A-Z]{2,3}-\d\d)\b(?: a ([A-Z]{2,3}-\d\d)\b)?', texto_celda):
+        ids.add(a)
+        if b and a[:-2] == b[:-2]:
+            for k in range(int(a[-2:]) + 1, int(b[-2:]) + 1):
+                ids.add(f'{a[:-2]}{k:02d}')
+    return ids
+
+
+def v14():
+    """La columna «Deriva de» del índice no forma ciclos."""
+    deriva = {}
+    for linea in leer(os.path.join(RAIZ, 'README.md')).split('\n'):
+        m = re.match(r'\| ([A-Z]{2,3}-\d\d) \|', linea)
+        if m:
+            c = celdas(linea)
+            deriva[m.group(1)] = ids_de(c[4]) - {m.group(1)}
+    errores, estado = [], {}
+
+    def visitar(n, camino):
+        estado[n] = 1
+        for d in sorted(deriva.get(n, ())):
+            if estado.get(d) == 1:
+                ciclo = camino[camino.index(d):] + [d]
+                errores.append('Ciclo en «Deriva de»: ' + ' → '.join(ciclo))
+            elif d in deriva and not estado.get(d):
+                visitar(d, camino + [d])
+        estado[n] = 2
+
+    for n in sorted(deriva):
+        if not estado.get(n):
+            visitar(n, [n])
+    return errores
+
+
+def v15():
+    """Enumeraciones de CLS-01 en el código compartido; esquemas de DAT-01 en el código y en Oracle."""
+    errores = []
+    cls = {}
+    sec3 = leer(CLS01)
+    sec3 = sec3[sec3.index('## 3. Enumeraciones'):sec3.index('## 4.')]
+    for nombre, valores in re.findall(r'^\| `(\w+)` \| ([A-Z_, ]+) \|$', sec3, re.M):
+        cls[nombre] = [v.strip() for v in valores.split(',')]
+    cs = {}
+    for nombre, cuerpo in re.findall(r'public enum (\w+)\s*\{(.*?)\}', leer(ENUMS_CS), re.S):
+        cs[nombre] = re.findall(r'\[ValorCls\("(\w+)"\)\]', cuerpo)
+    for nombre in sorted(set(cls) | set(cs)):
+        if cls.get(nombre) != cs.get(nombre):
+            errores.append(f'Enumeración {nombre}: CLS-01 {cls.get(nombre)} y código {cs.get(nombre)}')
+    s75 = leer(DAT01)
+    s75 = s75[s75.index('### 7.5'):s75.index('## 8.')]
+    dat = set(re.findall(r'^\| `(ms\d\d)` \|', s75, re.M))
+    rec = set(re.findall(r'"(ms\d\d)"', leer(RECURSOS_CS)))
+    sh = set(re.findall(r'\b(ms\d\d)\b', re.search(r'ESQUEMAS="([^"]*)"', leer(USUARIOS_SH)).group(1)))
+    for nombre, conjunto in (('NombresRecursos.cs', rec), ('01-usuarios.sh', sh)):
+        for x in sorted(dat ^ conjunto):
+            errores.append(f'Esquema {x}: {"solo en DAT-01" if x in dat else "solo en " + nombre}')
+    return errores
+
+
+REGLAS = {'V1': v1, 'V2': v2, 'V3': v3, 'V4': v4, 'V5': v5, 'V6': v6, 'V7': v7, 'V8': v8, 'V9': v9, 'V10': v10, 'V14': v14, 'V15': v15}
 
 
 def main():

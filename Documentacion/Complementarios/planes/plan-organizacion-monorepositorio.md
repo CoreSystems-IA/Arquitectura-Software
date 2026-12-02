@@ -3,11 +3,12 @@
 | Campo | Valor |
 |---|---|
 | **ID** | SAD-07 |
-| **Versión** | 1.2 |
-| **Fecha** | 2026-11-26 |
-| **Estado** | Borrador (etapa 0-A de organización aplicada; 0-B y 0-C adelantadas y en pausa; el plan sigue sin aprobar: PO-01 y PO-02) |
+| **Versión** | 1.3 |
+| **Fecha** | 2026-12-01 |
+| **Estado** | Borrador (etapa 0-A de organización aplicada; 0-B y 0-C adelantadas y en pausa; el stack quedó decidido en REV-04 y sigue abierto PO-02) |
 | **Deriva de** | REF-04 (manual de arquitectura de food-delivery-microservices), SAD-06 (vista de desarrollo, secciones 4, 7, 8, 9 y 12), SAD-05 (stack sobre las tecnologías de la cooperativa), SAD-03 (los 14 microservicios) |
 | **Alimenta a** | SAD-06 (secciones 4, 7 y 12, decisiones DV-01, DV-02 y DA-06), SAD-03 (decisión D5), SAD-01 (DA-06), `CLAUDE.md` y `README.md` de la raíz, etapa 0 de construcción |
+| **Cambios en 1.3** | Cierra PO-01 (stack SAD-05, decisión D-01 de REV-04) y PO-03 (SAD-06 v1.2 ya usa este árbol, DV-01 y DV-02). PO-09 avanza: el reparto por esquema está en DAT-01 v1.2, sección 7.5; falta el DDL de Oracle. |
 | **Cambios en 1.2** | El documento pasa de `Arquitectura/3-vista-de-desarrollo/` a `Complementarios/planes/` (todos los planes van ahí) y conserva su ID. La etapa 0 se divide en 0-A (organización), 0-B (configuración) y 0-C (base común de código), y la organización va primero (DO-06). Se aplica 0-A: el árbol de la sección 2 queda completo, con un `README.md` por carpeta y las 14 carpetas de microservicios. La primera versión de 0-B y 0-C, escrita antes, queda en pausa. Nueva sección 10.1 con el avance; nuevo pendiente PO-09 (traducción de DAT-02 por esquema). |
 | **Cambios en 1.1** | July arranca directamente con microservicios: cada uno de los 14 tiene su host, su imagen y su chart desde la etapa 1. Se retiran los 6 desplegables agrupados y la carpeta `src/Hosts/` (secciones 1, 2, 3, 5, 6, 8, 10 y 11). |
 
@@ -365,12 +366,12 @@ La organización (0-A) se completó el 2026-11-26. Antes de decidir que la organ
 | DO-04 | **Microservicios desde el inicio, sin monolito modular.** | Sección 6. Cada uno de los 14 microservicios y el BFF es un desplegable propio desde la etapa 1; se comunican solo por red. Reemplaza los 6 desplegables de la fase 1. | Decisión del equipo (2026-11-26) |
 | DO-05 | **Sin submódulos, sin esqueletos y sin herramientas sin uso.** | Sección 9. | REF-04 |
 | DO-06 | **La organización va antes que la configuración y el código.** | La etapa 0 empieza por el árbol de carpetas con su `README.md` (0-A); la configuración (0-B) y la base común de código (0-C) vienen después (sección 10). | Decisión del equipo (2026-11-26) |
-| PO-01 | Aprobar el stack (PV-01 de SAD-06). | Este plan asume SAD-05. Con SAD-04 se cambian los archivos de la raíz y los nombres de proyecto, no el árbol. | SAD-06 |
+| PO-01 | ~~Aprobar el stack (PV-01 de SAD-06).~~ **Cerrado (REV-04, D-01, 2026-12-01):** SAD-05. | Falta la ratificación de la cooperativa. | SAD-06 |
 | PO-02 | Aceptar .NET Aspire para el entorno local. | No está en SAD-05. Alternativa: solo `docker-compose` y `dotnet run` por host. No afecta producción. | Esta propuesta |
-| PO-03 | Actualizar SAD-06: sección 7 (árbol), DV-01 y DV-02, para que coincidan con este plan si se aprueba. | Hasta entonces, SAD-06 y SAD-07 describen árboles distintos. | Esta propuesta |
+| PO-03 | ~~Actualizar SAD-06: sección 7 (árbol), DV-01 y DV-02.~~ **Hecho (2026-12-01):** SAD-06 v1.2. | SAD-06 y SAD-07 describen el mismo árbol. | Esta propuesta |
 | PO-04 | Migraciones con EF Core o con Liquibase. | Con EF Core van en `Shared/Data/Migrations/` de cada servicio; con Liquibase, en `deployments/configs/oracle/changelog/<esquema>/`. Lo decide el DBA de la cooperativa. | SAD-05, SAD-06 (PV-01) |
 | PO-05 | Dónde vive la *shared library* de Jenkins. | Lo habitual es un repositorio propio de la cooperativa; si no existe, una carpeta `ci/jenkins/` en este repositorio. | SAD-05 |
 | PO-06 | Feeds internos de NuGet y npm de la cooperativa. | Si existen, se añaden a `nuget.config` y a `.npmrc`. | Equipo de TI de la cooperativa |
 | PO-07 | ~~Llevar DO-04 a los documentos que fijaban el monolito modular.~~ **Hecho (2026-11-26).** | SAD-03 v1.2 (D5), SAD-04 v2.1 y SAD-05 v1.1 (K4), SAD-06 v1.1 (secciones 4, 8 y 12, DA-06), SAD-01 v0.4 (DA-06 y secciones 7, 8 y 10), INF-01, INF-02 y la portada `README.md`. | Esta propuesta |
-| PO-09 | Traducir DAT-02 a Oracle, un esquema por servicio. | DAT-02 es un solo esquema `july` de PostgreSQL con llaves foráneas entre tablas que en SAD-03 pertenecen a servicios distintos. Hay que repartir sus tablas por servicio (tabla de SAD-03), reemplazar las llaves foráneas entre esquemas por identificadores y eventos, y decidir dónde van las migraciones (PO-04). Bloquea la etapa 1. | Etapa 0 (paso 0-B.3) |
+| PO-09 | Traducir DAT-02 a Oracle, un esquema por servicio. **Avance (2026-12-01):** el reparto tabla → esquema → microservicio y las 24 claves foráneas que pasan a ser referencias están en DAT-01 v1.2, sección 7.5; falta escribir y probar el DDL de Oracle (etapa 0-B o 1). | DAT-02 es un solo esquema `july` de PostgreSQL con llaves foráneas entre tablas que en SAD-03 pertenecen a servicios distintos. Hay que repartir sus tablas por servicio (tabla de SAD-03), reemplazar las llaves foráneas entre esquemas por identificadores y eventos, y decidir dónde van las migraciones (PO-04). Bloquea la etapa 1. | Etapa 0 (paso 0-B.3) |
 | PO-08 | Redibujar las figuras de despliegue y de componentes. | `4-vista-fisica/imagenes/despliegue-july.png` (figura 14 de SAD-01) aún agrupa los servicios en 6 desplegables y no hay fuente editable en el repositorio; `3-vista-de-desarrollo/imagenes/componentes-july.png` también debe revisarse (PV-06 de SAD-06). | Esta propuesta |

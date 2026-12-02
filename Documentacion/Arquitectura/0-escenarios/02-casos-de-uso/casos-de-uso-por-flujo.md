@@ -1,6 +1,6 @@
 # Casos de uso de July por flujo de valor
 
-**ID:** CU-06 · **Versión:** 1.2 · **Fecha:** 2026-10-24 · **Estado:** Borrador  
+**ID:** CU-06 · **Versión:** 1.3 · **Fecha:** 2026-12-01 · **Estado:** Borrador  
 **Deriva de:** CU-03 a CU-05 (diagramas de draw.io por flujo de valor)  
 **Especificación completa:** [CU-08](../03-especificacion-casos-de-uso/especificaciones-casos-de-uso.md)
 
@@ -35,7 +35,7 @@ Actor principal: **Prospecto**. Archivo: `casos-de-uso-flujo-01-….drawio`.
 | Nivel 3 | Caso de uso | Actores externos |
 |---|---|---|
 | 1.2.1.1 | Recibir saludo y menú de opciones | Administrador del asistente |
-| 1.2.1.2 | Aceptar el aviso de privacidad | Ninguno, lo resuelve July |
+| 1.2.1.2 | Aceptar el aviso de privacidad | Delegado de protección de datos |
 | 1.2.1.3 | Derivar a un asesor humano | Asesor comercial |
 
 **Nivel 2 · 1.2.2 Identificar al prospecto y su necesidad**

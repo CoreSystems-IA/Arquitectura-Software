@@ -3,9 +3,9 @@
 | Campo | Valor |
 |---|---|
 | **ID** | CLS-01 |
-| **Versión** | 3.2 |
-| **Fecha** | 2026-11-12 |
-| **Deriva de** | [DOM-01 · Modelo de dominio](../04-modelo-de-dominio/modelo-de-dominio-etapa3.drawio) y [CU-08 · Especificaciones de casos de uso](../../0-escenarios/03-especificacion-casos-de-uso/especificaciones-casos-de-uso.md). La capa de análisis de cada clase y el control que invoca cada método vienen de [ROB-01 · Diagramas de robustez](../08-diagrama-de-robustez/diagramas-de-robustez-etapa3.drawio) |
+| **Versión** | 3.3 |
+| **Fecha** | 2026-12-01 |
+| **Deriva de** | [DOM-01 · Modelo de dominio](../04-modelo-de-dominio/modelo-de-dominio-etapa3.drawio) y [CU-08 · Especificaciones de casos de uso](../../0-escenarios/03-especificacion-casos-de-uso/especificaciones-casos-de-uso.md). Se alinea con [ROB-01 · Diagramas de robustez](../08-diagrama-de-robustez/diagramas-de-robustez-etapa3.drawio), de donde toma la capa de análisis de cada clase y el control que invoca cada método (alineación, no derivación: ver el índice) |
 | **Estado** | Borrador |
 
 Diccionario de datos del asistente July (Cooperativa Padre Julián Lorente): 18 clases, 53 métodos y 41 relaciones, repartidas en las tres capas de análisis que muestran ROB-01 y SEC-01: borde, control y entidad. Cada clase es un concepto del modelo de dominio o una clase del sistema; cada método es el verbo de un paso de CU-08, en la clase de su receptor; y cada relación sale de una pareja sujeto → receptor o de un concepto del dominio. La tabla de resumen está al final ([ir](#7-tabla-de-resumen)).
@@ -29,14 +29,15 @@ El diccionario no consolida ni traduce nombres: toma de CU-08 los métodos tal c
 | 1 | **Las clases salen del dominio y de los participantes.** Cada concepto de DOM-01 es una clase «entidad»; July es «control»; WhatsApp Business API y el Widget web (una sola clase `Canal`), el Sistema core, el CRM y el Panel de la cooperativa son «interfaz». | «**July** registra el mensaje en formato común en la **Conversación**» | `Conversacion` |
 | 2 | **El método es de la clase del receptor**, con el sustantivo como parámetro. | «**July** consulta la condición de socio del prospecto al **Sistema core**» | `SistemaCore.consultarSocio(prospecto)` |
 | 3 | **Un retorno no es un método.** «**X** devuelve … a **Y**» es la salida del método del paso que lo llamó. | «**Sistema core** devuelve la condición de socio … a **July**» | Salida `CondicionSocio` de `consultarSocio()` |
-| 4 | **Los verbos sinónimos son un solo método.** Escribir, notificar, entregar, aceptar, pedir o confirmar a July es siempre `July.atender(mensaje)`; responder, mostrar, avisar, informar u ofrecer a una persona es siempre `recibir(mensaje)`. | 33 pasos «… a **July**» de personas | `July.atender(mensaje)` |
+| 4 | **Los verbos sinónimos son un solo método.** Escribir, notificar, entregar, aceptar, pedir o confirmar a July es siempre `July.atender(mensaje)`; responder, mostrar, avisar, informar u ofrecer a una persona es siempre `recibir(mensaje)`. | 42 pasos «… a **July**» de personas: 34 del Prospecto, 6 del Asesor comercial y 2 de los colaboradores | `July.atender(mensaje)` |
 | 5 | **Lo que comparten varias clases se generaliza solo si comparten datos.** `Configuracion` reúne lo que se publica por versiones (`LineaCredito`, `PlantillaMensaje`, `ReglaNegocio`) y `AsesorComercial` es un `Colaborador`. El prospecto y los colaboradores no comparten datos, así que cada uno tiene su propio `recibir(mensaje)`. | Las tres configuraciones tienen `version`, `vigente` y `publicadoPor` | `Configuracion` |
 | 6 | **Un actor de configuración es un `Colaborador` con su rol.** Equipo de marketing, Administrador del asistente, Área de productos y crédito, Comité de crédito, Jefe comercial, Personal de agencia y Delegado de protección de datos son instancias de `Colaborador`; el Asesor comercial tiene clase propia porque el enrutamiento necesita su carga. | «**July** consulta las reglas de precalificación vigentes al **Comité de crédito**» | `Colaborador.consultarPublicacion(tipo)` |
 | 7 | **Un sistema externo responde con el retorno de su método,** y sus fallas y reintentos quedan dentro de ese método. | Flujo 3, A3: el CRM falla tras los reintentos | `CRMCooperativa.sincronizarLead()` |
 | 8 | **Lo que es 1 a 1 con otra clase es atributo suyo.** El consentimiento y la condición de socio son del `Prospecto`; la precalificación y el caso de revisión, de la `SolicitudCredito`; el origen y el token de sesión, de la `Conversacion`. | «**July** registra el consentimiento aceptado en el **Prospecto**» | `Prospecto.consentimientoAceptado` |
 | 9 | **Cada pareja sujeto → receptor es una relación.** Si no hay ya una asociación o composición entre las dos clases, es una dependencia «llama» hacia la clase dueña del método. | `Prospecto` → `Canal` (flujo 1, paso 1) | Relación 24 |
+| 10 | **Los efectos de composición se declaran.** Cuando un método cambia también el estado de otra clase, ese cambio no tiene paso propio (CU-08 no tiene pasos internos). Son cuatro: `SolicitudCredito.iniciar()` pasa el lead a EN_CAPTURA (F2: 2); `SolicitudCredito.precalificar()`, a PRECALIFICADO (F2: 68); `Lead.actualizarEstado()` cierra la conversación (F3: 51); y `Conversacion.registrarMensaje()` crea el `Prospecto` con su teléfono con el primer mensaje (F1: 5). SEC-01 los muestra como nota junto al mensaje que los provoca, y SAD-03 los implementa como eventos entre microservicios (por ejemplo, `PrecalificacionEmitida` → MS-05). | «**July** precalifica la solicitud con las reglas en la **Solicitud de crédito**» | Efecto sobre `Lead.estado` |
 
-Resultado: 18 clases (una abstracta), 53 métodos y 41 relaciones, para 183 llamadas y 99 retornos de CU-08. Frente a la versión 2.3 (15 clases y 55 métodos consolidados desde 46 entidades y 185 métodos), ya no hay tabla de conversión: la sección [6](#6-trazabilidad-con-cu-08) es la correspondencia 1:1 paso → método.
+Resultado: 18 clases (una abstracta), 53 métodos y 41 relaciones, para 186 llamadas y 100 retornos de CU-08. Frente a la versión 2.3 (15 clases y 55 métodos consolidados desde 46 entidades y 185 métodos), ya no hay tabla de conversión: la sección [6](#6-trazabilidad-con-cu-08) es la correspondencia 1:1 paso → método.
 
 ## 2. Convenciones
 
@@ -71,6 +72,7 @@ Las tres naturalezas son las tres capas de ROB-01 y de SEC-01: el actor escribe 
 | Actor (entidad) | Persona que actúa en los casos de uso y de la que se guardan datos. |
 | Configuración | La publica un colaborador por versiones; July solo la lee. |
 | Sistema externo | Sistema fuera de July; se modela solo su interfaz. |
+| Borde del sistema | Parte de July por la que actúan las personas (el panel de los colaboradores); se modela solo su interfaz. |
 
 ## 3. Enumeraciones
 
@@ -148,7 +150,7 @@ Asistente virtual de la cooperativa: el sistema que se diseña. Es el único pun
 
 | Método | Entrada | Salida | Qué hace | Pasos de CU-08 |
 |---|---|---|---|---|
-| `atender()` | `mensaje: Mensaje` | `void` | Recibe todo mensaje que llega a July (del canal, del prospecto, del asesor o de un colaborador) y lo enruta al paso del flujo que corresponde. Si la firma de un webhook es inválida, responde con el error de integración (flujo 1, A3). | F1: 2, 4a, 13, 19, 25, 29, 19e, 25f, 27f · F2: 1, 7, 15, 25, 31, 15a, 19b, 21c, 31d, 31e, 37, 43, 45, 49, 53, 57, 61, 45g, 61i, 63, 73, 77, 81 · F3: 18, 25, 32, 36, 40, 46, 50, 32g |
+| `atender()` | `mensaje: Mensaje` | `void` | Recibe todo mensaje que llega a July (del canal, del prospecto, del asesor o de un colaborador) y lo enruta al paso del flujo que corresponde. Si la firma de un webhook es inválida, responde con el error de integración (flujo 1, A3). | F1: 2, 4a, 13, 19, 25, 29, 19e, 25f, 27f, 35k · F2: 1, 7, 15, 25, 31, 15a, 19b, 21c, 31d, 31e, 37, 43, 45, 49, 53, 57, 61, 45g, 61i, 63, 73, 77, 81 · F3: 18, 25, 32, 36, 40, 46, 50, 32g |
 | `vencerPlazo()` | `plazo: TipoPlazo` | `void` | Lo dispara el vencimiento de un plazo sin respuesta: la respuesta del prospecto (abandono), la atención del asesor o el recordatorio de la cita. July sigue con el alternativo que corresponde. | F2: 24e · F3: 18d, 32e |
 
 **Relaciones:**
@@ -158,6 +160,7 @@ Asistente virtual de la cooperativa: el sistema que se diseña. Es el único pun
 - **Dependencia** «llama» desde `Canal` (relación 23): `atender()`: el canal notifica cada mensaje entrante.
 - **Dependencia** «llama» hacia `Canal` (relación 25): `verificarAutenticidad()`, `enviar()`.
 - **Dependencia** «llama» hacia `Prospecto` (relación 29): `recibir()`, `registrarConsentimiento()`.
+- **Dependencia** «usa» hacia `PanelCooperativa` (relación 41): July publica ahí los avisos, las fichas y los leads.
 - **Dependencia** «llama» hacia `Colaborador` (relación 30): `recibir()`, `consultarPublicacion()`, `consultarAgenda()`.
 - **Dependencia** «llama» hacia `Conversacion` (relación 31): Registra, etiqueta, encola, guarda, retoma y traspasa la conversación.
 - **Dependencia** «llama» hacia `Lead` (relación 32): Registra, prioriza, asigna, vincula, reactiva y cierra el lead.
@@ -235,8 +238,8 @@ CRM comercial donde se registra el lead y se gestiona el embudo de ventas.
 
 #### PanelCooperativa
 
-**Naturaleza:** «interfaz» · **Categoría:** Sistema externo  
-Panel web de la cooperativa: las bandejas y los avisos con los que los colaboradores ven los leads, las fichas y las publicaciones. Es el borde «Panel de la cooperativa» de ROB-01.
+**Naturaleza:** «interfaz» · **Categoría:** Borde del sistema  
+Panel web de la cooperativa: las bandejas y los avisos con los que los colaboradores ven los leads, las fichas y las publicaciones. Es parte de July, no un sistema externo. **Origen:** participante «Panel de la cooperativa» de CU-08 (el medio por el que actúan los colaboradores) y borde del mismo nombre en ROB-01.
 
 | Atributo | Tipo | Descripción |
 |---|---|---|
@@ -276,7 +279,7 @@ Persona que contacta a la cooperativa. Guarda su identidad, su condición de soc
 | Método | Entrada | Salida | Qué hace | Pasos de CU-08 |
 |---|---|---|---|---|
 | `recibir()` | `mensaje: Mensaje` | `void` | Recibe un mensaje de July, del canal o del asesor: respuestas, preguntas, menús, plantillas y avisos. | F1: 12, 14d, 18, 24, 28, 34, 24e, 31f, 28g, 28h · F2: 6, 14, 24, 30, 36, 14a, 18b, 20c, 30e, 42, 44, 48, 52, 56, 60, 62, 42f, 60h, 72, 76, 80, 86, 74k, 74l, 82n · F3: 23, 31, 38e, 37g |
-| `registrarConsentimiento()` | `aceptado: Boolean, versionAviso: String` | `void` | Guarda la aceptación o el rechazo del aviso con su versión. También registra el retiro del consentimiento (regla R2). | F1: 20, 20e |
+| `registrarConsentimiento()` | `aceptado: Boolean, versionAviso: String` | `void` | Guarda la aceptación o el rechazo del aviso con su versión. También registra el retiro del consentimiento (regla R2). | F1: 20, 20e, 36k |
 
 **Relaciones:**
 
@@ -305,7 +308,7 @@ Persona de la cooperativa que participa en los flujos: publica configuración (g
 
 | Método | Entrada | Salida | Qué hace | Pasos de CU-08 |
 |---|---|---|---|---|
-| `recibir()` | `mensaje: Mensaje` | `void` | Recibe un mensaje: los avisos de July, la derivación al asesor y lo que escribe el prospecto tras el traspaso. | F1: 9, 26f, 30f · F2: 84, 72k · F3: 11c, 17, 24, 35, 39, 45, 49, 55, 21d, 37f |
+| `recibir()` | `mensaje: Mensaje` | `void` | Recibe un mensaje: los avisos de July, la derivación al asesor y lo que escribe el prospecto tras el traspaso. | F1: 9, 26f, 30f, 38k · F2: 84, 72k · F3: 11c, 17, 24, 35, 39, 45, 49, 55, 21d, 37f |
 | `consultarPublicacion()` | `tipo: TipoPublicacion` | `List<Configuracion>` | Devuelve la versión vigente de lo que publicó: guion o menú (Administrador), catálogo de líneas (Área de productos y crédito), reglas de precalificación (Comité de crédito), criterios de prioridad o reglas de enrutamiento (Jefe comercial). | F1: 14, 22, 22e · F2: 54, 64 · F3: 1, 13 |
 | `consultarAgenda()` | `agencia: String, desde: Date, hasta: Date` | `List<DateTime>` | Solo Personal de agencia: devuelve los horarios libres de la agenda en el rango. Una lista vacía significa sin disponibilidad; ampliar el rango da las fechas más cercanas. | F2: 78, 80n · F3: 33g |
 
@@ -317,6 +320,7 @@ Persona de la cooperativa que participa en los flujos: publica configuración (g
 - **Dependencia** «llama» desde `Prospecto` (relación 27): `recibir()`: el prospecto escribe al asesor tras el traspaso.
 - **Dependencia** «llama» hacia `Prospecto` (relación 28): `recibir()`: el asesor saluda al prospecto tras el traspaso.
 - **Dependencia** «llama» desde `July` (relación 30): `recibir()`, `consultarPublicacion()`, `consultarAgenda()`.
+- **Dependencia** «usa» hacia `PanelCooperativa` (relación 40): El colaborador trabaja en el panel.
 
 #### AsesorComercial
 
@@ -754,7 +758,7 @@ ROB-01 dibuja **51 controles**, uno por acción de July. July no es uno más: el
 | Reactivar lead | `Lead.reactivar()` | «entidad» `Lead` | F3 |
 | Reprogramar cita | `Cita.reprogramar()` | «entidad» `Cita` | F3 |
 
-Dos métodos de `Canal` no tienen control porque no los llama July sino el actor, directamente sobre el borde: `recibir(mensaje)`, cuando el prospecto escribe por WhatsApp o por el widget (F1: 1, 1a), y `abrirSesion(paginaOrigen)`, cuando abre el widget web (F1: 3a). Los 53 métodos del diccionario son, entonces, 51 con control más estos dos.
+Dos métodos de `Canal` no tienen control porque no los llama July sino el actor, directamente sobre el borde: `recibir(mensaje)`, cuando el prospecto escribe por WhatsApp o por el widget (F1: 1, 3a), y `abrirSesion(paginaOrigen)`, cuando abre el widget web (F1: 1a). Los 53 métodos del diccionario son, entonces, 51 con control más estos dos.
 
 ## 6. Trazabilidad con CU-08
 
@@ -768,11 +772,11 @@ Cada pareja de clases que aparece en la columna «Relación» de una llamada de 
 | `Canal` | `July` | `July` | 23 | 1·2, 1·4a (2) |
 | `July` | `Canal` | `Canal` | 25 | 1·3, 1·11, 1·5a, 1·13d, 2·29e, 3·30, 3·37e (7) |
 | `July` | `Conversacion` | `Conversacion` | 31 | 1·5, 1·7, 1·7b, 1·11d, 1·28f, 2·10, 2·20, 2·34 … (11) |
-| `July` | `Colaborador` | `Colaborador` | 30 | 1·9, 1·14, 1·22, 1·22e, 2·54, 2·64, 2·78, 2·84 … (17) |
+| `July` | `Colaborador` | `Colaborador` | 30 | 1·9, 1·14, 1·22, 1·22e, 1·38k, 2·54, 2·64, 2·78 … (18) |
 | `Canal` | `Prospecto` | `Prospecto` | 26 | 1·12, 1·14d, 2·30e, 3·31, 3·38e (5) |
-| `Prospecto` | `July` | `July` | 21 | 1·13, 1·19, 1·25, 1·29, 1·19e, 1·25f, 2·1, 2·7 … (33) |
+| `Prospecto` | `July` | `July` | 21 | 1·13, 1·19, 1·25, 1·29, 1·19e, 1·25f, 1·35k, 2·1 … (34) |
 | `July` | `PlantillaMensaje` | `PlantillaMensaje` | 37 | 1·16, 1·26h, 2·27e, 3·28, 3·35e (5) |
-| `July` | `Prospecto` | `Prospecto` | 29 | 1·18, 1·20, 1·24, 1·28, 1·34, 1·20e, 1·24e, 1·28g … (35) |
+| `July` | `Prospecto` | `Prospecto` | 29 | 1·18, 1·20, 1·24, 1·28, 1·34, 1·20e, 1·24e, 1·28g … (36) |
 | `July` | `LineaCredito` | `LineaCredito` | 36 | 1·26, 2·40f, 2·74 (3) |
 | `July` | `SistemaCore` | `SistemaCore` | 38 | 1·30, 2·18, 2·66 (3) |
 | `July` | `Lead` | `Lead` | 32 | 1·32, 1·30j, 2·58, 3·3, 3·5, 3·11, 3·15, 3·19 … (12) |
@@ -788,7 +792,7 @@ Cada pareja de clases que aparece en la columna «Relación» de una llamada de 
 
 ### 6.2 Paso → método
 
-Las 183 llamadas de CU-08, en orden. Los 99 retornos no tienen método: son la salida del método que los provoca (regla 3).
+Las 186 llamadas de CU-08, en orden. Los 100 retornos no tienen método: son la salida del método que los provoca (regla 3).
 
 **Flujo 1 · Atracción y primer contacto**
 
@@ -839,6 +843,9 @@ Las 183 llamadas de CU-08, en orden. Los 99 retornos no tienen método: son la s
 | 26h | `PlantillaMensaje.buscarRespuesta(texto)` | `PlantillaMensaje` | `July` |
 | 28h | `Prospecto.recibir(mensaje)` | `Prospecto` | `July` |
 | 30j | `Lead.registrar(prospecto, conversacion, linea, necesidad)` | `Lead` | `July` |
+| 35k | `July.atender(mensaje)` | `July` | `Prospecto` |
+| 36k | `Prospecto.registrarConsentimiento(aceptado, versionAviso)` | `Prospecto` | `July` |
+| 38k | `Colaborador.recibir(mensaje)` | `Colaborador` | `July` |
 
 **Flujo 2 · Captura, simulación y precalificación**
 
@@ -992,13 +999,13 @@ Las 183 llamadas de CU-08, en orden. Los 99 retornos no tienen método: son la s
 
 | Entidad | Descripción | Categoría | Atributos | Métodos (entrada → salida) | Relaciones (tipo → destino [multiplicidad]) | Naturaleza |
 |---|---|---|---|---|---|---|
-| [`July`](#july) | Asistente virtual de la cooperativa: el sistema que se diseña. | Control | `capacidadMaxima`: `Integer`<br>`tiempoRespuestaObjetivo`: `Duration`<br>`tiempoAbandono`: `Duration` | `atender(mensaje: Mensaje)` → `void`<br>`vencerPlazo(plazo: TipoPlazo)` → `void` | Dependencia ← Prospecto [«llama»]<br>Dependencia ← Colaborador [«llama»]<br>Dependencia ← Canal [«llama»]<br>Dependencia → Canal [«llama»]<br>Dependencia → Prospecto [«llama»]<br>Dependencia → Colaborador [«llama»]<br>Dependencia → Conversacion [«llama»]<br>Dependencia → Lead [«llama»]<br>Dependencia → SolicitudCredito [«llama»]<br>Dependencia → Simulacion [«llama»]<br>Dependencia → Cita [«llama»]<br>Dependencia → LineaCredito [«llama»]<br>Dependencia → PlantillaMensaje [«llama»]<br>Dependencia → SistemaCore [«llama»]<br>Dependencia → CRMCooperativa [«llama»] | «control» |
+| [`July`](#july) | Asistente virtual de la cooperativa: el sistema que se diseña. | Control | `capacidadMaxima`: `Integer`<br>`tiempoRespuestaObjetivo`: `Duration`<br>`tiempoAbandono`: `Duration` | `atender(mensaje: Mensaje)` → `void`<br>`vencerPlazo(plazo: TipoPlazo)` → `void` | Dependencia ← Prospecto [«llama»]<br>Dependencia ← Colaborador [«llama»]<br>Dependencia ← Canal [«llama»]<br>Dependencia → Canal [«llama»]<br>Dependencia → Prospecto [«llama»]<br>Dependencia → Colaborador [«llama»]<br>Dependencia → Conversacion [«llama»]<br>Dependencia → Lead [«llama»]<br>Dependencia → SolicitudCredito [«llama»]<br>Dependencia → Simulacion [«llama»]<br>Dependencia → Cita [«llama»]<br>Dependencia → LineaCredito [«llama»]<br>Dependencia → PlantillaMensaje [«llama»]<br>Dependencia → SistemaCore [«llama»]<br>Dependencia → CRMCooperativa [«llama»]<br>Dependencia → PanelCooperativa [«usa»] | «control» |
 | [`Canal`](#canal) | Canal digital por el que entra y sale la conversación: WhatsApp Business API o el widget web. | Sistema externo | `tipo`: `TipoCanal`<br>`credencial`: `String` | `recibir(mensaje: Mensaje)` → `void`<br>`verificarAutenticidad(mensaje: Mensaje)` → `Boolean`<br>`enviar(mensaje: Mensaje)` → `void`<br>`abrirSesion(paginaOrigen: String)` → `String` | Dependencia → July [«llama»]<br>Dependencia ← Prospecto [«llama»]<br>Dependencia ← July [«llama»]<br>Dependencia → Prospecto [«llama»] | «interfaz» |
 | [`SistemaCore`](#sistemacore) | Sistema transaccional de la cooperativa: fuente oficial de socios y de identidad. | Sistema externo | `urlServicio`: `String`<br>`tiempoMaximoRespuesta`: `Duration` | `validarCedula(cedula: String)` → `Boolean`<br>`consultarSocio(prospecto: Prospecto)` → `CondicionSocio` | Dependencia → Prospecto [«usa»]<br>Dependencia ← July [«llama»] | «interfaz» |
 | [`CRMCooperativa`](#crmcooperativa) | CRM comercial donde se registra el lead y se gestiona el embudo de ventas. | Sistema externo | `urlServicio`: `String`<br>`maxIntentos`: `Integer` | `buscarLead(cedula: String, telefono: String)` → `String \| null`<br>`sincronizarLead(lead: Lead)` → `String` | Dependencia → Lead [«usa»]<br>Dependencia ← July [«llama»] | «interfaz» |
-| [`PanelCooperativa`](#panelcooperativa) | Panel web de la cooperativa: las bandejas y los avisos con los que los colaboradores ven los leads, las fichas y las publicaciones. Es el borde «Panel de la cooperativa» de ROB-01. | Sistema externo | `urlPanel`: `String`<br>`rolesConAcceso`: `List<RolColaborador>`<br>`tiempoRefresco`: `Duration` | — | Dependencia ← Colaborador [«usa»]<br>Dependencia ← July [«usa»] | «interfaz» |
+| [`PanelCooperativa`](#panelcooperativa) | Panel web de la cooperativa: las bandejas y los avisos con los que los colaboradores ven los leads, las fichas y las publicaciones. Es el borde «Panel de la cooperativa» de ROB-01. | Borde del sistema | `urlPanel`: `String`<br>`rolesConAcceso`: `List<RolColaborador>`<br>`tiempoRefresco`: `Duration` | — | Dependencia ← Colaborador [«usa»]<br>Dependencia ← July [«usa»] | «interfaz» |
 | [`Prospecto`](#prospecto) | Persona que contacta a la cooperativa. | Actor (entidad) | `idProspecto`: `UUID`<br>`nombres`: `String [0..1]`<br>`cedula`: `String [0..1]`<br>`telefono`: `String [0..1]`<br>`correo`: `String [0..1]`<br>`condicionSocio`: `CondicionSocio`<br>`fechaIngresoSocio`: `Date [0..1]`<br>`edad`: `Integer [0..1]`<br>`actividadRegistrada`: `String [0..1]`<br>`consentimientoAceptado`: `Boolean`<br>`versionAviso`: `String [0..1]`<br>`fechaConsentimiento`: `DateTime [0..1]` | `recibir(mensaje: Mensaje)` → `void`<br>`registrarConsentimiento(aceptado: Boolean, versionAviso: String)` → `void` | Asociación ← Conversacion [* — 1]<br>Asociación ← Lead [* — 1]<br>Dependencia ← SistemaCore [«usa»]<br>Dependencia → July [«llama»]<br>Dependencia → Canal [«llama»]<br>Dependencia ← Canal [«llama»]<br>Dependencia → Colaborador [«llama»]<br>Dependencia ← Colaborador [«llama»]<br>Dependencia ← July [«llama»] | «entidad» |
-| [`Colaborador`](#colaborador) | Persona de la cooperativa que participa en los flujos: publica configuración (guiones, catálogo, reglas, agenda), recibe avisos y registra la atención o la resolución. | Actor (entidad) | `idColaborador`: `UUID`<br>`nombre`: `String`<br>`rol`: `RolColaborador`<br>`agencia`: `String [0..1]`<br>`correo`: `String` | `recibir(mensaje: Mensaje)` → `void`<br>`consultarPublicacion(tipo: TipoPublicacion)` → `List<Configuracion>`<br>`consultarAgenda(agencia: String, desde: Date, hasta: Date)` → `List<DateTime>` | Asociación ← Configuracion [* — 1]<br>Generalización ← AsesorComercial [—]<br>Dependencia → July [«llama»]<br>Dependencia ← Prospecto [«llama»]<br>Dependencia → Prospecto [«llama»]<br>Dependencia ← July [«llama»] | «entidad» |
+| [`Colaborador`](#colaborador) | Persona de la cooperativa que participa en los flujos: publica configuración (guiones, catálogo, reglas, agenda), recibe avisos y registra la atención o la resolución. | Actor (entidad) | `idColaborador`: `UUID`<br>`nombre`: `String`<br>`rol`: `RolColaborador`<br>`agencia`: `String [0..1]`<br>`correo`: `String` | `recibir(mensaje: Mensaje)` → `void`<br>`consultarPublicacion(tipo: TipoPublicacion)` → `List<Configuracion>`<br>`consultarAgenda(agencia: String, desde: Date, hasta: Date)` → `List<DateTime>` | Asociación ← Configuracion [* — 1]<br>Generalización ← AsesorComercial [—]<br>Dependencia → July [«llama»]<br>Dependencia ← Prospecto [«llama»]<br>Dependencia → Prospecto [«llama»]<br>Dependencia ← July [«llama»]<br>Dependencia → PanelCooperativa [«usa»] | «entidad» |
 | [`AsesorComercial`](#asesorcomercial) | Colaborador que atiende leads. | Actor (entidad) | `productos`: `List<String>`<br>`disponible`: `Boolean`<br>`leads`: `List<Lead>`<br>`/cargaActual`: `Integer` | — | Asociación ← Conversacion [* — 0..1]<br>Asociación ← Lead [* — 0..1]<br>Generalización → Colaborador [—] | «entidad» |
 | [`Conversacion`](#conversacion) | Hilo de mensajes entre el prospecto, July y, si hay traspaso, el asesor. | Entidad de negocio | `idConversacion`: `UUID`<br>`prospecto`: `Prospecto`<br>`canal`: `TipoCanal`<br>`campana`: `String [0..1]`<br>`tokenSesion`: `String [0..1]`<br>`estado`: `EstadoConversacion`<br>`ultimoPaso`: `String`<br>`fechaUltimaActividad`: `DateTime`<br>`asesorAsignado`: `AsesorComercial [0..1]`<br>`historial`: `List<Mensaje>` | `registrarMensaje(mensaje: Mensaje)` → `Conversacion`<br>`etiquetarOrigen(campana: String \| null)` → `void`<br>`encolar()` → `Duration`<br>`guardarAvance(paso: String)` → `void`<br>`marcarAbandonada()` → `void`<br>`retomar()` → `String`<br>`traspasar(asesor: AsesorComercial)` → `void` | Composición → Mensaje [1 — 0..*]<br>Asociación → Prospecto [* — 1]<br>Asociación → AsesorComercial [* — 0..1]<br>Asociación ← Lead [0..1 — 1]<br>Dependencia ← July [«llama»] | «entidad» |
 | [`Mensaje`](#mensaje) | Un mensaje en formato común, sin importar el canal: lo que escribe el prospecto, lo que responde July, los avisos a los colaboradores y lo que registran el asesor o la agencia. | Entidad de negocio | `idMensaje`: `UUID`<br>`idExterno`: `String [0..1]`<br>`emisor`: `Emisor`<br>`tipo`: `TipoMensaje`<br>`contenido`: `String`<br>`opciones`: `List<String>`<br>`adjuntos`: `List<String>`<br>`firma`: `String [0..1]`<br>`fechaHora`: `DateTime` | — | Composición ← Conversacion [1 — 0..*] | «entidad» |

@@ -1,6 +1,6 @@
 # Apuntes para presentar July a la Cooperativa Padre Julián Lorente
 
-**ID:** PRE-02 · **Versión:** 1.0 · **Fecha:** 2026-11-11 · **Estado:** Borrador  
+**ID:** PRE-02 · **Versión:** 1.1 · **Fecha:** 2026-12-01 · **Estado:** Borrador  
 **Deriva de:** [NEG-01](../negocio/guia-negocio-cooperativa-y-captacion.md), [PRO-01](../prototipo/README.md), [CLS-01](../../Arquitectura/1-vista-logica/05-diccionario-de-datos/diccionario-de-datos-etapa3.md), [CLS-02](../../Arquitectura/1-vista-logica/06-diagrama-de-clases/diagrama-de-clases-etapa3.drawio), [CU-08](../../Arquitectura/0-escenarios/03-especificacion-casos-de-uso/especificaciones-casos-de-uso.md), [REV-01](../revisiones/revision-consistencia-etapa3.md), la sección «Normas y estándares» del [`README.md`](../../../README.md) y [PRE-01](guion-presentacion-readme.md)
 
 Apuntes de apoyo para una reunión con directivos y colaboradores de la cooperativa. No es un guion palabra por palabra (para eso está PRE-01): cada sección tiene el **mensaje clave**, los **datos** que conviene tener a mano y lo que **no hay que prometer**.
@@ -184,7 +184,7 @@ flowchart LR
 | `js/dominio.js` | «entidad» | Las 13 clases de negocio y configuración |
 | `js/sistemas.js` | «interfaz» | `Canal`, `SistemaCore` y `CRMCooperativa`, **simulados** |
 | `js/datos.js` | Configuración | Líneas, plantillas, reglas, asesores, agencias y registros simulados del core |
-| `js/pasos.js` | Trazabilidad | Los 282 pasos de la especificación con su método; **generado** desde CU-09 y CLS-01 |
+| `js/pasos.js` | Trazabilidad | Los 286 pasos de la especificación con su método; **generado** desde CU-09 y CLS-01 |
 | `js/guiones.js` | Escenarios | Recorridos que se reproducen en pantalla y que también son las pruebas |
 | `js/interfaz.js` | Presentación | Chat y panel |
 | `pruebas/pruebas.js` | Pruebas | Corre los guiones, comprueba la matemática y mide la cobertura |
@@ -292,7 +292,7 @@ node pruebas/pruebas.js
 ```
 
 - Corre los **11 escenarios** de `guiones.js` más pruebas de matemática y de seguridad (firma falsa).
-- Resultado actual: **todas las pruebas pasan** y se recorren **281 de 282 pasos** de la especificación.
+- Resultado actual: **todas las pruebas pasan** y se recorren **los 286 pasos** de la especificación.
 - El paso que falta (F3:6a, ficha con datos incompletos) no se puede alcanzar en el prototipo, porque el flujo 3 solo arranca con la captura terminada.
 
 | Escenario | Qué demuestra |
@@ -332,7 +332,7 @@ Azul `#0069b2` y tinte `#e6eff4` (oficiales, de lorente.fin.ec), blanco, y verde
 
 ![Diagrama de clases de July](../../Arquitectura/1-vista-logica/06-diagrama-de-clases/diagrama-de-clases-etapa3.png)
 
-**Cifras:** 17 clases (una abstracta), 53 métodos, 16 enumeraciones y 39 relaciones. Fuente: [CLS-02](../../Arquitectura/1-vista-logica/06-diagrama-de-clases/diagrama-de-clases-etapa3.drawio), con el detalle en [CLS-01](../../Arquitectura/1-vista-logica/05-diccionario-de-datos/diccionario-de-datos-etapa3.md).
+**Cifras:** 18 clases (una abstracta), 53 métodos, 16 enumeraciones y 41 relaciones. Fuente: [CLS-02](../../Arquitectura/1-vista-logica/06-diagrama-de-clases/diagrama-de-clases-etapa3.drawio), con el detalle en [CLS-01](../../Arquitectura/1-vista-logica/05-diccionario-de-datos/diccionario-de-datos-etapa3.md).
 
 ### 4.1 Cómo nacieron las clases (por qué no son arbitrarias)
 
@@ -659,7 +659,7 @@ Un script (`verificar-trazabilidad.py`, reglas V1 a V8) comprueba que la cadena 
 | ¿Qué pasa si el core o el CRM se caen? | Si el core no responde, el socio queda «por verificar» y el resultado se marca como condicionado. El CRM se reintenta y, si falla, se avisa; el lead no se pierde. | Juan |
 | ¿Y si alguien quiere hablar con una persona? | Después del aviso de privacidad puede pedirlo en cualquier momento, y July traspasa la conversación al asesor con todo el historial. | Jean Pool |
 | ¿Qué pasa con quien no acepta el aviso? | Recibe información general (líneas, agencias, cómo hacerse socio) sin que se guarden sus datos. | Alex |
-| ¿Cómo sabemos que el prototipo hace lo que dice el diseño? | Usa las mismas clases y métodos, cada paso cita su número de la especificación y las pruebas recorren 281 de 282 pasos. | Juan |
+| ¿Cómo sabemos que el prototipo hace lo que dice el diseño? | Usa las mismas clases y métodos, cada paso cita su número de la especificación y las pruebas recorren los 286 pasos. | Juan |
 | ¿Ya atiende en menos de 2 minutos? | Es la meta y el prototipo mide la primera respuesta, pero con integraciones simuladas; la medición real llega con WhatsApp conectado. | Juan |
 | ¿Por qué el resultado «no apto» no va en rojo? | Para orientar sin alarmar: siempre va con una alternativa o con la revisión por un asesor. | Luis |
 | ¿Qué necesitan de nosotros? | Ver la sección siguiente. | Carlos |

@@ -11,7 +11,7 @@
 
 > **Para qué sirve.** Reúne en un solo lugar todo lo que se cambió en el repositorio entre el 2026-11-25 y el 2026-11-26, desde que se convirtió a Markdown el manual de food-delivery-microservices hasta que quedó organizado el monorrepositorio de July. Dice qué se hizo, en qué archivos, cómo se comprobó y qué quedó pendiente.
 >
-> **Estado en Git.** Nada de esto tiene commit todavía. El último commit es `950f9c3` («Plan de organizacion del repositorio»).
+> **Estado en Git.** Todo esto quedó en el commit `dcf4346` («Monorepositorio»), posterior a `950f9c3` («Plan de organizacion del repositorio»).
 
 ## Contenido
 

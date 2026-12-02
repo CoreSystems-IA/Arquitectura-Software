@@ -141,13 +141,13 @@ const GUIONES = [
   },
   {
     id: 'duplicado',
-    nombre: 'Lead que ya existe en el CRM',
-    escenario: { crmDuplicado: true },
+    nombre: 'Lead que ya existe en el CRM y socio por verificar',
+    escenario: { crmDuplicado: true, coreNoResponde: true },
     pasos: [
       'Quiero un crédito para mi negocio', 'Acepto', 'Sí, es esa', 'Iniciar mi solicitud', '5000 a 36 meses para mercadería',
       ...DATOS_MARIA, 'Todo está correcto', 'Simular mi crédito', 'Ver el costo total', 'Seguir con esta simulación',
       'Precalificarme', 'Agendar una cita', 'Agencia Cariamanga', { opcion: 2 },
     ],
-    espera: { resultado: 'APTO', idCRM: 'CRM-PREVIO-0042' },
+    espera: { resultado: 'APTO', idCRM: 'CRM-PREVIO-0042', condicion: 'POR_VERIFICAR' },
   },
 ];

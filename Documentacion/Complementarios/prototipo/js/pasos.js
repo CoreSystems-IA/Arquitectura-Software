@@ -408,6 +408,30 @@ const PASOS = {
   "alternativo": "A10",
   "metodo": "Lead.registrar(prospecto, conversacion, linea, necesidad)"
  },
+ "F1:35k": {
+  "oracion": "Prospecto retira el consentimiento de datos a July.",
+  "cu": "1.2.1.2",
+  "alternativo": "A11",
+  "metodo": "July.atender(mensaje)"
+ },
+ "F1:36k": {
+  "oracion": "July registra el consentimiento retirado en el Prospecto.",
+  "cu": "1.2.1.2",
+  "alternativo": "A11",
+  "metodo": "Prospecto.registrarConsentimiento(aceptado, versionAviso)"
+ },
+ "F1:37k": {
+  "oracion": "Prospecto devuelve el consentimiento retirado a July.",
+  "cu": "1.2.1.2",
+  "alternativo": "A11",
+  "metodo": null
+ },
+ "F1:38k": {
+  "oracion": "July avisa el retiro del consentimiento al Delegado de protección de datos. Fin.",
+  "cu": "1.2.1.2",
+  "alternativo": "A11",
+  "metodo": "Colaborador.recibir(mensaje)"
+ },
  "F2:1": {
   "oracion": "Prospecto pide iniciar la solicitud de crédito a July.",
   "cu": "2.1.1.3",
@@ -1279,7 +1303,7 @@ const PASOS = {
   "metodo": null
  },
  "F3:6a": {
-  "oracion": "Lead devuelve la ficha con los datos faltantes marcados a July. Continúa en el paso 7.",
+  "oracion": "Lead devuelve la ficha con la condición de socio «por verificar» marcada a July. Continúa en el paso 7.",
   "cu": "3.1.1.1",
   "alternativo": "A1",
   "metodo": null

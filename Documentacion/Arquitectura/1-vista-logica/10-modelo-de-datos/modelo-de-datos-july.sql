@@ -1,6 +1,11 @@
 -- =============================================================================
 -- Modelo físico de datos de July · PostgreSQL 16
--- ID: DAT-02 · Versión 1.0 · 2026-11-12 · Borrador
+-- ID: DAT-02 · Versión 1.1 · 2026-12-01 · Borrador
+-- Estado: referencia lógica ejecutable. El físico vigente es Oracle con un esquema
+--         por microservicio (SAD-05); el reparto está en DAT-01, sección 7.5, y la
+--         traducción a Oracle es el pendiente PO-09 de SAD-07.
+-- Brechas: lo marcado «PROPUESTA B-NN» viene de una brecha de LIN-01 que aún no
+--          está en CLS-01 (decisión D5 de DAT-01, tomada en REV-04).
 -- Deriva de: DAT-01 (modelo-de-datos-july.md), CLS-01 (diccionario de datos),
 --            LIN-01 (linaje de datos) y REV-01, sección 5 (decisiones de datos).
 --
@@ -42,17 +47,17 @@ CREATE TYPE estado_cita               AS ENUM ('RESERVADA', 'CONFIRMADA', 'REPRO
 CREATE TYPE tipo_plantilla            AS ENUM ('BIENVENIDA', 'AVISO_PRIVACIDAD', 'MENU', 'MENU_BASICO',
                                                'PREGUNTA_FRECUENTE', 'RETOMA', 'RECORDATORIO', 'REACTIVACION');
 CREATE TYPE tipo_regla                AS ENUM ('PRECALIFICACION', 'PRIORIDAD', 'ENRUTAMIENTO');
--- Nuevas (LIN-01)
-CREATE TYPE origen_dato               AS ENUM ('DECLARADO', 'CORE', 'VERIFICADO_AGENCIA');           -- B-01
+-- Nuevas (LIN-01) · PROPUESTA: no están en CLS-01 (DAT-01, D5)
+CREATE TYPE origen_dato               AS ENUM ('DECLARADO', 'CORE', 'VERIFICADO_AGENCIA');           -- PROPUESTA B-01
 CREATE TYPE origen_simulacion         AS ENUM ('SOLICITADA', 'COMPARADA', 'SUGERIDA');               -- 2.2.1.1, 2.2.1.3, 2.3.2.1
 CREATE TYPE tipo_requisito            AS ENUM ('LINEA', 'AFILIACION');                               -- LineaCredito.requisitos y requisitosAfiliacion
 CREATE TYPE tipo_agente               AS ENUM ('PROSPECTO', 'JULY', 'COLABORADOR', 'CANAL',
-                                               'SISTEMA_CORE', 'CRM', 'TEMPORIZADOR');               -- B-03 (agente PROV)
+                                               'SISTEMA_CORE', 'CRM', 'TEMPORIZADOR');               -- PROPUESTA B-03 (agente PROV)
 
 -- -----------------------------------------------------------------------------
 -- 2. Personas de la cooperativa (DD-7)
 -- -----------------------------------------------------------------------------
-CREATE TABLE agencia (                                         -- B-10: catálogo de Colaborador.agencia y Cita.agencia
+CREATE TABLE agencia (                                         -- PROPUESTA B-10: catálogo de Colaborador.agencia y Cita.agencia
     codigo          VARCHAR(10)  PRIMARY KEY,
     nombre          VARCHAR(120) NOT NULL,
     activa          BOOLEAN      NOT NULL DEFAULT TRUE
@@ -96,8 +101,8 @@ CREATE TABLE linea_credito_version (                           -- CLS-01 LineaCr
     tasa             NUMERIC(7,4)  NOT NULL CHECK (tasa >= 0 AND tasa < 1),
     monto_minimo     NUMERIC(14,2) NOT NULL CHECK (monto_minimo > 0),
     monto_maximo     NUMERIC(14,2) NOT NULL,
-    seguro_tasa_mensual NUMERIC(7,4)  NOT NULL DEFAULT 0 CHECK (seguro_tasa_mensual >= 0),  -- B-05
-    cargos_fijos        NUMERIC(14,2) NOT NULL DEFAULT 0 CHECK (cargos_fijos >= 0),         -- B-05
+    seguro_tasa_mensual NUMERIC(7,4)  NOT NULL DEFAULT 0 CHECK (seguro_tasa_mensual >= 0),  -- PROPUESTA B-05
+    cargos_fijos        NUMERIC(14,2) NOT NULL DEFAULT 0 CHECK (cargos_fijos >= 0),         -- PROPUESTA B-05
     CONSTRAINT uq_linea_version UNIQUE (linea_codigo, version),
     CONSTRAINT ck_linea_montos CHECK (monto_maximo >= monto_minimo)
 );
@@ -166,7 +171,7 @@ CREATE TABLE regla_parametro (                                 -- ReglaNegocio.p
     PRIMARY KEY (id_regla, clave)
 );
 
-CREATE TABLE campana (                                         -- B-06: catálogo de campañas del Equipo de marketing
+CREATE TABLE campana (                                         -- PROPUESTA B-06: catálogo de campañas del Equipo de marketing
     codigo        VARCHAR(60)  PRIMARY KEY,
     nombre        VARCHAR(150) NOT NULL,
     inicio        DATE,
@@ -188,15 +193,15 @@ CREATE TABLE asesor_linea (                                    -- AsesorComercia
 CREATE TABLE prospecto (                                       -- CLS-01 Prospecto
     id_prospecto            UUID            PRIMARY KEY DEFAULT gen_random_uuid(),
     nombres_cifrado         BYTEA,
-    nombres_origen          origen_dato,                        -- B-01
+    nombres_origen          origen_dato,                        -- PROPUESTA B-01
     cedula_cifrada          BYTEA,
     cedula_indice           BYTEA,                              -- HMAC-SHA256 para buscar sin descifrar
-    cedula_origen           origen_dato,                        -- B-01
+    cedula_origen           origen_dato,                        -- PROPUESTA B-01
     telefono_cifrado        BYTEA,
     telefono_indice         BYTEA,
-    telefono_origen         origen_dato,                        -- B-01 (WhatsApp llega como DECLARADO por el canal)
+    telefono_origen         origen_dato,                        -- PROPUESTA B-01 (WhatsApp llega como DECLARADO por el canal)
     correo_cifrado          BYTEA,
-    correo_origen           origen_dato,                        -- B-01
+    correo_origen           origen_dato,                        -- PROPUESTA B-01
     condicion_socio         condicion_socio NOT NULL DEFAULT 'POR_VERIFICAR',
     fecha_ingreso_socio     DATE,
     edad                    SMALLINT        CHECK (edad BETWEEN 0 AND 120),
@@ -229,8 +234,8 @@ CREATE TABLE conversacion (                                    -- CLS-01 Convers
     id_conversacion        UUID                PRIMARY KEY DEFAULT gen_random_uuid(),
     id_prospecto           UUID                NOT NULL REFERENCES prospecto (id_prospecto),
     canal                  tipo_canal          NOT NULL,
-    campana_etiqueta       VARCHAR(120),                        -- B-06: valor tal como llegó del enlace o la página
-    campana_codigo         VARCHAR(60)         REFERENCES campana (codigo),  -- B-06: campaña reconocida; null = directo o desconocida
+    campana_etiqueta       VARCHAR(120),                        -- PROPUESTA B-06: valor tal como llegó del enlace o la página
+    campana_codigo         VARCHAR(60)         REFERENCES campana (codigo),  -- PROPUESTA B-06: campaña reconocida; null = directo o desconocida
     token_sesion_hash      BYTEA,                               -- Conversacion.tokenSesion (solo su huella)
     estado                 estado_conversacion NOT NULL DEFAULT 'ACTIVA',
     ultimo_paso            VARCHAR(12)         NOT NULL DEFAULT '1·5',
@@ -285,11 +290,11 @@ CREATE TABLE lead (                                            -- CLS-01 Lead
     linea_codigo          VARCHAR(20) NOT NULL REFERENCES linea_credito (codigo),
     necesidad             TEXT        NOT NULL,
     prioridad             prioridad,
-    id_regla_prioridad    UUID,                                 -- B-02
+    id_regla_prioridad    UUID,                                 -- PROPUESTA B-02
     tipo_regla_prioridad  tipo_regla  NOT NULL DEFAULT 'PRIORIDAD' CHECK (tipo_regla_prioridad = 'PRIORIDAD'),
     estado                estado_lead NOT NULL DEFAULT 'NUEVO',
     id_asesor             UUID        REFERENCES asesor_comercial (id_colaborador),
-    id_regla_enrutamiento UUID,                                 -- B-02
+    id_regla_enrutamiento UUID,                                 -- PROPUESTA B-02
     tipo_regla_enrutamiento tipo_regla NOT NULL DEFAULT 'ENRUTAMIENTO' CHECK (tipo_regla_enrutamiento = 'ENRUTAMIENTO'),
     fecha_asignacion      TIMESTAMPTZ,
     intentos_reactivacion SMALLINT    NOT NULL DEFAULT 0 CHECK (intentos_reactivacion >= 0),
@@ -322,15 +327,15 @@ CREATE TABLE solicitud_credito (                               -- CLS-01 Solicit
     plazo                  SMALLINT         CHECK (plazo > 0),
     destino                VARCHAR(300),
     ingresos_mensuales     NUMERIC(14,2)    CHECK (ingresos_mensuales >= 0),
-    ingresos_origen        origen_dato,                         -- B-01
+    ingresos_origen        origen_dato,                         -- PROPUESTA B-01
     actividad_economica    VARCHAR(150),
-    actividad_origen       origen_dato,                         -- B-01
+    actividad_origen       origen_dato,                         -- PROPUESTA B-01
     estado                 estado_solicitud NOT NULL DEFAULT 'EN_CAPTURA',
     id_simulacion_elegida  UUID,                                -- FK compuesta, sección 6 (después de simulacion)
     resultado              resultado_precalificacion,
     capacidad_pago         NUMERIC(14,2)    CHECK (capacidad_pago >= 0),
     resultado_condicionado BOOLEAN          NOT NULL DEFAULT FALSE,
-    id_regla_precalificacion UUID,                              -- B-02
+    id_regla_precalificacion UUID,                              -- PROPUESTA B-02
     tipo_regla_precalificacion tipo_regla   NOT NULL DEFAULT 'PRECALIFICACION'
                                             CHECK (tipo_regla_precalificacion = 'PRECALIFICACION'),
     precalificado_en       TIMESTAMPTZ,
@@ -368,7 +373,7 @@ CREATE TABLE solicitud_documento (                             -- SolicitudCredi
 CREATE TABLE simulacion (                                      -- CLS-01 Simulacion (composición, relación 3)
     id_simulacion    UUID              PRIMARY KEY DEFAULT gen_random_uuid(),
     id_solicitud     UUID              NOT NULL REFERENCES solicitud_credito (id_solicitud) ON DELETE CASCADE,
-    id_linea_version UUID              NOT NULL REFERENCES linea_credito_version (id_linea_version),   -- B-02
+    id_linea_version UUID              NOT NULL REFERENCES linea_credito_version (id_linea_version),   -- PROPUESTA B-02
     origen           origen_simulacion NOT NULL,
     monto            NUMERIC(14,2)     NOT NULL CHECK (monto > 0),
     plazo            SMALLINT          NOT NULL CHECK (plazo > 0),
@@ -406,7 +411,7 @@ CREATE INDEX ix_cita_lead         ON cita (id_lead);
 CREATE INDEX ix_cita_recordatorio ON cita (fecha_recordatorio) WHERE fecha_recordatorio IS NOT NULL;
 
 -- -----------------------------------------------------------------------------
--- 8. Bitácora de linaje (B-03, B-04) e inmutabilidad
+-- 8. Bitácora de linaje (PROPUESTA B-03, B-04) e inmutabilidad
 -- -----------------------------------------------------------------------------
 CREATE TABLE evento (
     id_evento         BIGINT       GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -422,7 +427,7 @@ CREATE TABLE evento (
     capacidad         VARCHAR(10)  NOT NULL,                    -- capacidad de nivel 3 de CAP-03
     agente_tipo       tipo_agente  NOT NULL,
     id_colaborador    UUID         REFERENCES colaborador (id_colaborador),
-    id_mensaje_origen UUID,                                     -- B-04; sin FK: la bitácora sobrevive a la supresión del mensaje
+    id_mensaje_origen UUID,                                     -- PROPUESTA B-04; sin FK: la bitácora sobrevive a la supresión del mensaje
     hash_anterior     BYTEA,
     hash              BYTEA        NOT NULL,
     CONSTRAINT ck_evento_colaborador CHECK ((agente_tipo = 'COLABORADOR') = (id_colaborador IS NOT NULL)),
@@ -569,10 +574,10 @@ COMMENT ON TABLE lead              IS 'CLS-01 Lead · DD-3 · crea 1.2.2.3 (1·3
 COMMENT ON TABLE solicitud_credito IS 'CLS-01 SolicitudCredito · DD-4 · crea 2.1.1.3 (2·2); precalifica 2.3.1.x (2·68)';
 COMMENT ON TABLE simulacion        IS 'CLS-01 Simulacion · DD-4 · crea 2.2.1.1, 2.2.1.3 y 2.3.2.1';
 COMMENT ON TABLE cita              IS 'CLS-01 Cita · DD-5 · crea 2.3.2.3 (2·82); seguimiento 3.2.2.1 y 3.2.2.2';
-COMMENT ON TABLE evento            IS 'LIN-01 B-03 y B-04 · bitácora de solo inserción encadenada por huella SHA-256';
+COMMENT ON TABLE evento            IS 'PROPUESTA LIN-01 B-03 y B-04 · bitácora de solo inserción encadenada por huella SHA-256';
 COMMENT ON COLUMN prospecto.cedula_indice IS 'Índice ciego HMAC-SHA256 de la cédula normalizada; la llave vive en el KMS (SAD-02)';
-COMMENT ON COLUMN lead.id_regla_prioridad IS 'B-02: versión del criterio del Jefe comercial que produjo la prioridad';
-COMMENT ON COLUMN solicitud_credito.id_regla_precalificacion IS 'B-02: versión de la regla del Comité que produjo el resultado';
-COMMENT ON COLUMN simulacion.id_linea_version IS 'B-02: versión del catálogo de la que se copió la tasa';
+COMMENT ON COLUMN lead.id_regla_prioridad IS 'PROPUESTA B-02: versión del criterio del Jefe comercial que produjo la prioridad';
+COMMENT ON COLUMN solicitud_credito.id_regla_precalificacion IS 'PROPUESTA B-02: versión de la regla del Comité que produjo el resultado';
+COMMENT ON COLUMN simulacion.id_linea_version IS 'PROPUESTA B-02: versión del catálogo de la que se copió la tasa';
 
 COMMIT;

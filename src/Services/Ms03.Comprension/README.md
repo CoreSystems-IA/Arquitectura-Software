@@ -20,9 +20,9 @@ Servicio sin estado: recibe un texto de MS-02 y devuelve la intención y los val
 
 ```text
 Ms03.Comprension/
-├── July.Services.Comprension/          proyecto del servicio en Vertical Slice (SAD-07, sección 5)
-│   ├── <Clase de CLS-01>/        Models, ValueObjects, Features/<CasoDeUso>/v1, Contracts, Data, Dtos, Exceptions
-│   └── Shared/                   Data (DbContext del esquema, outbox), Clients, Extensions
+├── July.Services.Comprension/          proyecto del servicio en Vertical Slice (SAD-07, sección 5), sin estado
+│   ├── Features/<CasoDeUso>/v1   detectar la intención y extraer valores (CU 1.2.2.1)
+│   └── Shared/                   Clients (AI Gateway hacia el proveedor de LLM y lectura de MS-08), Extensions
 ├── July.Services.Comprension.Api/      host ASP.NET Core: solo compone
 ├── Dockerfile
 └── Dockerfile.dev

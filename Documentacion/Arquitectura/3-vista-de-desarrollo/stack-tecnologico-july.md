@@ -5,11 +5,13 @@
 | **ID** | SAD-04 |
 | **Versión** | 2.1 |
 | **Fecha** | 2026-11-26 |
-| **Estado** | Borrador |
+| **Estado** | Obsoleto (2026-12-01): reemplazado por [SAD-05](stack_tecnologico_PJL.md), decisión D-01 de REV-04 |
 | **Deriva de** | SAD-03 (14 microservicios y plataforma), SAD-02 (controles de seguridad por rol), DAT-01 y DAT-02 (PostgreSQL 16), CLS-01 (`PanelCooperativa`, `Canal`, `RolColaborador`), REV-01 (vista de desarrollo), portada del repositorio (stack del equipo) |
 | **Alimenta a** | SAD-01, vistas de implementación y despliegue (hoy en blanco) |
 
-> **Para qué sirve.** Fija con qué tecnologías se construye July, capa por capa, y por qué. Parte de tres requisitos dados: **el frontend web se hace en React**, **todo lo que es gateway se resuelve con WSO2** y **la cooperativa ya tiene una app móvil, a la que July se ajusta en lugar de construir otra**. El resto se elige para encajar con esas decisiones, con los microservicios de SAD-03 y con los controles de SAD-02. La [sección 11](#11-resumen-de-tecnologías) resume cada tecnología con su porqué, cómo se aplica y su fundamento.
+> **Obsoleto.** El equipo adoptó SAD-05 (tecnologías de la cooperativa: Angular, React, .NET, Oracle y Groovy en Jenkins) el 2026-12-01. Este documento se conserva como historia de la decisión; no describe lo que hay en el repositorio.
+>
+> **Para qué sirvió.** Fija con qué tecnologías se construye July, capa por capa, y por qué. Parte de tres requisitos dados: **el frontend web se hace en React**, **todo lo que es gateway se resuelve con WSO2** y **la cooperativa ya tiene una app móvil, a la que July se ajusta en lugar de construir otra**. El resto se elige para encajar con esas decisiones, con los microservicios de SAD-03 y con los controles de SAD-02. La [sección 11](#11-resumen-de-tecnologías) resume cada tecnología con su porqué, cómo se aplica y su fundamento.
 >
 > **Lo que no es:** no cambia la cadena de trazabilidad ni SAD-03. Las versiones son las vigentes a la fecha del documento; se revisan al empezar la construcción.
 
