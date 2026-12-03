@@ -393,3 +393,31 @@ Las rutas corresponden al diseño del monorrepositorio general; esta rama contie
 | Implementación | SAD-05, SAD-06 y SAD-07 definen tecnologías, esquemas y repositorios. |
 | Auditoría | MS-14 conserva evidencia de los eventos relevantes durante el proceso. |
 
+## Fundamentos normativos del rol de Base de Datos
+
+El diseño de la persistencia de July toma como referencia normas internacionales que permiten fundamentar la calidad, integridad, seguridad, trazabilidad y mantenibilidad de la información.
+
+| Norma | Descripción | Aplicación en July |
+|---|---|---|
+| ISO/IEC 9075:2023 | Estándar internacional del lenguaje SQL. | Definición de tablas, consultas, restricciones y estructuras relacionales en DAT-02, considerando las particularidades de PostgreSQL y Oracle. |
+| ISO/IEC 25012:2008 | Modelo de calidad de datos. | Consistencia, exactitud, completitud y trazabilidad de la información mediante el diccionario, linaje y modelo de datos. |
+| ISO/IEC 27001:2022 | Sistema de gestión de seguridad de la información. | Fundamentación de la protección de información personal y financiera de los prospectos. |
+| ISO/IEC 27002:2022 | Orientaciones sobre controles de seguridad de la información. | Control de acceso por esquemas, auditoría mediante MS-14, criptografía y mecanismos de respaldo. |
+| ISO/IEC/IEEE 42010:2022 | Descripción de arquitecturas de sistemas y software. | Documentación arquitectónica mediante vistas y trazabilidad entre los artefactos de análisis e implementación. |
+| ISO/IEC 25010:2023 | Modelo de calidad del producto de software. | Mantenibilidad, modularidad, fiabilidad y eficiencia de los componentes de persistencia y microservicios. |
+
+### Controles específicos de ISO/IEC 27001:2022 e ISO/IEC 27002:2022
+
+| Control | Descripción | Aplicación en Base de Datos |
+|---|---|---|
+| 5.15 | Control de acceso. | Separación de esquemas propietarios en Oracle. |
+| 5.18 | Derechos de acceso. | Asignación de permisos según las responsabilidades de cada microservicio. |
+| 8.3 | Restricción de acceso a la información. | Cumplimiento de la regla arquitectónica L2. |
+| 8.11 | Enmascaramiento de datos. | Protección de información personal y financiera. |
+| 8.13 | Respaldo de la información. | Respaldos y recuperación mediante Oracle RMAN. |
+| 8.15 | Registro de eventos. | Bitácora histórica mediante MS-14. |
+| 8.16 | Actividades de monitoreo. | Seguimiento de operaciones y detección de inconsistencias. |
+| 8.24 | Uso de criptografía. | Integridad mediante SHA-256, cifrado mediante TDE y gestión de claves con Vault. |
+| 8.32 | Gestión de cambios. | Migraciones versionadas mediante EF Core Migrations o Liquibase. |
+
+
