@@ -380,7 +380,6 @@ Las rutas corresponden al diseño del monorrepositorio general; esta rama contie
 | SAD-03 y SAD-05 | Límites de propiedad de los datos y tecnología objetivo. |
 | SAD-06 y SAD-07 | Responsabilidades, organización del código y construcción. |
 
-**Evidencia individual:** [Informe por rol de Base de Datos](Documentacion/Complementarios/informesROL/).
 
 ## 7. Ejemplo integrador: solicitud de crédito
 
