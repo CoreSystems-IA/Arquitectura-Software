@@ -10,20 +10,21 @@ Guarda lo que declara el prospecto (ingresos, actividad, monto, plazo y destino)
 | Tipo | Núcleo |
 | Capacidad | 2.1 Perfilamiento |
 | Datos propios | `solicitud_credito`, `solicitud_factor`, `solicitud_documento` |
-| Esquema de Oracle | `ms06` |
+| Esquema de PostgreSQL | `ms06` |
 | Sistemas externos | — |
 | Eventos que publica | `SolicitudConfirmada`, `EscenarioElegido`, `DocumentosRecibidos` |
-| Desplegable | imagen `ms06-solicitud`, host `July.Services.Solicitud.Api` ([SAD-07, sección 6](../../../Documentacion/Complementarios/planes/plan-organizacion-monorepositorio.md#6-un-desplegable-por-microservicio)) |
+| Desplegable | imagen `ms06-solicitud` ([SAD-07, sección 6](../../../Documentacion/Complementarios/planes/plan-organizacion-monorepositorio.md#6-un-desplegable-por-microservicio)) |
 | Responsable | Backend ([SAD-06, sección 11](../../../Documentacion/Arquitectura/3-vista-de-desarrollo/vista-de-desarrollo-july.md#11-reparto-del-trabajo)) |
 
 ## Qué va en esta carpeta
 
 ```text
 Ms06.Solicitud/
-├── July.Services.Solicitud/          proyecto del servicio en Vertical Slice (SAD-07, sección 5)
+├── src/                          servicio NestJS en Vertical Slice (SAD-07, sección 5)
 │   ├── <Clase de CLS-01>/        Models, ValueObjects, Features/<CasoDeUso>/v1, Contracts, Data, Dtos, Exceptions
-│   └── Shared/                   Data (DbContext del esquema, outbox), Clients, Extensions
-├── July.Services.Solicitud.Api/      host ASP.NET Core: solo compone
+│   ├── Shared/                   Data (Prisma sobre el esquema, outbox), Clients, Extensions
+│   └── main.ts                   arranque: solo compone
+├── package.json
 ├── Dockerfile
 └── Dockerfile.dev
 ```

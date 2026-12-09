@@ -3,17 +3,17 @@
 | Campo | Valor |
 |---|---|
 | **ID** | DAT-01 |
-| **Versión** | 1.2 |
-| **Fecha** | 2026-12-01 |
+| **Versión** | 1.3 |
+| **Fecha** | 2026-12-09 |
 | **Estado** | Borrador |
 | **Deriva de** | [LIN-01 · Linaje de datos](../09-linaje-de-datos/linaje-de-datos-july.md), [CLS-01 · Diccionario de datos](../05-diccionario-de-datos/diccionario-de-datos-etapa3.md) (v3.3), [DOM-01 · Modelo de dominio](../04-modelo-de-dominio/modelo-de-dominio-etapa3.drawio) y las decisiones de datos de [REV-01, sección 5](../../../Complementarios/revisiones/revision-consistencia-etapa3.md) |
-| **Implementación** | [DAT-02 · Script DDL de referencia para PostgreSQL 16](modelo-de-datos-july.sql). El físico vigente es Oracle con un esquema por microservicio (SAD-05, SAD-03): el reparto está en la [sección 7.5](#75-reparto-por-esquema-de-oracle) y la traducción del DDL es el pendiente PO-09 de SAD-07 |
+| **Implementación** | [DAT-02 · Script DDL de referencia para PostgreSQL 16](modelo-de-datos-july.sql). El físico vigente es PostgreSQL 16 con un esquema por microservicio (SAD-04, SAD-03): el reparto está en la [sección 7.5](#75-reparto-por-esquema) y repartir el DDL por esquema es el pendiente PO-09 de SAD-07 |
 | **Diagrama** | [DAT-03 · Diagrama entidad-relación en draw.io](modelo-de-datos-july.drawio): las 26 tablas con todas sus columnas, las relaciones con notación pata de gallo y los tipos enumerados, en una sola página |
 | **Relacionado con** | [SAD-02 · Seguridad](../../../Complementarios/arquitectura/seguridad-bots-suplantacion-y-veracidad.md) (cifrado, índice ciego, bitácora), [SAD-01](../../../Complementarios/arquitectura/documento-arquitectura-software-july.docx) (vista de datos) |
 
 > **Propósito.** Este documento lleva el diccionario de datos (CLS-01) a un **modelo lógico y físico relacional**, guiado por el linaje de datos (LIN-01): cada tabla sale de una clase «entidad», cada columna de un atributo o de una brecha de linaje (B-NN), y cada restricción de un punto de control de calidad (PC-NN) o de una regla de CLS-01. El script DAT-02 lo implementa y fue ejecutado en PostgreSQL 16 ([sección 11](#11-verificación)).
 >
-> **Referencia lógica.** El stack vigente es SAD-05 (decisión D-01 de REV-04): Oracle con un esquema por microservicio. DAT-01 y DAT-02 son la referencia lógica de nombres, tipos y restricciones; la [sección 7.5](#75-reparto-por-esquema-de-oracle) dice en qué esquema queda cada tabla y qué claves foráneas pasan a ser referencias entre servicios.
+> **Referencia lógica.** El stack vigente es SAD-04 (decisión D-07 de REV-04): PostgreSQL 16 con un esquema por microservicio. DAT-01 y DAT-02 son la referencia lógica de nombres, tipos y restricciones; la [sección 7.5](#75-reparto-por-esquema) dice en qué esquema queda cada tabla y qué claves foráneas pasan a ser referencias entre servicios.
 >
 > **Lo que no es.** No cambia CLS-01 ni CLS-02. Las columnas que vienen de las brechas de LIN-01 son propuestas: si se aprueban, también deben llegar a CLS-01 y CLS-02 ([sección 7.4](#74-diferencias-con-cls-01)).
 
@@ -54,9 +54,9 @@
 | Conceptual | DOM-01 | Conceptos del negocio, sus atributos y asociaciones, sin tipos |
 | Lógico de clases | CLS-01, CLS-02 | Clases, atributos tipados, métodos y relaciones |
 | **Lógico relacional** | **DAT-01 (este documento)** | Tablas, columnas, claves, cardinalidades y restricciones, normalizado a tercera forma normal |
-| **Físico de referencia** | **DAT-02** | DDL para PostgreSQL 16: tipos, índices, triggers, vistas y comentarios. El físico de Oracle por esquema sale de él (PO-09 de SAD-07) |
+| **Físico de referencia** | **DAT-02** | DDL para PostgreSQL 16: tipos, índices, triggers, vistas y comentarios. El físico por esquema de servicio sale de él (PO-09 de SAD-07) |
 
-**Sistema gestor.** DAT-02 se escribió y se probó en PostgreSQL 16, como decidió REV-01 (sección 5, «Datos»). Desde REV-04 el motor vigente es Oracle (SAD-05), con la correspondencia de tipos de SAD-05, sección 6.2. En DAT-02: enumeraciones como `ENUM`, dinero en `NUMERIC(14,2)`, tasas en `NUMERIC(7,4)`, versiones de configuración con índice único parcial y registro de auditoría de los cambios de estado.
+**Sistema gestor.** DAT-02 se escribió y se probó en PostgreSQL 16, como decidió REV-01 (sección 5, «Datos»). Es el motor vigente (SAD-04; entre el 2026-12-01 y el 2026-12-09 lo fue Oracle por SAD-05, hasta la decisión D-07 de REV-04). En DAT-02: enumeraciones como `ENUM`, dinero en `NUMERIC(14,2)`, tasas en `NUMERIC(7,4)`, versiones de configuración con índice único parcial y registro de auditoría de los cambios de estado.
 
 **Fuera del modelo.**
 
@@ -678,7 +678,7 @@ Estas diferencias son las que habría que llevar a CLS-01 y CLS-02 si el modelo 
 | `Mensaje.firma` y `Conversacion.tokenSesion` no se guardan en claro | Minimización y seguridad (SAD-02) |
 | Nombres, cédula, teléfono y correo se guardan cifrados con índice ciego | REV-01, sección 5, y SAD-02 |
 
-### 7.5 Reparto por esquema de Oracle
+### 7.5 Reparto por esquema
 
 Cada tabla queda en el esquema de su microservicio dueño (SAD-03, columna «Datos propios»). `regla_negocio` y `regla_parametro` tienen la misma estructura en tres esquemas, y cada copia guarda un solo tipo de regla (decisión D-06 de REV-04): así cada copia tiene un solo dueño.
 
@@ -699,7 +699,7 @@ Cada tabla queda en el esquema de su microservicio dueño (SAD-03, columna «Dat
 | `ms13` | MS-13 Notificaciones | Registro de envíos (fuera de DAT-01) |
 | `ms14` | MS-14 Auditoría y trazabilidad | `evento` |
 
-**Claves foráneas que cruzan esquemas.** De las 39 claves foráneas de DAT-02, 24 unen tablas de servicios distintos. En Oracle se quedan como columna con el mismo nombre y tipo, **sin** restricción `FOREIGN KEY`; la integridad la mantiene el servicio con el identificador que recibe en el comando o en el evento:
+**Claves foráneas que cruzan esquemas.** De las 39 claves foráneas de DAT-02, 24 unen tablas de servicios distintos. En PostgreSQL se quedan como columna con el mismo nombre y tipo, **sin** restricción `FOREIGN KEY`; la integridad la mantiene el servicio con el identificador que recibe en el comando o en el evento:
 
 | Referencia (tabla.columna → tabla) | Esquemas | Cómo se mantiene |
 |---|---|---|

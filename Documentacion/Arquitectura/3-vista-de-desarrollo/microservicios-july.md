@@ -3,8 +3,8 @@
 | Campo | Valor |
 |---|---|
 | **ID** | SAD-03 |
-| **Versión** | 1.3 |
-| **Fecha** | 2026-12-01 |
+| **Versión** | 1.4 |
+| **Fecha** | 2026-12-09 |
 | **Estado** | Borrador |
 | **Deriva de** | CAP-03 (capacidades, flujos de valor y servicios SA-01 a SA-25), CAP-04, LIN-01 (dominios de datos y matriz capacidad × entidad), DAT-01 (tablas), REV-01 (vista de desarrollo) |
 | **Alimenta a** | SAD-01 (vistas de implementación y despliegue), SAD-06, SAD-07, DAT-01 (sección 7.5, reparto por esquema) |
@@ -135,6 +135,6 @@ Las flechas continuas son llamadas síncronas o comandos. Las etiquetadas son ev
 | D3 | **La precalificación no escribe la solicitud.** | MS-09 publica el resultado con la versión de la regla (brecha B-02 de LIN-01) y MS-06 lo guarda en `solicitud_credito`. |
 | D4 | **La ficha no se persiste como entidad.** | MS-11 mantiene una proyección de lectura (CQRS) a partir de los eventos, igual que `v_ficha_lead` en DAT-01 (brecha B-07). |
 | D5 | **Microservicios desde el inicio.** | Cada uno de los 14 microservicios se despliega por separado desde que se construye, con su host, su imagen y su propio esquema de base de datos; no hay fase de monolito modular. Sustituye a la versión 1.1 de esta decisión (6 desplegables en una fase 1). La organización en el repositorio y cómo se contiene el costo operativo están en [SAD-07, sección 6](../../Complementarios/planes/plan-organizacion-monorepositorio.md#6-un-desplegable-por-microservicio). |
-| P1 | ~~**DAT-01 es una base única.**~~ **Resuelto en DAT-01 v1.2, sección 7.5.** | Cada tabla tiene su esquema; las 24 claves foráneas que cruzan de un servicio a otro (por ejemplo `lead` → `prospecto` o `simulacion` → `linea_credito_version`) pasan a ser referencias por identificador. Falta el DDL de Oracle (PO-09 de SAD-07). |
+| P1 | ~~**DAT-01 es una base única.**~~ **Resuelto en DAT-01 v1.2, sección 7.5.** | Cada tabla tiene su esquema; las 24 claves foráneas que cruzan de un servicio a otro (por ejemplo `lead` → `prospecto` o `simulacion` → `linea_credito_version`) pasan a ser referencias por identificador. Falta repartir el DDL de DAT-02 por esquema de PostgreSQL (PO-09 de SAD-07). |
 | P2 | **Colaboradores y asesores (B-10).** | Decidido en REV-04 (D-06): MS-12 guarda `colaborador`, `asesor_comercial` y `asesor_linea`; la identidad y la credencial, el IAM. Sigue faltando la capacidad de CAP-03 que los publique. |
 | P3 | **CAP-03 no modela los microservicios.** | Si se aprueba esta propuesta, conviene añadir los 14 componentes de aplicación al modelo Archi y regenerar CAP-05. |

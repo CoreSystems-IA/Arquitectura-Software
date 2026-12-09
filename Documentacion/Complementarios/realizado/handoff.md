@@ -5,6 +5,8 @@
 
 Resumen para retomar el trabajo del 2026-12-01: qué se buscaba, qué quedó hecho, qué archivos cambiaron, qué falló en el camino y qué sigue.
 
+> **Nota (2026-12-09).** La decisión D-01 de este resumen (SAD-05 vigente) se revirtió con D-07 de REV-04: el stack vuelve a ser SAD-04 y de la cooperativa solo quedan React y WSO2. El código .NET se borró y PO-09 pasa a repartir DAT-02 por esquema de PostgreSQL.
+
 ## 1. Objetivo
 
 - Corregir, una por una, las 24 inconsistencias de REV-04 (la unión de la revisión «normal» y la hecha con graphify).

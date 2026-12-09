@@ -1,0 +1,2855 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<model xmlns="http://www.opengroup.org/xsd/archimate/3.0/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.opengroup.org/xsd/archimate/3.0/ http://www.opengroup.org/xsd/archimate/3.1/archimate3_Diagram.xsd" identifier="id-model-july-despliegue">
+  <name>July · Vista física (despliegue)</name>
+  <documentation>Vista física del modelo 4+1 de July (Cooperativa Padre Julián Lorente). Deriva de SAD-03, SAD-04, SAD-06 y SAD-07.</documentation>
+  <elements>
+    <element identifier="id-dep-applicationcomponent-01" xsi:type="ApplicationComponent">
+      <name>Widget del prospecto</name>
+      <documentation>Borde Canal (WEB) de CLS-02. SAD-06, sección 4.</documentation>
+    </element>
+    <element identifier="id-dep-applicationcomponent-02" xsi:type="ApplicationComponent">
+      <name>Panel de la cooperativa (PanelCooperativa)</name>
+      <documentation>Borde PanelCooperativa; 8 roles.</documentation>
+    </element>
+    <element identifier="id-dep-ms-01" xsi:type="ApplicationComponent">
+      <name>BFF del panel</name>
+      <documentation>SAD-03 y SAD-06, sección 4. Usa: WebSocket del panel; llama a los servicios.</documentation>
+    </element>
+    <element identifier="id-dep-ms-02" xsi:type="ApplicationComponent">
+      <name>MS-01 Canales</name>
+      <documentation>SAD-03 y SAD-06, sección 4. Usa: Redis, RabbitMQ, Meta Graph API.</documentation>
+    </element>
+    <element identifier="id-dep-ms-03" xsi:type="ApplicationComponent">
+      <name>MS-02 Conversación</name>
+      <documentation>SAD-03 y SAD-06, sección 4. Usa: RabbitMQ, BullMQ, HTTP a MS-03 a MS-10.</documentation>
+    </element>
+    <element identifier="id-dep-ms-04" xsi:type="ApplicationComponent">
+      <name>MS-03 Comprensión del lenguaje</name>
+      <documentation>SAD-03 y SAD-06, sección 4. Usa: api-llm del AI Gateway.</documentation>
+    </element>
+    <element identifier="id-dep-ms-05" xsi:type="ApplicationComponent">
+      <name>MS-04 Prospectos y consentimiento</name>
+      <documentation>SAD-03 y SAD-06, sección 4. Usa: Micro Integrator (core), Vault.</documentation>
+    </element>
+    <element identifier="id-dep-ms-06" xsi:type="ApplicationComponent">
+      <name>MS-05 Leads</name>
+      <documentation>SAD-03 y SAD-06, sección 4. Usa: RabbitMQ (único escritor de Lead).</documentation>
+    </element>
+    <element identifier="id-dep-ms-07" xsi:type="ApplicationComponent">
+      <name>MS-06 Solicitud de crédito</name>
+      <documentation>SAD-03 y SAD-06, sección 4. Usa: RabbitMQ, almacén S3.</documentation>
+    </element>
+    <element identifier="id-dep-ms-08" xsi:type="ApplicationComponent">
+      <name>MS-07 Simulación financiera</name>
+      <documentation>SAD-03 y SAD-06, sección 4. Usa: HTTP a MS-08.</documentation>
+    </element>
+    <element identifier="id-dep-ms-09" xsi:type="ApplicationComponent">
+      <name>MS-08 Catálogo de productos</name>
+      <documentation>SAD-03 y SAD-06, sección 4. Usa: Redis (caché), RabbitMQ.</documentation>
+    </element>
+    <element identifier="id-dep-ms-10" xsi:type="ApplicationComponent">
+      <name>MS-09 Precalificación</name>
+      <documentation>SAD-03 y SAD-06, sección 4. Usa: RabbitMQ, HTTP a MS-08.</documentation>
+    </element>
+    <element identifier="id-dep-ms-11" xsi:type="ApplicationComponent">
+      <name>MS-10 Agenda y citas</name>
+      <documentation>SAD-03 y SAD-06, sección 4. Usa: RabbitMQ.</documentation>
+    </element>
+    <element identifier="id-dep-ms-12" xsi:type="ApplicationComponent">
+      <name>MS-11 Entrega de oportunidades</name>
+      <documentation>SAD-03 y SAD-06, sección 4. Usa: Micro Integrator (CRM), RabbitMQ.</documentation>
+    </element>
+    <element identifier="id-dep-ms-13" xsi:type="ApplicationComponent">
+      <name>MS-12 Asignación y seguimiento</name>
+      <documentation>SAD-03 y SAD-06, sección 4. Usa: RabbitMQ, BullMQ.</documentation>
+    </element>
+    <element identifier="id-dep-ms-14" xsi:type="ApplicationComponent">
+      <name>MS-13 Notificaciones</name>
+      <documentation>SAD-03 y SAD-06, sección 4. Usa: correo (SMTP), RabbitMQ.</documentation>
+    </element>
+    <element identifier="id-dep-ms-15" xsi:type="ApplicationComponent">
+      <name>MS-14 Auditoría y trazabilidad</name>
+      <documentation>SAD-03 y SAD-06, sección 4. Usa: RabbitMQ (solo consume).</documentation>
+    </element>
+    <element identifier="id-dep-node-01" xsi:type="Node">
+      <name>Meta · WhatsApp Cloud API</name>
+      <documentation>Sistema externo. Envía al webhook canal-whatsapp v1 los mensajes que llegan al número de la cooperativa.</documentation>
+    </element>
+    <element identifier="id-dep-device-01" xsi:type="Device">
+      <name>Teléfono del prospecto</name>
+    </element>
+    <element identifier="id-dep-systemsoftware-01" xsi:type="SystemSoftware">
+      <name>App WhatsApp</name>
+    </element>
+    <element identifier="id-dep-device-02" xsi:type="Device">
+      <name>Equipo o teléfono del prospecto</name>
+    </element>
+    <element identifier="id-dep-systemsoftware-02" xsi:type="SystemSoftware">
+      <name>Navegador web · sitio público de la cooperativa</name>
+    </element>
+    <element identifier="id-dep-artifact-01" xsi:type="Artifact">
+      <name>widget-prospecto.js (React 19 · Vite, modo biblioteca)</name>
+      <documentation>Elemento incrustable con Shadow DOM; se publica como estático en Nginx y corre en el navegador.</documentation>
+    </element>
+    <element identifier="id-dep-device-03" xsi:type="Device">
+      <name>Equipo del colaborador (agencia o matriz)</name>
+    </element>
+    <element identifier="id-dep-systemsoftware-03" xsi:type="SystemSoftware">
+      <name>Navegador web</name>
+    </element>
+    <element identifier="id-dep-artifact-02" xsi:type="Artifact">
+      <name>panel-cooperativa (SPA · React 19 · Vite)</name>
+      <documentation>Estáticos del panel; inicio de sesión con oidc-client-ts (Authorization Code + PKCE).</documentation>
+    </element>
+    <element identifier="id-dep-device-04" xsi:type="Device">
+      <name>Teléfono del socio</name>
+    </element>
+    <element identifier="id-dep-systemsoftware-04" xsi:type="SystemSoftware">
+      <name>App móvil de la cooperativa (existente, se integra)</name>
+    </element>
+    <element identifier="id-dep-device-05" xsi:type="Device">
+      <name>WAF y balanceador (TLS 1.3 · HSTS)</name>
+    </element>
+    <element identifier="id-dep-technologyinterface-01" xsi:type="TechnologyInterface">
+      <name>:443 webhook canal-whatsapp</name>
+      <documentation>HTTPS; firma X-Hub-Signature-256.</documentation>
+    </element>
+    <element identifier="id-dep-technologyinterface-02" xsi:type="TechnologyInterface">
+      <name>:443 widget (HTTPS · WSS)</name>
+      <documentation>Estáticos y WebSocket canal-widget.</documentation>
+    </element>
+    <element identifier="id-dep-technologyinterface-03" xsi:type="TechnologyInterface">
+      <name>:443 panel (HTTPS · WSS · /oauth2)</name>
+      <documentation>API panel, WebSocket panel-tiempo-real e inicio de sesión OIDC + PKCE.</documentation>
+    </element>
+    <element identifier="id-dep-technologyinterface-04" xsi:type="TechnologyInterface">
+      <name>:443 app-movil (HTTPS)</name>
+      <documentation>API app-movil.</documentation>
+    </element>
+    <element identifier="id-dep-node-02" xsi:type="Node">
+      <name>Pool de borde de Kubernetes</name>
+    </element>
+    <element identifier="id-dep-systemsoftware-05" xsi:type="SystemSoftware">
+      <name>Nginx (estáticos, CSP estricta)</name>
+    </element>
+    <element identifier="id-dep-technologyinterface-05" xsi:type="TechnologyInterface">
+      <name>:8080 HTTP</name>
+    </element>
+    <element identifier="id-dep-systemsoftware-06" xsi:type="SystemSoftware">
+      <name>WSO2 Universal Gateway 4.7 (×2, con AI Gateway)</name>
+      <documentation>Solo tráfico norte-sur. Valida el token con el Key Manager y reenvía un JWT interno con usuario, rol y agencia (SAD-04, sección 4.3).</documentation>
+    </element>
+    <element identifier="id-dep-technologyinterface-06" xsi:type="TechnologyInterface">
+      <name>:8243 APIs públicas v1 (REST · WSS)</name>
+    </element>
+    <element identifier="id-dep-technologyinterface-07" xsi:type="TechnologyInterface">
+      <name>:8243 api-llm (AI Gateway, salida al LLM)</name>
+    </element>
+    <element identifier="id-dep-artifact-03" xsi:type="Artifact">
+      <name>APIs v1: canal-whatsapp · canal-widget · panel · panel-tiempo-real · configuracion · app-movil</name>
+    </element>
+    <element identifier="id-dep-artifact-04" xsi:type="Artifact">
+      <name>deployment.toml y políticas (JWT interno, firma de Meta, esquema OpenAPI, límites, traceparent)</name>
+    </element>
+    <element identifier="id-dep-artifact-05" xsi:type="Artifact">
+      <name>api-llm: llave del proveedor · tope de tokens · registro del consumo</name>
+    </element>
+    <element identifier="id-dep-node-03" xsi:type="Node">
+      <name>Clúster Kubernetes (Helm)</name>
+    </element>
+    <element identifier="id-dep-node-04" xsi:type="Node">
+      <name>namespace wso2 (charts oficiales)</name>
+    </element>
+    <element identifier="id-dep-systemsoftware-07" xsi:type="SystemSoftware">
+      <name>WSO2 API Control Plane (Publisher · Developer Portal)</name>
+    </element>
+    <element identifier="id-dep-technologyinterface-08" xsi:type="TechnologyInterface">
+      <name>:9443 publicación de APIs</name>
+    </element>
+    <element identifier="id-dep-artifact-06" xsi:type="Artifact">
+      <name>proyectos de apictl (OpenAPI 3.1 de src/Contracts)</name>
+    </element>
+    <element identifier="id-dep-artifact-07" xsi:type="Artifact">
+      <name>aplicaciones cliente: panel · widget · app · webhook</name>
+    </element>
+    <element identifier="id-dep-systemsoftware-08" xsi:type="SystemSoftware">
+      <name>WSO2 Traffic Manager</name>
+    </element>
+    <element identifier="id-dep-technologyinterface-09" xsi:type="TechnologyInterface">
+      <name>:9711 eventos de tráfico (límites)</name>
+    </element>
+    <element identifier="id-dep-artifact-08" xsi:type="Artifact">
+      <name>políticas de límite por número de WhatsApp, sesión, usuario y app</name>
+    </element>
+    <element identifier="id-dep-systemsoftware-09" xsi:type="SystemSoftware">
+      <name>WSO2 Identity Server 7.3 (×2)</name>
+    </element>
+    <element identifier="id-dep-technologyinterface-10" xsi:type="TechnologyInterface">
+      <name>:9443 OIDC / OAuth 2.0 · Key Manager</name>
+    </element>
+    <element identifier="id-dep-artifact-09" xsi:type="Artifact">
+      <name>aplicaciones OIDC: panel (PKCE) y gateway · roles · agencias · MFA</name>
+    </element>
+    <element identifier="id-dep-systemsoftware-10" xsi:type="SystemSoftware">
+      <name>WSO2 Micro Integrator 4.x</name>
+    </element>
+    <element identifier="id-dep-technologyinterface-11" xsi:type="TechnologyInterface">
+      <name>:8253 integración core y CRM</name>
+    </element>
+    <element identifier="id-dep-artifact-10" xsi:type="Artifact">
+      <name>integracion-core.car (capa anticorrupción de MS-04)</name>
+    </element>
+    <element identifier="id-dep-artifact-11" xsi:type="Artifact">
+      <name>integracion-crm.car (bandeja de salida de MS-11)</name>
+    </element>
+    <element identifier="id-dep-node-05" xsi:type="Node">
+      <name>namespace july-produccion (NetworkPolicy según llamaA, árbol R-D1)</name>
+    </element>
+    <element identifier="id-dep-technologyinterface-12" xsi:type="TechnologyInterface">
+      <name>:8080 HTTP + JWT interno (traceparent)</name>
+    </element>
+    <element identifier="id-dep-pod-01" xsi:type="Node">
+      <name>pod bff-panel</name>
+      <documentation>Esquema de PostgreSQL: —. Usa: WebSocket del panel; llama a los servicios.</documentation>
+    </element>
+    <element identifier="id-dep-rt-01" xsi:type="SystemSoftware">
+      <name>Contenedor Node.js · NestJS</name>
+    </element>
+    <element identifier="id-dep-img-01" xsi:type="Artifact">
+      <name>bff-panel:‹versión›</name>
+      <documentation>Imagen distroless firmada con Cosign; chart de Helm sobre july-servicio.</documentation>
+    </element>
+    <element identifier="id-dep-ti-01" xsi:type="TechnologyInterface">
+      <name>:8080 REST</name>
+      <documentation>Contrato OpenAPI 3.1 en src/Contracts/openapi.</documentation>
+    </element>
+    <element identifier="id-dep-pod-02" xsi:type="Node">
+      <name>pod ms01-canales · HPA 2–6</name>
+      <documentation>Esquema de PostgreSQL: ms01. Usa: Redis, RabbitMQ, Meta Graph API.</documentation>
+    </element>
+    <element identifier="id-dep-rt-02" xsi:type="SystemSoftware">
+      <name>Contenedor Node.js · NestJS</name>
+    </element>
+    <element identifier="id-dep-img-02" xsi:type="Artifact">
+      <name>ms01-canales:‹versión›</name>
+      <documentation>Imagen distroless firmada con Cosign; chart de Helm sobre july-servicio.</documentation>
+    </element>
+    <element identifier="id-dep-ti-02" xsi:type="TechnologyInterface">
+      <name>:8080 REST</name>
+      <documentation>Contrato OpenAPI 3.1 en src/Contracts/openapi.</documentation>
+    </element>
+    <element identifier="id-dep-pod-03" xsi:type="Node">
+      <name>pod ms02-conversacion · HPA 2–6</name>
+      <documentation>Esquema de PostgreSQL: ms02. Usa: RabbitMQ, BullMQ, HTTP a MS-03 a MS-10.</documentation>
+    </element>
+    <element identifier="id-dep-rt-03" xsi:type="SystemSoftware">
+      <name>Contenedor Node.js · NestJS</name>
+    </element>
+    <element identifier="id-dep-img-03" xsi:type="Artifact">
+      <name>ms02-conversacion:‹versión›</name>
+      <documentation>Imagen distroless firmada con Cosign; chart de Helm sobre july-servicio.</documentation>
+    </element>
+    <element identifier="id-dep-ti-03" xsi:type="TechnologyInterface">
+      <name>:8080 REST</name>
+      <documentation>Contrato OpenAPI 3.1 en src/Contracts/openapi.</documentation>
+    </element>
+    <element identifier="id-dep-pod-04" xsi:type="Node">
+      <name>pod ms03-comprension · HPA 2–6</name>
+      <documentation>Esquema de PostgreSQL: — (sin estado). Usa: api-llm del AI Gateway.</documentation>
+    </element>
+    <element identifier="id-dep-rt-04" xsi:type="SystemSoftware">
+      <name>Contenedor Python 3.12 · FastAPI</name>
+    </element>
+    <element identifier="id-dep-img-04" xsi:type="Artifact">
+      <name>ms03-comprension:‹versión›</name>
+      <documentation>Imagen distroless firmada con Cosign; chart de Helm sobre july-servicio.</documentation>
+    </element>
+    <element identifier="id-dep-ti-04" xsi:type="TechnologyInterface">
+      <name>:8080 REST</name>
+      <documentation>Contrato OpenAPI 3.1 en src/Contracts/openapi.</documentation>
+    </element>
+    <element identifier="id-dep-pod-05" xsi:type="Node">
+      <name>pod ms04-prospectos</name>
+      <documentation>Esquema de PostgreSQL: ms04. Usa: Micro Integrator (core), Vault.</documentation>
+    </element>
+    <element identifier="id-dep-rt-05" xsi:type="SystemSoftware">
+      <name>Contenedor Node.js · NestJS</name>
+    </element>
+    <element identifier="id-dep-img-05" xsi:type="Artifact">
+      <name>ms04-prospectos:‹versión›</name>
+      <documentation>Imagen distroless firmada con Cosign; chart de Helm sobre july-servicio.</documentation>
+    </element>
+    <element identifier="id-dep-ti-05" xsi:type="TechnologyInterface">
+      <name>:8080 REST</name>
+      <documentation>Contrato OpenAPI 3.1 en src/Contracts/openapi.</documentation>
+    </element>
+    <element identifier="id-dep-pod-06" xsi:type="Node">
+      <name>pod ms05-leads</name>
+      <documentation>Esquema de PostgreSQL: ms05. Usa: RabbitMQ (único escritor de Lead).</documentation>
+    </element>
+    <element identifier="id-dep-rt-06" xsi:type="SystemSoftware">
+      <name>Contenedor Node.js · NestJS</name>
+    </element>
+    <element identifier="id-dep-img-06" xsi:type="Artifact">
+      <name>ms05-leads:‹versión›</name>
+      <documentation>Imagen distroless firmada con Cosign; chart de Helm sobre july-servicio.</documentation>
+    </element>
+    <element identifier="id-dep-ti-06" xsi:type="TechnologyInterface">
+      <name>:8080 REST</name>
+      <documentation>Contrato OpenAPI 3.1 en src/Contracts/openapi.</documentation>
+    </element>
+    <element identifier="id-dep-pod-07" xsi:type="Node">
+      <name>pod ms06-solicitud</name>
+      <documentation>Esquema de PostgreSQL: ms06. Usa: RabbitMQ, almacén S3.</documentation>
+    </element>
+    <element identifier="id-dep-rt-07" xsi:type="SystemSoftware">
+      <name>Contenedor Node.js · NestJS</name>
+    </element>
+    <element identifier="id-dep-img-07" xsi:type="Artifact">
+      <name>ms06-solicitud:‹versión›</name>
+      <documentation>Imagen distroless firmada con Cosign; chart de Helm sobre july-servicio.</documentation>
+    </element>
+    <element identifier="id-dep-ti-07" xsi:type="TechnologyInterface">
+      <name>:8080 REST</name>
+      <documentation>Contrato OpenAPI 3.1 en src/Contracts/openapi.</documentation>
+    </element>
+    <element identifier="id-dep-pod-08" xsi:type="Node">
+      <name>pod ms07-simulacion</name>
+      <documentation>Esquema de PostgreSQL: ms07. Usa: HTTP a MS-08.</documentation>
+    </element>
+    <element identifier="id-dep-rt-08" xsi:type="SystemSoftware">
+      <name>Contenedor Node.js · NestJS</name>
+    </element>
+    <element identifier="id-dep-img-08" xsi:type="Artifact">
+      <name>ms07-simulacion:‹versión›</name>
+      <documentation>Imagen distroless firmada con Cosign; chart de Helm sobre july-servicio.</documentation>
+    </element>
+    <element identifier="id-dep-ti-08" xsi:type="TechnologyInterface">
+      <name>:8080 REST</name>
+      <documentation>Contrato OpenAPI 3.1 en src/Contracts/openapi.</documentation>
+    </element>
+    <element identifier="id-dep-pod-09" xsi:type="Node">
+      <name>pod ms08-catalogo</name>
+      <documentation>Esquema de PostgreSQL: ms08. Usa: Redis (caché), RabbitMQ.</documentation>
+    </element>
+    <element identifier="id-dep-rt-09" xsi:type="SystemSoftware">
+      <name>Contenedor Node.js · NestJS</name>
+    </element>
+    <element identifier="id-dep-img-09" xsi:type="Artifact">
+      <name>ms08-catalogo:‹versión›</name>
+      <documentation>Imagen distroless firmada con Cosign; chart de Helm sobre july-servicio.</documentation>
+    </element>
+    <element identifier="id-dep-ti-09" xsi:type="TechnologyInterface">
+      <name>:8080 REST</name>
+      <documentation>Contrato OpenAPI 3.1 en src/Contracts/openapi.</documentation>
+    </element>
+    <element identifier="id-dep-pod-10" xsi:type="Node">
+      <name>pod ms09-precalificacion</name>
+      <documentation>Esquema de PostgreSQL: ms09. Usa: RabbitMQ, HTTP a MS-08.</documentation>
+    </element>
+    <element identifier="id-dep-rt-10" xsi:type="SystemSoftware">
+      <name>Contenedor Node.js · NestJS</name>
+    </element>
+    <element identifier="id-dep-img-10" xsi:type="Artifact">
+      <name>ms09-precalificacion:‹versión›</name>
+      <documentation>Imagen distroless firmada con Cosign; chart de Helm sobre july-servicio.</documentation>
+    </element>
+    <element identifier="id-dep-ti-10" xsi:type="TechnologyInterface">
+      <name>:8080 REST</name>
+      <documentation>Contrato OpenAPI 3.1 en src/Contracts/openapi.</documentation>
+    </element>
+    <element identifier="id-dep-pod-11" xsi:type="Node">
+      <name>pod ms10-agenda</name>
+      <documentation>Esquema de PostgreSQL: ms10. Usa: RabbitMQ.</documentation>
+    </element>
+    <element identifier="id-dep-rt-11" xsi:type="SystemSoftware">
+      <name>Contenedor Node.js · NestJS</name>
+    </element>
+    <element identifier="id-dep-img-11" xsi:type="Artifact">
+      <name>ms10-agenda:‹versión›</name>
+      <documentation>Imagen distroless firmada con Cosign; chart de Helm sobre july-servicio.</documentation>
+    </element>
+    <element identifier="id-dep-ti-11" xsi:type="TechnologyInterface">
+      <name>:8080 REST</name>
+      <documentation>Contrato OpenAPI 3.1 en src/Contracts/openapi.</documentation>
+    </element>
+    <element identifier="id-dep-pod-12" xsi:type="Node">
+      <name>pod ms11-entrega</name>
+      <documentation>Esquema de PostgreSQL: ms11. Usa: Micro Integrator (CRM), RabbitMQ.</documentation>
+    </element>
+    <element identifier="id-dep-rt-12" xsi:type="SystemSoftware">
+      <name>Contenedor Node.js · NestJS</name>
+    </element>
+    <element identifier="id-dep-img-12" xsi:type="Artifact">
+      <name>ms11-entrega:‹versión›</name>
+      <documentation>Imagen distroless firmada con Cosign; chart de Helm sobre july-servicio.</documentation>
+    </element>
+    <element identifier="id-dep-ti-12" xsi:type="TechnologyInterface">
+      <name>:8080 REST</name>
+      <documentation>Contrato OpenAPI 3.1 en src/Contracts/openapi.</documentation>
+    </element>
+    <element identifier="id-dep-pod-13" xsi:type="Node">
+      <name>pod ms12-asignacion</name>
+      <documentation>Esquema de PostgreSQL: ms12. Usa: RabbitMQ, BullMQ.</documentation>
+    </element>
+    <element identifier="id-dep-rt-13" xsi:type="SystemSoftware">
+      <name>Contenedor Node.js · NestJS</name>
+    </element>
+    <element identifier="id-dep-img-13" xsi:type="Artifact">
+      <name>ms12-asignacion:‹versión›</name>
+      <documentation>Imagen distroless firmada con Cosign; chart de Helm sobre july-servicio.</documentation>
+    </element>
+    <element identifier="id-dep-ti-13" xsi:type="TechnologyInterface">
+      <name>:8080 REST</name>
+      <documentation>Contrato OpenAPI 3.1 en src/Contracts/openapi.</documentation>
+    </element>
+    <element identifier="id-dep-pod-14" xsi:type="Node">
+      <name>pod ms13-notificaciones</name>
+      <documentation>Esquema de PostgreSQL: ms13. Usa: correo (SMTP), RabbitMQ.</documentation>
+    </element>
+    <element identifier="id-dep-rt-14" xsi:type="SystemSoftware">
+      <name>Contenedor Node.js · NestJS</name>
+    </element>
+    <element identifier="id-dep-img-14" xsi:type="Artifact">
+      <name>ms13-notificaciones:‹versión›</name>
+      <documentation>Imagen distroless firmada con Cosign; chart de Helm sobre july-servicio.</documentation>
+    </element>
+    <element identifier="id-dep-ti-14" xsi:type="TechnologyInterface">
+      <name>:8080 REST</name>
+      <documentation>Contrato OpenAPI 3.1 en src/Contracts/openapi.</documentation>
+    </element>
+    <element identifier="id-dep-pod-15" xsi:type="Node">
+      <name>pod ms14-auditoria</name>
+      <documentation>Esquema de PostgreSQL: ms14. Usa: RabbitMQ (solo consume).</documentation>
+    </element>
+    <element identifier="id-dep-rt-15" xsi:type="SystemSoftware">
+      <name>Contenedor Node.js · NestJS</name>
+    </element>
+    <element identifier="id-dep-img-15" xsi:type="Artifact">
+      <name>ms14-auditoria:‹versión›</name>
+      <documentation>Imagen distroless firmada con Cosign; chart de Helm sobre july-servicio.</documentation>
+    </element>
+    <element identifier="id-dep-ti-15" xsi:type="TechnologyInterface">
+      <name>:8080 REST</name>
+      <documentation>Contrato OpenAPI 3.1 en src/Contracts/openapi.</documentation>
+    </element>
+    <element identifier="id-dep-node-06" xsi:type="Node">
+      <name>namespace plataforma</name>
+    </element>
+    <element identifier="id-dep-systemsoftware-11" xsi:type="SystemSoftware">
+      <name>RabbitMQ 4 (quorum queues)</name>
+    </element>
+    <element identifier="id-dep-technologyinterface-13" xsi:type="TechnologyInterface">
+      <name>:5671 AMQPS · AsyncAPI 3</name>
+    </element>
+    <element identifier="id-dep-artifact-12" xsi:type="Artifact">
+      <name>definitions.json: exchanges y colas (outbox)</name>
+    </element>
+    <element identifier="id-dep-systemsoftware-12" xsi:type="SystemSoftware">
+      <name>Redis 7</name>
+    </element>
+    <element identifier="id-dep-technologyinterface-14" xsi:type="TechnologyInterface">
+      <name>:6379 RESP (TLS)</name>
+    </element>
+    <element identifier="id-dep-artifact-13" xsi:type="Artifact">
+      <name>cola de entrada, dedup:idExterno, caché, BullMQ</name>
+    </element>
+    <element identifier="id-dep-systemsoftware-13" xsi:type="SystemSoftware">
+      <name>HashiCorp Vault</name>
+    </element>
+    <element identifier="id-dep-technologyinterface-15" xsi:type="TechnologyInterface">
+      <name>:8200 API de secretos</name>
+    </element>
+    <element identifier="id-dep-artifact-14" xsi:type="Artifact">
+      <name>credenciales de PostgreSQL y llaves de cifrado</name>
+    </element>
+    <element identifier="id-dep-systemsoftware-14" xsi:type="SystemSoftware">
+      <name>OpenTelemetry Collector</name>
+    </element>
+    <element identifier="id-dep-technologyinterface-16" xsi:type="TechnologyInterface">
+      <name>:4317 OTLP gRPC</name>
+    </element>
+    <element identifier="id-dep-artifact-15" xsi:type="Artifact">
+      <name>otel-collector.yaml: trazas, métricas, registros</name>
+    </element>
+    <element identifier="id-dep-systemsoftware-15" xsi:type="SystemSoftware">
+      <name>Prometheus · Grafana · Loki · Tempo</name>
+    </element>
+    <element identifier="id-dep-technologyinterface-17" xsi:type="TechnologyInterface">
+      <name>:9090 Prometheus · :3000 Grafana</name>
+    </element>
+    <element identifier="id-dep-artifact-16" xsi:type="Artifact">
+      <name>tableros de Grafana</name>
+    </element>
+    <element identifier="id-dep-node-07" xsi:type="Node">
+      <name>Plataforma de datos</name>
+    </element>
+    <element identifier="id-dep-systemsoftware-16" xsi:type="SystemSoftware">
+      <name>PostgreSQL 16 de WSO2 (instancia separada)</name>
+    </element>
+    <element identifier="id-dep-technologyinterface-18" xsi:type="TechnologyInterface">
+      <name>:5432 JDBC</name>
+    </element>
+    <element identifier="id-dep-artifact-17" xsi:type="Artifact">
+      <name>registro · usuarios · analítica de WSO2</name>
+    </element>
+    <element identifier="id-dep-systemsoftware-17" xsi:type="SystemSoftware">
+      <name>PostgreSQL 16 de July (pgcrypto · pgvector)</name>
+    </element>
+    <element identifier="id-dep-technologyinterface-19" xsi:type="TechnologyInterface">
+      <name>:5432 PostgreSQL (TLS) · un usuario por esquema</name>
+    </element>
+    <element identifier="id-dep-artifact-18" xsi:type="Artifact">
+      <name>esquemas ms01, ms02, ms04 a ms14 (MS-03 no guarda estado)</name>
+    </element>
+    <element identifier="id-dep-artifact-19" xsi:type="Artifact">
+      <name>migraciones (Prisma o Drizzle; Alembic en MS-03) desde DAT-02</name>
+    </element>
+    <element identifier="id-dep-artifact-20" xsi:type="Artifact">
+      <name>tablas outbox por esquema · bitácora evento SHA-256 (ms14)</name>
+    </element>
+    <element identifier="id-dep-artifact-21" xsi:type="Artifact">
+      <name>pgvector: preguntas frecuentes (MS-03 lee)</name>
+    </element>
+    <element identifier="id-dep-systemsoftware-18" xsi:type="SystemSoftware">
+      <name>pgBackRest</name>
+    </element>
+    <element identifier="id-dep-artifact-22" xsi:type="Artifact">
+      <name>copias y recuperación a un punto en el tiempo</name>
+    </element>
+    <element identifier="id-dep-node-08" xsi:type="Node">
+      <name>Almacén de objetos compatible con S3 (cifrado)</name>
+    </element>
+    <element identifier="id-dep-technologyinterface-20" xsi:type="TechnologyInterface">
+      <name>:443 API S3 (HTTPS)</name>
+    </element>
+    <element identifier="id-dep-artifact-23" xsi:type="Artifact">
+      <name>bucket solicitud-documentos (MS-06)</name>
+    </element>
+    <element identifier="id-dep-node-09" xsi:type="Node">
+      <name>Sistema core (socios y cédulas)</name>
+      <documentation>Tecnología y contrato por definir (P7 de SAD-04).</documentation>
+    </element>
+    <element identifier="id-dep-technologyinterface-21" xsi:type="TechnologyInterface">
+      <name>:443 SOAP o formato propio (HTTPS)</name>
+    </element>
+    <element identifier="id-dep-node-10" xsi:type="Node">
+      <name>CRM de la cooperativa</name>
+    </element>
+    <element identifier="id-dep-technologyinterface-22" xsi:type="TechnologyInterface">
+      <name>:443 REST (HTTPS)</name>
+    </element>
+    <element identifier="id-dep-node-11" xsi:type="Node">
+      <name>Proveedor de LLM (Claude API)</name>
+    </element>
+    <element identifier="id-dep-technologyinterface-23" xsi:type="TechnologyInterface">
+      <name>:443 HTTPS</name>
+    </element>
+    <element identifier="id-dep-node-12" xsi:type="Node">
+      <name>Servicio de notificaciones (correo)</name>
+    </element>
+    <element identifier="id-dep-technologyinterface-24" xsi:type="TechnologyInterface">
+      <name>:587 SMTP (STARTTLS)</name>
+    </element>
+    <element identifier="id-dep-node-13" xsi:type="Node">
+      <name>Meta Graph API (envío de mensajes)</name>
+    </element>
+    <element identifier="id-dep-technologyinterface-25" xsi:type="TechnologyInterface">
+      <name>:443 HTTPS</name>
+    </element>
+    <element identifier="id-dep-systemsoftware-19" xsi:type="SystemSoftware">
+      <name>GitHub Actions</name>
+    </element>
+    <element identifier="id-dep-artifact-24" xsi:type="Artifact">
+      <name>flujos de trabajo (pruebas Jest y Pytest, compilación del frontend)</name>
+    </element>
+    <element identifier="id-dep-artifact-25" xsi:type="Artifact">
+      <name>análisis: Semgrep · SonarQube · Trivy · OWASP ZAP</name>
+    </element>
+    <element identifier="id-dep-artifact-26" xsi:type="Artifact">
+      <name>helm · apictl · cosign · Terraform</name>
+    </element>
+    <element identifier="id-dep-systemsoftware-20" xsi:type="SystemSoftware">
+      <name>Registro de imágenes OCI</name>
+    </element>
+    <element identifier="id-dep-artifact-27" xsi:type="Artifact">
+      <name>15 imágenes distroless firmadas con Cosign (bff-panel, ms01-canales … ms14-auditoria)</name>
+    </element>
+    <element identifier="id-dep-artifact-28" xsi:type="Artifact">
+      <name>charts de Helm por servicio sobre july-servicio + values-&lt;entorno&gt;.yaml</name>
+    </element>
+    <element identifier="id-dep-artifact-29" xsi:type="Artifact">
+      <name>estáticos del panel y del widget</name>
+    </element>
+    <element identifier="id-dep-grp-01" xsi:type="Grouping">
+      <name>Internet · clientes</name>
+    </element>
+    <element identifier="id-dep-grp-02" xsi:type="Grouping">
+      <name>Zona desmilitarizada (DMZ)</name>
+    </element>
+    <element identifier="id-dep-grp-03" xsi:type="Grouping">
+      <name>Red interna (nube o servidores de la cooperativa, P5)</name>
+    </element>
+    <element identifier="id-dep-grp-04" xsi:type="Grouping">
+      <name>Centro de datos de la cooperativa · sistemas existentes</name>
+    </element>
+    <element identifier="id-dep-grp-05" xsi:type="Grouping">
+      <name>Internet · servicios externos</name>
+    </element>
+    <element identifier="id-dep-grp-06" xsi:type="Grouping">
+      <name>Entrega continua</name>
+    </element>
+  </elements>
+  <relationships>
+    <relationship identifier="id-dep-r-01" source="id-dep-device-01" target="id-dep-systemsoftware-01" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-02" source="id-dep-node-01" target="id-dep-systemsoftware-01" xsi:type="Serving" />
+    <relationship identifier="id-dep-r-03" source="id-dep-device-02" target="id-dep-systemsoftware-02" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-04" source="id-dep-systemsoftware-02" target="id-dep-artifact-01" xsi:type="Assignment" />
+    <relationship identifier="id-dep-r-05" source="id-dep-artifact-01" target="id-dep-applicationcomponent-01" xsi:type="Realization" />
+    <relationship identifier="id-dep-r-06" source="id-dep-device-03" target="id-dep-systemsoftware-03" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-07" source="id-dep-systemsoftware-03" target="id-dep-artifact-02" xsi:type="Assignment" />
+    <relationship identifier="id-dep-r-08" source="id-dep-artifact-02" target="id-dep-applicationcomponent-02" xsi:type="Realization" />
+    <relationship identifier="id-dep-r-09" source="id-dep-device-04" target="id-dep-systemsoftware-04" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-10" source="id-dep-device-05" target="id-dep-technologyinterface-01" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-11" source="id-dep-technologyinterface-01" target="id-dep-node-01" xsi:type="Serving" />
+    <relationship identifier="id-dep-r-12" source="id-dep-device-05" target="id-dep-technologyinterface-02" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-13" source="id-dep-technologyinterface-02" target="id-dep-systemsoftware-02" xsi:type="Serving" />
+    <relationship identifier="id-dep-r-14" source="id-dep-device-05" target="id-dep-technologyinterface-03" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-15" source="id-dep-technologyinterface-03" target="id-dep-systemsoftware-03" xsi:type="Serving" />
+    <relationship identifier="id-dep-r-16" source="id-dep-device-05" target="id-dep-technologyinterface-04" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-17" source="id-dep-technologyinterface-04" target="id-dep-systemsoftware-04" xsi:type="Serving" />
+    <relationship identifier="id-dep-r-18" source="id-dep-node-02" target="id-dep-systemsoftware-05" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-19" source="id-dep-systemsoftware-05" target="id-dep-technologyinterface-05" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-20" source="id-dep-systemsoftware-05" target="id-dep-artifact-02" xsi:type="Assignment" />
+    <relationship identifier="id-dep-r-21" source="id-dep-systemsoftware-05" target="id-dep-artifact-01" xsi:type="Assignment" />
+    <relationship identifier="id-dep-r-22" source="id-dep-technologyinterface-05" target="id-dep-device-05" xsi:type="Serving" />
+    <relationship identifier="id-dep-r-23" source="id-dep-node-02" target="id-dep-systemsoftware-06" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-24" source="id-dep-systemsoftware-06" target="id-dep-technologyinterface-06" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-25" source="id-dep-systemsoftware-06" target="id-dep-technologyinterface-07" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-26" source="id-dep-technologyinterface-06" target="id-dep-device-05" xsi:type="Serving" />
+    <relationship identifier="id-dep-r-27" source="id-dep-systemsoftware-06" target="id-dep-artifact-03" xsi:type="Assignment" />
+    <relationship identifier="id-dep-r-28" source="id-dep-systemsoftware-06" target="id-dep-artifact-04" xsi:type="Assignment" />
+    <relationship identifier="id-dep-r-29" source="id-dep-systemsoftware-06" target="id-dep-artifact-05" xsi:type="Assignment" />
+    <relationship identifier="id-dep-r-30" source="id-dep-node-03" target="id-dep-node-04" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-31" source="id-dep-node-04" target="id-dep-systemsoftware-07" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-32" source="id-dep-systemsoftware-07" target="id-dep-technologyinterface-08" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-33" source="id-dep-systemsoftware-07" target="id-dep-artifact-06" xsi:type="Assignment" />
+    <relationship identifier="id-dep-r-34" source="id-dep-systemsoftware-07" target="id-dep-artifact-07" xsi:type="Assignment" />
+    <relationship identifier="id-dep-r-35" source="id-dep-node-04" target="id-dep-systemsoftware-08" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-36" source="id-dep-systemsoftware-08" target="id-dep-technologyinterface-09" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-37" source="id-dep-systemsoftware-08" target="id-dep-artifact-08" xsi:type="Assignment" />
+    <relationship identifier="id-dep-r-38" source="id-dep-node-04" target="id-dep-systemsoftware-09" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-39" source="id-dep-systemsoftware-09" target="id-dep-technologyinterface-10" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-40" source="id-dep-systemsoftware-09" target="id-dep-artifact-09" xsi:type="Assignment" />
+    <relationship identifier="id-dep-r-41" source="id-dep-node-04" target="id-dep-systemsoftware-10" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-42" source="id-dep-systemsoftware-10" target="id-dep-technologyinterface-11" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-43" source="id-dep-systemsoftware-10" target="id-dep-artifact-10" xsi:type="Assignment" />
+    <relationship identifier="id-dep-r-44" source="id-dep-systemsoftware-10" target="id-dep-artifact-11" xsi:type="Assignment" />
+    <relationship identifier="id-dep-r-45" source="id-dep-node-03" target="id-dep-node-05" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-46" source="id-dep-node-05" target="id-dep-technologyinterface-12" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-47" source="id-dep-technologyinterface-12" target="id-dep-systemsoftware-06" xsi:type="Serving" />
+    <relationship identifier="id-dep-r-48" source="id-dep-systemsoftware-07" target="id-dep-systemsoftware-06" xsi:type="Flow" />
+    <relationship identifier="id-dep-r-49" source="id-dep-technologyinterface-09" target="id-dep-systemsoftware-06" xsi:type="Serving" />
+    <relationship identifier="id-dep-r-50" source="id-dep-technologyinterface-10" target="id-dep-systemsoftware-06" xsi:type="Serving" />
+    <relationship identifier="id-dep-r-51" source="id-dep-technologyinterface-07" target="id-dep-node-05" xsi:type="Serving" />
+    <relationship identifier="id-dep-r-52" source="id-dep-technologyinterface-11" target="id-dep-node-05" xsi:type="Serving" />
+    <relationship identifier="id-dep-r-53" source="id-dep-node-05" target="id-dep-pod-01" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-54" source="id-dep-pod-01" target="id-dep-rt-01" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-55" source="id-dep-rt-01" target="id-dep-img-01" xsi:type="Assignment" />
+    <relationship identifier="id-dep-r-56" source="id-dep-img-01" target="id-dep-ms-01" xsi:type="Realization" />
+    <relationship identifier="id-dep-r-57" source="id-dep-pod-01" target="id-dep-ti-01" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-58" source="id-dep-node-05" target="id-dep-pod-02" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-59" source="id-dep-pod-02" target="id-dep-rt-02" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-60" source="id-dep-rt-02" target="id-dep-img-02" xsi:type="Assignment" />
+    <relationship identifier="id-dep-r-61" source="id-dep-img-02" target="id-dep-ms-02" xsi:type="Realization" />
+    <relationship identifier="id-dep-r-62" source="id-dep-pod-02" target="id-dep-ti-02" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-63" source="id-dep-node-05" target="id-dep-pod-03" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-64" source="id-dep-pod-03" target="id-dep-rt-03" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-65" source="id-dep-rt-03" target="id-dep-img-03" xsi:type="Assignment" />
+    <relationship identifier="id-dep-r-66" source="id-dep-img-03" target="id-dep-ms-03" xsi:type="Realization" />
+    <relationship identifier="id-dep-r-67" source="id-dep-pod-03" target="id-dep-ti-03" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-68" source="id-dep-node-05" target="id-dep-pod-04" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-69" source="id-dep-pod-04" target="id-dep-rt-04" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-70" source="id-dep-rt-04" target="id-dep-img-04" xsi:type="Assignment" />
+    <relationship identifier="id-dep-r-71" source="id-dep-img-04" target="id-dep-ms-04" xsi:type="Realization" />
+    <relationship identifier="id-dep-r-72" source="id-dep-pod-04" target="id-dep-ti-04" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-73" source="id-dep-node-05" target="id-dep-pod-05" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-74" source="id-dep-pod-05" target="id-dep-rt-05" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-75" source="id-dep-rt-05" target="id-dep-img-05" xsi:type="Assignment" />
+    <relationship identifier="id-dep-r-76" source="id-dep-img-05" target="id-dep-ms-05" xsi:type="Realization" />
+    <relationship identifier="id-dep-r-77" source="id-dep-pod-05" target="id-dep-ti-05" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-78" source="id-dep-node-05" target="id-dep-pod-06" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-79" source="id-dep-pod-06" target="id-dep-rt-06" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-80" source="id-dep-rt-06" target="id-dep-img-06" xsi:type="Assignment" />
+    <relationship identifier="id-dep-r-81" source="id-dep-img-06" target="id-dep-ms-06" xsi:type="Realization" />
+    <relationship identifier="id-dep-r-82" source="id-dep-pod-06" target="id-dep-ti-06" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-83" source="id-dep-node-05" target="id-dep-pod-07" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-84" source="id-dep-pod-07" target="id-dep-rt-07" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-85" source="id-dep-rt-07" target="id-dep-img-07" xsi:type="Assignment" />
+    <relationship identifier="id-dep-r-86" source="id-dep-img-07" target="id-dep-ms-07" xsi:type="Realization" />
+    <relationship identifier="id-dep-r-87" source="id-dep-pod-07" target="id-dep-ti-07" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-88" source="id-dep-node-05" target="id-dep-pod-08" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-89" source="id-dep-pod-08" target="id-dep-rt-08" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-90" source="id-dep-rt-08" target="id-dep-img-08" xsi:type="Assignment" />
+    <relationship identifier="id-dep-r-91" source="id-dep-img-08" target="id-dep-ms-08" xsi:type="Realization" />
+    <relationship identifier="id-dep-r-92" source="id-dep-pod-08" target="id-dep-ti-08" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-93" source="id-dep-node-05" target="id-dep-pod-09" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-94" source="id-dep-pod-09" target="id-dep-rt-09" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-95" source="id-dep-rt-09" target="id-dep-img-09" xsi:type="Assignment" />
+    <relationship identifier="id-dep-r-96" source="id-dep-img-09" target="id-dep-ms-09" xsi:type="Realization" />
+    <relationship identifier="id-dep-r-97" source="id-dep-pod-09" target="id-dep-ti-09" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-98" source="id-dep-node-05" target="id-dep-pod-10" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-99" source="id-dep-pod-10" target="id-dep-rt-10" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-100" source="id-dep-rt-10" target="id-dep-img-10" xsi:type="Assignment" />
+    <relationship identifier="id-dep-r-101" source="id-dep-img-10" target="id-dep-ms-10" xsi:type="Realization" />
+    <relationship identifier="id-dep-r-102" source="id-dep-pod-10" target="id-dep-ti-10" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-103" source="id-dep-node-05" target="id-dep-pod-11" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-104" source="id-dep-pod-11" target="id-dep-rt-11" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-105" source="id-dep-rt-11" target="id-dep-img-11" xsi:type="Assignment" />
+    <relationship identifier="id-dep-r-106" source="id-dep-img-11" target="id-dep-ms-11" xsi:type="Realization" />
+    <relationship identifier="id-dep-r-107" source="id-dep-pod-11" target="id-dep-ti-11" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-108" source="id-dep-node-05" target="id-dep-pod-12" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-109" source="id-dep-pod-12" target="id-dep-rt-12" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-110" source="id-dep-rt-12" target="id-dep-img-12" xsi:type="Assignment" />
+    <relationship identifier="id-dep-r-111" source="id-dep-img-12" target="id-dep-ms-12" xsi:type="Realization" />
+    <relationship identifier="id-dep-r-112" source="id-dep-pod-12" target="id-dep-ti-12" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-113" source="id-dep-node-05" target="id-dep-pod-13" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-114" source="id-dep-pod-13" target="id-dep-rt-13" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-115" source="id-dep-rt-13" target="id-dep-img-13" xsi:type="Assignment" />
+    <relationship identifier="id-dep-r-116" source="id-dep-img-13" target="id-dep-ms-13" xsi:type="Realization" />
+    <relationship identifier="id-dep-r-117" source="id-dep-pod-13" target="id-dep-ti-13" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-118" source="id-dep-node-05" target="id-dep-pod-14" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-119" source="id-dep-pod-14" target="id-dep-rt-14" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-120" source="id-dep-rt-14" target="id-dep-img-14" xsi:type="Assignment" />
+    <relationship identifier="id-dep-r-121" source="id-dep-img-14" target="id-dep-ms-14" xsi:type="Realization" />
+    <relationship identifier="id-dep-r-122" source="id-dep-pod-14" target="id-dep-ti-14" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-123" source="id-dep-node-05" target="id-dep-pod-15" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-124" source="id-dep-pod-15" target="id-dep-rt-15" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-125" source="id-dep-rt-15" target="id-dep-img-15" xsi:type="Assignment" />
+    <relationship identifier="id-dep-r-126" source="id-dep-img-15" target="id-dep-ms-15" xsi:type="Realization" />
+    <relationship identifier="id-dep-r-127" source="id-dep-pod-15" target="id-dep-ti-15" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-128" source="id-dep-node-03" target="id-dep-node-06" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-129" source="id-dep-node-06" target="id-dep-systemsoftware-11" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-130" source="id-dep-systemsoftware-11" target="id-dep-technologyinterface-13" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-131" source="id-dep-systemsoftware-11" target="id-dep-artifact-12" xsi:type="Assignment" />
+    <relationship identifier="id-dep-r-132" source="id-dep-technologyinterface-13" target="id-dep-node-05" xsi:type="Serving" />
+    <relationship identifier="id-dep-r-133" source="id-dep-node-06" target="id-dep-systemsoftware-12" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-134" source="id-dep-systemsoftware-12" target="id-dep-technologyinterface-14" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-135" source="id-dep-systemsoftware-12" target="id-dep-artifact-13" xsi:type="Assignment" />
+    <relationship identifier="id-dep-r-136" source="id-dep-technologyinterface-14" target="id-dep-node-05" xsi:type="Serving" />
+    <relationship identifier="id-dep-r-137" source="id-dep-node-06" target="id-dep-systemsoftware-13" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-138" source="id-dep-systemsoftware-13" target="id-dep-technologyinterface-15" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-139" source="id-dep-systemsoftware-13" target="id-dep-artifact-14" xsi:type="Assignment" />
+    <relationship identifier="id-dep-r-140" source="id-dep-technologyinterface-15" target="id-dep-node-05" xsi:type="Serving" />
+    <relationship identifier="id-dep-r-141" source="id-dep-node-06" target="id-dep-systemsoftware-14" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-142" source="id-dep-systemsoftware-14" target="id-dep-technologyinterface-16" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-143" source="id-dep-systemsoftware-14" target="id-dep-artifact-15" xsi:type="Assignment" />
+    <relationship identifier="id-dep-r-144" source="id-dep-technologyinterface-16" target="id-dep-node-05" xsi:type="Serving" />
+    <relationship identifier="id-dep-r-145" source="id-dep-node-06" target="id-dep-systemsoftware-15" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-146" source="id-dep-systemsoftware-15" target="id-dep-technologyinterface-17" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-147" source="id-dep-systemsoftware-15" target="id-dep-artifact-16" xsi:type="Assignment" />
+    <relationship identifier="id-dep-r-148" source="id-dep-systemsoftware-14" target="id-dep-systemsoftware-15" xsi:type="Flow" />
+    <relationship identifier="id-dep-r-149" source="id-dep-node-07" target="id-dep-systemsoftware-16" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-150" source="id-dep-systemsoftware-16" target="id-dep-technologyinterface-18" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-151" source="id-dep-systemsoftware-16" target="id-dep-artifact-17" xsi:type="Assignment" />
+    <relationship identifier="id-dep-r-152" source="id-dep-technologyinterface-18" target="id-dep-node-04" xsi:type="Serving" />
+    <relationship identifier="id-dep-r-153" source="id-dep-node-07" target="id-dep-systemsoftware-17" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-154" source="id-dep-systemsoftware-17" target="id-dep-technologyinterface-19" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-155" source="id-dep-systemsoftware-17" target="id-dep-artifact-18" xsi:type="Assignment" />
+    <relationship identifier="id-dep-r-156" source="id-dep-systemsoftware-17" target="id-dep-artifact-19" xsi:type="Assignment" />
+    <relationship identifier="id-dep-r-157" source="id-dep-systemsoftware-17" target="id-dep-artifact-20" xsi:type="Assignment" />
+    <relationship identifier="id-dep-r-158" source="id-dep-systemsoftware-17" target="id-dep-artifact-21" xsi:type="Assignment" />
+    <relationship identifier="id-dep-r-159" source="id-dep-technologyinterface-19" target="id-dep-node-05" xsi:type="Serving" />
+    <relationship identifier="id-dep-r-160" source="id-dep-node-07" target="id-dep-systemsoftware-18" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-161" source="id-dep-systemsoftware-18" target="id-dep-artifact-22" xsi:type="Assignment" />
+    <relationship identifier="id-dep-r-162" source="id-dep-systemsoftware-17" target="id-dep-systemsoftware-18" xsi:type="Flow" />
+    <relationship identifier="id-dep-r-163" source="id-dep-node-07" target="id-dep-node-08" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-164" source="id-dep-node-08" target="id-dep-technologyinterface-20" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-165" source="id-dep-node-08" target="id-dep-artifact-23" xsi:type="Assignment" />
+    <relationship identifier="id-dep-r-166" source="id-dep-technologyinterface-20" target="id-dep-node-05" xsi:type="Serving" />
+    <relationship identifier="id-dep-r-167" source="id-dep-node-09" target="id-dep-technologyinterface-21" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-168" source="id-dep-node-10" target="id-dep-technologyinterface-22" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-169" source="id-dep-technologyinterface-21" target="id-dep-systemsoftware-10" xsi:type="Serving" />
+    <relationship identifier="id-dep-r-170" source="id-dep-technologyinterface-22" target="id-dep-systemsoftware-10" xsi:type="Serving" />
+    <relationship identifier="id-dep-r-171" source="id-dep-node-11" target="id-dep-technologyinterface-23" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-172" source="id-dep-technologyinterface-23" target="id-dep-systemsoftware-06" xsi:type="Serving" />
+    <relationship identifier="id-dep-r-173" source="id-dep-node-12" target="id-dep-technologyinterface-24" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-174" source="id-dep-technologyinterface-24" target="id-dep-node-05" xsi:type="Serving" />
+    <relationship identifier="id-dep-r-175" source="id-dep-node-13" target="id-dep-technologyinterface-25" xsi:type="Composition" />
+    <relationship identifier="id-dep-r-176" source="id-dep-technologyinterface-25" target="id-dep-node-05" xsi:type="Serving" />
+    <relationship identifier="id-dep-r-177" source="id-dep-systemsoftware-19" target="id-dep-artifact-24" xsi:type="Assignment" />
+    <relationship identifier="id-dep-r-178" source="id-dep-systemsoftware-19" target="id-dep-artifact-25" xsi:type="Assignment" />
+    <relationship identifier="id-dep-r-179" source="id-dep-systemsoftware-19" target="id-dep-artifact-26" xsi:type="Assignment" />
+    <relationship identifier="id-dep-r-180" source="id-dep-systemsoftware-20" target="id-dep-artifact-27" xsi:type="Assignment" />
+    <relationship identifier="id-dep-r-181" source="id-dep-systemsoftware-20" target="id-dep-artifact-28" xsi:type="Assignment" />
+    <relationship identifier="id-dep-r-182" source="id-dep-systemsoftware-20" target="id-dep-artifact-29" xsi:type="Assignment" />
+    <relationship identifier="id-dep-r-183" source="id-dep-systemsoftware-19" target="id-dep-systemsoftware-20" xsi:type="Flow">
+      <name>push</name>
+    </relationship>
+    <relationship identifier="id-dep-r-184" source="id-dep-systemsoftware-19" target="id-dep-node-03" xsi:type="Flow" />
+    <relationship identifier="id-dep-r-185" source="id-dep-systemsoftware-20" target="id-dep-node-03" xsi:type="Flow" />
+  </relationships>
+  <views>
+    <diagrams>
+      <view identifier="id-view-despliegue" xsi:type="Diagram">
+        <name>Vista de despliegue · produccion</name>
+        <documentation>Vista física de July (SAD-09): nodos, software de sistema, interfaces con su puerto, artefactos y componentes que realizan. Stack de SAD-04 (decisión D-07 de REV-04).</documentation>
+        <node identifier="id-dep-d-01" elementRef="id-dep-grp-01" xsi:type="Element" x="20" y="70" w="420" h="1050">
+          <style>
+            <fillColor r="255" g="255" b="255" a="100" />
+            <lineColor r="92" g="92" b="92" a="100" />
+            <font name="Sans" size="9">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+          <node identifier="id-dep-d-07" elementRef="id-dep-node-01" xsi:type="Element" x="40" y="110" w="380" h="80">
+            <style>
+              <fillColor r="201" g="231" b="183" a="100" />
+              <lineColor r="92" g="92" b="92" a="100" />
+              <font name="Sans" size="9">
+                <color r="0" g="0" b="0" />
+              </font>
+            </style>
+          </node>
+          <node identifier="id-dep-d-08" elementRef="id-dep-device-01" xsi:type="Element" x="40" y="220" w="380" h="110">
+            <style>
+              <fillColor r="201" g="231" b="183" a="100" />
+              <lineColor r="92" g="92" b="92" a="100" />
+              <font name="Sans" size="9">
+                <color r="0" g="0" b="0" />
+              </font>
+            </style>
+            <node identifier="id-dep-d-09" elementRef="id-dep-systemsoftware-01" xsi:type="Element" x="60" y="260" w="340" h="50">
+              <style>
+                <fillColor r="201" g="231" b="183" a="100" />
+                <lineColor r="92" g="92" b="92" a="100" />
+                <font name="Sans" size="9">
+                  <color r="0" g="0" b="0" />
+                </font>
+              </style>
+            </node>
+          </node>
+          <node identifier="id-dep-d-10" elementRef="id-dep-device-02" xsi:type="Element" x="40" y="360" w="380" h="240">
+            <style>
+              <fillColor r="201" g="231" b="183" a="100" />
+              <lineColor r="92" g="92" b="92" a="100" />
+              <font name="Sans" size="9">
+                <color r="0" g="0" b="0" />
+              </font>
+            </style>
+            <node identifier="id-dep-d-11" elementRef="id-dep-systemsoftware-02" xsi:type="Element" x="60" y="400" w="340" h="180">
+              <style>
+                <fillColor r="201" g="231" b="183" a="100" />
+                <lineColor r="92" g="92" b="92" a="100" />
+                <font name="Sans" size="9">
+                  <color r="0" g="0" b="0" />
+                </font>
+              </style>
+              <node identifier="id-dep-d-12" elementRef="id-dep-artifact-01" xsi:type="Element" x="80" y="440" w="300" h="50">
+                <style>
+                  <fillColor r="201" g="231" b="183" a="100" />
+                  <lineColor r="92" g="92" b="92" a="100" />
+                  <font name="Sans" size="9">
+                    <color r="0" g="0" b="0" />
+                  </font>
+                </style>
+              </node>
+              <node identifier="id-dep-d-13" elementRef="id-dep-applicationcomponent-01" xsi:type="Element" x="80" y="515" w="300" h="50">
+                <style>
+                  <fillColor r="181" g="255" b="255" a="100" />
+                  <lineColor r="92" g="92" b="92" a="100" />
+                  <font name="Sans" size="9">
+                    <color r="0" g="0" b="0" />
+                  </font>
+                </style>
+              </node>
+            </node>
+          </node>
+          <node identifier="id-dep-d-14" elementRef="id-dep-device-03" xsi:type="Element" x="40" y="630" w="380" h="240">
+            <style>
+              <fillColor r="201" g="231" b="183" a="100" />
+              <lineColor r="92" g="92" b="92" a="100" />
+              <font name="Sans" size="9">
+                <color r="0" g="0" b="0" />
+              </font>
+            </style>
+            <node identifier="id-dep-d-15" elementRef="id-dep-systemsoftware-03" xsi:type="Element" x="60" y="670" w="340" h="180">
+              <style>
+                <fillColor r="201" g="231" b="183" a="100" />
+                <lineColor r="92" g="92" b="92" a="100" />
+                <font name="Sans" size="9">
+                  <color r="0" g="0" b="0" />
+                </font>
+              </style>
+              <node identifier="id-dep-d-16" elementRef="id-dep-artifact-02" xsi:type="Element" x="80" y="710" w="300" h="50">
+                <style>
+                  <fillColor r="201" g="231" b="183" a="100" />
+                  <lineColor r="92" g="92" b="92" a="100" />
+                  <font name="Sans" size="9">
+                    <color r="0" g="0" b="0" />
+                  </font>
+                </style>
+              </node>
+              <node identifier="id-dep-d-17" elementRef="id-dep-applicationcomponent-02" xsi:type="Element" x="80" y="785" w="300" h="50">
+                <style>
+                  <fillColor r="181" g="255" b="255" a="100" />
+                  <lineColor r="92" g="92" b="92" a="100" />
+                  <font name="Sans" size="9">
+                    <color r="0" g="0" b="0" />
+                  </font>
+                </style>
+              </node>
+            </node>
+          </node>
+          <node identifier="id-dep-d-18" elementRef="id-dep-device-04" xsi:type="Element" x="40" y="900" w="380" h="110">
+            <style>
+              <fillColor r="201" g="231" b="183" a="100" />
+              <lineColor r="92" g="92" b="92" a="100" />
+              <font name="Sans" size="9">
+                <color r="0" g="0" b="0" />
+              </font>
+            </style>
+            <node identifier="id-dep-d-19" elementRef="id-dep-systemsoftware-04" xsi:type="Element" x="60" y="940" w="340" h="50">
+              <style>
+                <fillColor r="201" g="231" b="183" a="100" />
+                <lineColor r="92" g="92" b="92" a="100" />
+                <font name="Sans" size="9">
+                  <color r="0" g="0" b="0" />
+                </font>
+              </style>
+            </node>
+          </node>
+        </node>
+        <node identifier="id-dep-d-02" elementRef="id-dep-grp-02" xsi:type="Element" x="470" y="70" w="600" h="1150">
+          <style>
+            <fillColor r="255" g="255" b="255" a="100" />
+            <lineColor r="92" g="92" b="92" a="100" />
+            <font name="Sans" size="9">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+          <node identifier="id-dep-d-20" elementRef="id-dep-device-05" xsi:type="Element" x="490" y="110" w="170" h="1090">
+            <style>
+              <fillColor r="201" g="231" b="183" a="100" />
+              <lineColor r="92" g="92" b="92" a="100" />
+              <font name="Sans" size="9">
+                <color r="0" g="0" b="0" />
+              </font>
+            </style>
+            <node identifier="id-dep-d-21" elementRef="id-dep-technologyinterface-01" xsi:type="Element" x="500" y="122" w="150" h="56">
+              <style>
+                <fillColor r="201" g="231" b="183" a="100" />
+                <lineColor r="92" g="92" b="92" a="100" />
+                <font name="Sans" size="9">
+                  <color r="0" g="0" b="0" />
+                </font>
+              </style>
+            </node>
+            <node identifier="id-dep-d-22" elementRef="id-dep-technologyinterface-02" xsi:type="Element" x="500" y="462" w="150" h="56">
+              <style>
+                <fillColor r="201" g="231" b="183" a="100" />
+                <lineColor r="92" g="92" b="92" a="100" />
+                <font name="Sans" size="9">
+                  <color r="0" g="0" b="0" />
+                </font>
+              </style>
+            </node>
+            <node identifier="id-dep-d-23" elementRef="id-dep-technologyinterface-03" xsi:type="Element" x="500" y="732" w="150" h="56">
+              <style>
+                <fillColor r="201" g="231" b="183" a="100" />
+                <lineColor r="92" g="92" b="92" a="100" />
+                <font name="Sans" size="9">
+                  <color r="0" g="0" b="0" />
+                </font>
+              </style>
+            </node>
+            <node identifier="id-dep-d-24" elementRef="id-dep-technologyinterface-04" xsi:type="Element" x="500" y="937" w="150" h="56">
+              <style>
+                <fillColor r="201" g="231" b="183" a="100" />
+                <lineColor r="92" g="92" b="92" a="100" />
+                <font name="Sans" size="9">
+                  <color r="0" g="0" b="0" />
+                </font>
+              </style>
+            </node>
+          </node>
+          <node identifier="id-dep-d-25" elementRef="id-dep-node-02" xsi:type="Element" x="680" y="110" w="370" h="1090">
+            <style>
+              <fillColor r="201" g="231" b="183" a="100" />
+              <lineColor r="92" g="92" b="92" a="100" />
+              <font name="Sans" size="9">
+                <color r="0" g="0" b="0" />
+              </font>
+            </style>
+            <node identifier="id-dep-d-26" elementRef="id-dep-systemsoftware-05" xsi:type="Element" x="700" y="150" w="330" h="210">
+              <style>
+                <fillColor r="201" g="231" b="183" a="100" />
+                <lineColor r="92" g="92" b="92" a="100" />
+                <font name="Sans" size="9">
+                  <color r="0" g="0" b="0" />
+                </font>
+              </style>
+              <node identifier="id-dep-d-27" elementRef="id-dep-technologyinterface-05" xsi:type="Element" x="715" y="190" w="140" h="45">
+                <style>
+                  <fillColor r="201" g="231" b="183" a="100" />
+                  <lineColor r="92" g="92" b="92" a="100" />
+                  <font name="Sans" size="9">
+                    <color r="0" g="0" b="0" />
+                  </font>
+                </style>
+              </node>
+              <node identifier="id-dep-d-28" elementRef="id-dep-artifact-02" xsi:type="Element" x="715" y="245" w="300" h="48">
+                <style>
+                  <fillColor r="201" g="231" b="183" a="100" />
+                  <lineColor r="92" g="92" b="92" a="100" />
+                  <font name="Sans" size="9">
+                    <color r="0" g="0" b="0" />
+                  </font>
+                </style>
+              </node>
+              <node identifier="id-dep-d-29" elementRef="id-dep-artifact-01" xsi:type="Element" x="715" y="302" w="300" h="48">
+                <style>
+                  <fillColor r="201" g="231" b="183" a="100" />
+                  <lineColor r="92" g="92" b="92" a="100" />
+                  <font name="Sans" size="9">
+                    <color r="0" g="0" b="0" />
+                  </font>
+                </style>
+              </node>
+            </node>
+            <node identifier="id-dep-d-30" elementRef="id-dep-systemsoftware-06" xsi:type="Element" x="700" y="380" w="330" h="800">
+              <style>
+                <fillColor r="201" g="231" b="183" a="100" />
+                <lineColor r="92" g="92" b="92" a="100" />
+                <font name="Sans" size="9">
+                  <color r="0" g="0" b="0" />
+                </font>
+              </style>
+              <node identifier="id-dep-d-31" elementRef="id-dep-technologyinterface-06" xsi:type="Element" x="715" y="425" w="300" h="45">
+                <style>
+                  <fillColor r="201" g="231" b="183" a="100" />
+                  <lineColor r="92" g="92" b="92" a="100" />
+                  <font name="Sans" size="9">
+                    <color r="0" g="0" b="0" />
+                  </font>
+                </style>
+              </node>
+              <node identifier="id-dep-d-32" elementRef="id-dep-technologyinterface-07" xsi:type="Element" x="715" y="475" w="300" h="45">
+                <style>
+                  <fillColor r="201" g="231" b="183" a="100" />
+                  <lineColor r="92" g="92" b="92" a="100" />
+                  <font name="Sans" size="9">
+                    <color r="0" g="0" b="0" />
+                  </font>
+                </style>
+              </node>
+              <node identifier="id-dep-d-33" elementRef="id-dep-artifact-03" xsi:type="Element" x="715" y="545" w="300" h="70">
+                <style>
+                  <fillColor r="201" g="231" b="183" a="100" />
+                  <lineColor r="92" g="92" b="92" a="100" />
+                  <font name="Sans" size="9">
+                    <color r="0" g="0" b="0" />
+                  </font>
+                </style>
+              </node>
+              <node identifier="id-dep-d-34" elementRef="id-dep-artifact-04" xsi:type="Element" x="715" y="630" w="300" h="70">
+                <style>
+                  <fillColor r="201" g="231" b="183" a="100" />
+                  <lineColor r="92" g="92" b="92" a="100" />
+                  <font name="Sans" size="9">
+                    <color r="0" g="0" b="0" />
+                  </font>
+                </style>
+              </node>
+              <node identifier="id-dep-d-35" elementRef="id-dep-artifact-05" xsi:type="Element" x="715" y="715" w="300" h="55">
+                <style>
+                  <fillColor r="201" g="231" b="183" a="100" />
+                  <lineColor r="92" g="92" b="92" a="100" />
+                  <font name="Sans" size="9">
+                    <color r="0" g="0" b="0" />
+                  </font>
+                </style>
+              </node>
+            </node>
+          </node>
+        </node>
+        <node identifier="id-dep-d-03" elementRef="id-dep-grp-03" xsi:type="Element" x="1180" y="70" w="1720" h="1640">
+          <style>
+            <fillColor r="255" g="255" b="255" a="100" />
+            <lineColor r="92" g="92" b="92" a="100" />
+            <font name="Sans" size="9">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+          <node identifier="id-dep-d-36" elementRef="id-dep-node-03" xsi:type="Element" x="1200" y="110" w="1680" h="1250">
+            <style>
+              <fillColor r="201" g="231" b="183" a="100" />
+              <lineColor r="92" g="92" b="92" a="100" />
+              <font name="Sans" size="9">
+                <color r="0" g="0" b="0" />
+              </font>
+            </style>
+            <node identifier="id-dep-d-37" elementRef="id-dep-node-04" xsi:type="Element" x="1220" y="150" w="400" h="1190">
+              <style>
+                <fillColor r="201" g="231" b="183" a="100" />
+                <lineColor r="92" g="92" b="92" a="100" />
+                <font name="Sans" size="9">
+                  <color r="0" g="0" b="0" />
+                </font>
+              </style>
+              <node identifier="id-dep-d-38" elementRef="id-dep-systemsoftware-07" xsi:type="Element" x="1240" y="230" w="360" h="260">
+                <style>
+                  <fillColor r="201" g="231" b="183" a="100" />
+                  <lineColor r="92" g="92" b="92" a="100" />
+                  <font name="Sans" size="9">
+                    <color r="0" g="0" b="0" />
+                  </font>
+                </style>
+                <node identifier="id-dep-d-39" elementRef="id-dep-technologyinterface-08" xsi:type="Element" x="1255" y="270" w="330" h="45">
+                  <style>
+                    <fillColor r="201" g="231" b="183" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                </node>
+                <node identifier="id-dep-d-40" elementRef="id-dep-artifact-06" xsi:type="Element" x="1255" y="330" w="330" h="58">
+                  <style>
+                    <fillColor r="201" g="231" b="183" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                </node>
+                <node identifier="id-dep-d-41" elementRef="id-dep-artifact-07" xsi:type="Element" x="1255" y="400" w="330" h="58">
+                  <style>
+                    <fillColor r="201" g="231" b="183" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                </node>
+              </node>
+              <node identifier="id-dep-d-42" elementRef="id-dep-systemsoftware-08" xsi:type="Element" x="1240" y="505" w="360" h="260">
+                <style>
+                  <fillColor r="201" g="231" b="183" a="100" />
+                  <lineColor r="92" g="92" b="92" a="100" />
+                  <font name="Sans" size="9">
+                    <color r="0" g="0" b="0" />
+                  </font>
+                </style>
+                <node identifier="id-dep-d-43" elementRef="id-dep-technologyinterface-09" xsi:type="Element" x="1255" y="545" w="330" h="45">
+                  <style>
+                    <fillColor r="201" g="231" b="183" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                </node>
+                <node identifier="id-dep-d-44" elementRef="id-dep-artifact-08" xsi:type="Element" x="1255" y="605" w="330" h="58">
+                  <style>
+                    <fillColor r="201" g="231" b="183" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                </node>
+              </node>
+              <node identifier="id-dep-d-45" elementRef="id-dep-systemsoftware-09" xsi:type="Element" x="1240" y="780" w="360" h="260">
+                <style>
+                  <fillColor r="201" g="231" b="183" a="100" />
+                  <lineColor r="92" g="92" b="92" a="100" />
+                  <font name="Sans" size="9">
+                    <color r="0" g="0" b="0" />
+                  </font>
+                </style>
+                <node identifier="id-dep-d-46" elementRef="id-dep-technologyinterface-10" xsi:type="Element" x="1255" y="820" w="330" h="45">
+                  <style>
+                    <fillColor r="201" g="231" b="183" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                </node>
+                <node identifier="id-dep-d-47" elementRef="id-dep-artifact-09" xsi:type="Element" x="1255" y="880" w="330" h="58">
+                  <style>
+                    <fillColor r="201" g="231" b="183" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                </node>
+              </node>
+              <node identifier="id-dep-d-48" elementRef="id-dep-systemsoftware-10" xsi:type="Element" x="1240" y="1055" w="360" h="260">
+                <style>
+                  <fillColor r="201" g="231" b="183" a="100" />
+                  <lineColor r="92" g="92" b="92" a="100" />
+                  <font name="Sans" size="9">
+                    <color r="0" g="0" b="0" />
+                  </font>
+                </style>
+                <node identifier="id-dep-d-49" elementRef="id-dep-technologyinterface-11" xsi:type="Element" x="1255" y="1095" w="330" h="45">
+                  <style>
+                    <fillColor r="201" g="231" b="183" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                </node>
+                <node identifier="id-dep-d-50" elementRef="id-dep-artifact-10" xsi:type="Element" x="1255" y="1155" w="330" h="58">
+                  <style>
+                    <fillColor r="201" g="231" b="183" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                </node>
+                <node identifier="id-dep-d-51" elementRef="id-dep-artifact-11" xsi:type="Element" x="1255" y="1225" w="330" h="58">
+                  <style>
+                    <fillColor r="201" g="231" b="183" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                </node>
+              </node>
+            </node>
+            <node identifier="id-dep-d-52" elementRef="id-dep-node-05" xsi:type="Element" x="1640" y="150" w="1240" h="885">
+              <style>
+                <fillColor r="201" g="231" b="183" a="100" />
+                <lineColor r="92" g="92" b="92" a="100" />
+                <font name="Sans" size="9">
+                  <color r="0" g="0" b="0" />
+                </font>
+              </style>
+              <node identifier="id-dep-d-53" elementRef="id-dep-technologyinterface-12" xsi:type="Element" x="1660" y="190" w="330" h="45">
+                <style>
+                  <fillColor r="201" g="231" b="183" a="100" />
+                  <lineColor r="92" g="92" b="92" a="100" />
+                  <font name="Sans" size="9">
+                    <color r="0" g="0" b="0" />
+                  </font>
+                </style>
+              </node>
+              <node identifier="id-dep-d-54" elementRef="id-dep-pod-01" xsi:type="Element" x="1660" y="250" w="290" h="185">
+                <style>
+                  <fillColor r="201" g="231" b="183" a="100" />
+                  <lineColor r="92" g="92" b="92" a="100" />
+                  <font name="Sans" size="9">
+                    <color r="0" g="0" b="0" />
+                  </font>
+                </style>
+                <node identifier="id-dep-d-55" elementRef="id-dep-rt-01" xsi:type="Element" x="1668" y="274" w="274" h="76">
+                  <style>
+                    <fillColor r="201" g="231" b="183" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                  <node identifier="id-dep-d-56" elementRef="id-dep-img-01" xsi:type="Element" x="1676" y="298" w="174" h="44">
+                    <style>
+                      <fillColor r="201" g="231" b="183" a="100" />
+                      <lineColor r="92" g="92" b="92" a="100" />
+                      <font name="Sans" size="9">
+                        <color r="0" g="0" b="0" />
+                      </font>
+                    </style>
+                  </node>
+                </node>
+                <node identifier="id-dep-d-57" elementRef="id-dep-ms-01" xsi:type="Element" x="1668" y="358" w="190" h="68">
+                  <style>
+                    <fillColor r="181" g="255" b="255" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                </node>
+                <node identifier="id-dep-d-58" elementRef="id-dep-ti-01" xsi:type="Element" x="1864" y="358" w="78" h="68">
+                  <style>
+                    <fillColor r="201" g="231" b="183" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                </node>
+              </node>
+              <node identifier="id-dep-d-59" elementRef="id-dep-pod-02" xsi:type="Element" x="1963" y="250" w="290" h="185">
+                <style>
+                  <fillColor r="201" g="231" b="183" a="100" />
+                  <lineColor r="92" g="92" b="92" a="100" />
+                  <font name="Sans" size="9">
+                    <color r="0" g="0" b="0" />
+                  </font>
+                </style>
+                <node identifier="id-dep-d-60" elementRef="id-dep-rt-02" xsi:type="Element" x="1971" y="274" w="274" h="76">
+                  <style>
+                    <fillColor r="201" g="231" b="183" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                  <node identifier="id-dep-d-61" elementRef="id-dep-img-02" xsi:type="Element" x="1979" y="298" w="174" h="44">
+                    <style>
+                      <fillColor r="201" g="231" b="183" a="100" />
+                      <lineColor r="92" g="92" b="92" a="100" />
+                      <font name="Sans" size="9">
+                        <color r="0" g="0" b="0" />
+                      </font>
+                    </style>
+                  </node>
+                </node>
+                <node identifier="id-dep-d-62" elementRef="id-dep-ms-02" xsi:type="Element" x="1971" y="358" w="190" h="68">
+                  <style>
+                    <fillColor r="181" g="255" b="255" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                </node>
+                <node identifier="id-dep-d-63" elementRef="id-dep-ti-02" xsi:type="Element" x="2167" y="358" w="78" h="68">
+                  <style>
+                    <fillColor r="201" g="231" b="183" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                </node>
+              </node>
+              <node identifier="id-dep-d-64" elementRef="id-dep-pod-03" xsi:type="Element" x="2266" y="250" w="290" h="185">
+                <style>
+                  <fillColor r="201" g="231" b="183" a="100" />
+                  <lineColor r="92" g="92" b="92" a="100" />
+                  <font name="Sans" size="9">
+                    <color r="0" g="0" b="0" />
+                  </font>
+                </style>
+                <node identifier="id-dep-d-65" elementRef="id-dep-rt-03" xsi:type="Element" x="2274" y="274" w="274" h="76">
+                  <style>
+                    <fillColor r="201" g="231" b="183" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                  <node identifier="id-dep-d-66" elementRef="id-dep-img-03" xsi:type="Element" x="2282" y="298" w="174" h="44">
+                    <style>
+                      <fillColor r="201" g="231" b="183" a="100" />
+                      <lineColor r="92" g="92" b="92" a="100" />
+                      <font name="Sans" size="9">
+                        <color r="0" g="0" b="0" />
+                      </font>
+                    </style>
+                  </node>
+                </node>
+                <node identifier="id-dep-d-67" elementRef="id-dep-ms-03" xsi:type="Element" x="2274" y="358" w="190" h="68">
+                  <style>
+                    <fillColor r="181" g="255" b="255" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                </node>
+                <node identifier="id-dep-d-68" elementRef="id-dep-ti-03" xsi:type="Element" x="2470" y="358" w="78" h="68">
+                  <style>
+                    <fillColor r="201" g="231" b="183" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                </node>
+              </node>
+              <node identifier="id-dep-d-69" elementRef="id-dep-pod-04" xsi:type="Element" x="2569" y="250" w="290" h="185">
+                <style>
+                  <fillColor r="201" g="231" b="183" a="100" />
+                  <lineColor r="92" g="92" b="92" a="100" />
+                  <font name="Sans" size="9">
+                    <color r="0" g="0" b="0" />
+                  </font>
+                </style>
+                <node identifier="id-dep-d-70" elementRef="id-dep-rt-04" xsi:type="Element" x="2577" y="274" w="274" h="76">
+                  <style>
+                    <fillColor r="201" g="231" b="183" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                  <node identifier="id-dep-d-71" elementRef="id-dep-img-04" xsi:type="Element" x="2585" y="298" w="174" h="44">
+                    <style>
+                      <fillColor r="201" g="231" b="183" a="100" />
+                      <lineColor r="92" g="92" b="92" a="100" />
+                      <font name="Sans" size="9">
+                        <color r="0" g="0" b="0" />
+                      </font>
+                    </style>
+                  </node>
+                </node>
+                <node identifier="id-dep-d-72" elementRef="id-dep-ms-04" xsi:type="Element" x="2577" y="358" w="190" h="68">
+                  <style>
+                    <fillColor r="181" g="255" b="255" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                </node>
+                <node identifier="id-dep-d-73" elementRef="id-dep-ti-04" xsi:type="Element" x="2773" y="358" w="78" h="68">
+                  <style>
+                    <fillColor r="201" g="231" b="183" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                </node>
+              </node>
+              <node identifier="id-dep-d-74" elementRef="id-dep-pod-05" xsi:type="Element" x="1660" y="445" w="290" h="185">
+                <style>
+                  <fillColor r="201" g="231" b="183" a="100" />
+                  <lineColor r="92" g="92" b="92" a="100" />
+                  <font name="Sans" size="9">
+                    <color r="0" g="0" b="0" />
+                  </font>
+                </style>
+                <node identifier="id-dep-d-75" elementRef="id-dep-rt-05" xsi:type="Element" x="1668" y="469" w="274" h="76">
+                  <style>
+                    <fillColor r="201" g="231" b="183" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                  <node identifier="id-dep-d-76" elementRef="id-dep-img-05" xsi:type="Element" x="1676" y="493" w="174" h="44">
+                    <style>
+                      <fillColor r="201" g="231" b="183" a="100" />
+                      <lineColor r="92" g="92" b="92" a="100" />
+                      <font name="Sans" size="9">
+                        <color r="0" g="0" b="0" />
+                      </font>
+                    </style>
+                  </node>
+                </node>
+                <node identifier="id-dep-d-77" elementRef="id-dep-ms-05" xsi:type="Element" x="1668" y="553" w="190" h="68">
+                  <style>
+                    <fillColor r="181" g="255" b="255" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                </node>
+                <node identifier="id-dep-d-78" elementRef="id-dep-ti-05" xsi:type="Element" x="1864" y="553" w="78" h="68">
+                  <style>
+                    <fillColor r="201" g="231" b="183" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                </node>
+              </node>
+              <node identifier="id-dep-d-79" elementRef="id-dep-pod-06" xsi:type="Element" x="1963" y="445" w="290" h="185">
+                <style>
+                  <fillColor r="201" g="231" b="183" a="100" />
+                  <lineColor r="92" g="92" b="92" a="100" />
+                  <font name="Sans" size="9">
+                    <color r="0" g="0" b="0" />
+                  </font>
+                </style>
+                <node identifier="id-dep-d-80" elementRef="id-dep-rt-06" xsi:type="Element" x="1971" y="469" w="274" h="76">
+                  <style>
+                    <fillColor r="201" g="231" b="183" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                  <node identifier="id-dep-d-81" elementRef="id-dep-img-06" xsi:type="Element" x="1979" y="493" w="174" h="44">
+                    <style>
+                      <fillColor r="201" g="231" b="183" a="100" />
+                      <lineColor r="92" g="92" b="92" a="100" />
+                      <font name="Sans" size="9">
+                        <color r="0" g="0" b="0" />
+                      </font>
+                    </style>
+                  </node>
+                </node>
+                <node identifier="id-dep-d-82" elementRef="id-dep-ms-06" xsi:type="Element" x="1971" y="553" w="190" h="68">
+                  <style>
+                    <fillColor r="181" g="255" b="255" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                </node>
+                <node identifier="id-dep-d-83" elementRef="id-dep-ti-06" xsi:type="Element" x="2167" y="553" w="78" h="68">
+                  <style>
+                    <fillColor r="201" g="231" b="183" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                </node>
+              </node>
+              <node identifier="id-dep-d-84" elementRef="id-dep-pod-07" xsi:type="Element" x="2266" y="445" w="290" h="185">
+                <style>
+                  <fillColor r="201" g="231" b="183" a="100" />
+                  <lineColor r="92" g="92" b="92" a="100" />
+                  <font name="Sans" size="9">
+                    <color r="0" g="0" b="0" />
+                  </font>
+                </style>
+                <node identifier="id-dep-d-85" elementRef="id-dep-rt-07" xsi:type="Element" x="2274" y="469" w="274" h="76">
+                  <style>
+                    <fillColor r="201" g="231" b="183" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                  <node identifier="id-dep-d-86" elementRef="id-dep-img-07" xsi:type="Element" x="2282" y="493" w="174" h="44">
+                    <style>
+                      <fillColor r="201" g="231" b="183" a="100" />
+                      <lineColor r="92" g="92" b="92" a="100" />
+                      <font name="Sans" size="9">
+                        <color r="0" g="0" b="0" />
+                      </font>
+                    </style>
+                  </node>
+                </node>
+                <node identifier="id-dep-d-87" elementRef="id-dep-ms-07" xsi:type="Element" x="2274" y="553" w="190" h="68">
+                  <style>
+                    <fillColor r="181" g="255" b="255" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                </node>
+                <node identifier="id-dep-d-88" elementRef="id-dep-ti-07" xsi:type="Element" x="2470" y="553" w="78" h="68">
+                  <style>
+                    <fillColor r="201" g="231" b="183" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                </node>
+              </node>
+              <node identifier="id-dep-d-89" elementRef="id-dep-pod-08" xsi:type="Element" x="2569" y="445" w="290" h="185">
+                <style>
+                  <fillColor r="201" g="231" b="183" a="100" />
+                  <lineColor r="92" g="92" b="92" a="100" />
+                  <font name="Sans" size="9">
+                    <color r="0" g="0" b="0" />
+                  </font>
+                </style>
+                <node identifier="id-dep-d-90" elementRef="id-dep-rt-08" xsi:type="Element" x="2577" y="469" w="274" h="76">
+                  <style>
+                    <fillColor r="201" g="231" b="183" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                  <node identifier="id-dep-d-91" elementRef="id-dep-img-08" xsi:type="Element" x="2585" y="493" w="174" h="44">
+                    <style>
+                      <fillColor r="201" g="231" b="183" a="100" />
+                      <lineColor r="92" g="92" b="92" a="100" />
+                      <font name="Sans" size="9">
+                        <color r="0" g="0" b="0" />
+                      </font>
+                    </style>
+                  </node>
+                </node>
+                <node identifier="id-dep-d-92" elementRef="id-dep-ms-08" xsi:type="Element" x="2577" y="553" w="190" h="68">
+                  <style>
+                    <fillColor r="181" g="255" b="255" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                </node>
+                <node identifier="id-dep-d-93" elementRef="id-dep-ti-08" xsi:type="Element" x="2773" y="553" w="78" h="68">
+                  <style>
+                    <fillColor r="201" g="231" b="183" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                </node>
+              </node>
+              <node identifier="id-dep-d-94" elementRef="id-dep-pod-09" xsi:type="Element" x="1660" y="640" w="290" h="185">
+                <style>
+                  <fillColor r="201" g="231" b="183" a="100" />
+                  <lineColor r="92" g="92" b="92" a="100" />
+                  <font name="Sans" size="9">
+                    <color r="0" g="0" b="0" />
+                  </font>
+                </style>
+                <node identifier="id-dep-d-95" elementRef="id-dep-rt-09" xsi:type="Element" x="1668" y="664" w="274" h="76">
+                  <style>
+                    <fillColor r="201" g="231" b="183" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                  <node identifier="id-dep-d-96" elementRef="id-dep-img-09" xsi:type="Element" x="1676" y="688" w="174" h="44">
+                    <style>
+                      <fillColor r="201" g="231" b="183" a="100" />
+                      <lineColor r="92" g="92" b="92" a="100" />
+                      <font name="Sans" size="9">
+                        <color r="0" g="0" b="0" />
+                      </font>
+                    </style>
+                  </node>
+                </node>
+                <node identifier="id-dep-d-97" elementRef="id-dep-ms-09" xsi:type="Element" x="1668" y="748" w="190" h="68">
+                  <style>
+                    <fillColor r="181" g="255" b="255" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                </node>
+                <node identifier="id-dep-d-98" elementRef="id-dep-ti-09" xsi:type="Element" x="1864" y="748" w="78" h="68">
+                  <style>
+                    <fillColor r="201" g="231" b="183" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                </node>
+              </node>
+              <node identifier="id-dep-d-99" elementRef="id-dep-pod-10" xsi:type="Element" x="1963" y="640" w="290" h="185">
+                <style>
+                  <fillColor r="201" g="231" b="183" a="100" />
+                  <lineColor r="92" g="92" b="92" a="100" />
+                  <font name="Sans" size="9">
+                    <color r="0" g="0" b="0" />
+                  </font>
+                </style>
+                <node identifier="id-dep-d-100" elementRef="id-dep-rt-10" xsi:type="Element" x="1971" y="664" w="274" h="76">
+                  <style>
+                    <fillColor r="201" g="231" b="183" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                  <node identifier="id-dep-d-101" elementRef="id-dep-img-10" xsi:type="Element" x="1979" y="688" w="174" h="44">
+                    <style>
+                      <fillColor r="201" g="231" b="183" a="100" />
+                      <lineColor r="92" g="92" b="92" a="100" />
+                      <font name="Sans" size="9">
+                        <color r="0" g="0" b="0" />
+                      </font>
+                    </style>
+                  </node>
+                </node>
+                <node identifier="id-dep-d-102" elementRef="id-dep-ms-10" xsi:type="Element" x="1971" y="748" w="190" h="68">
+                  <style>
+                    <fillColor r="181" g="255" b="255" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                </node>
+                <node identifier="id-dep-d-103" elementRef="id-dep-ti-10" xsi:type="Element" x="2167" y="748" w="78" h="68">
+                  <style>
+                    <fillColor r="201" g="231" b="183" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                </node>
+              </node>
+              <node identifier="id-dep-d-104" elementRef="id-dep-pod-11" xsi:type="Element" x="2266" y="640" w="290" h="185">
+                <style>
+                  <fillColor r="201" g="231" b="183" a="100" />
+                  <lineColor r="92" g="92" b="92" a="100" />
+                  <font name="Sans" size="9">
+                    <color r="0" g="0" b="0" />
+                  </font>
+                </style>
+                <node identifier="id-dep-d-105" elementRef="id-dep-rt-11" xsi:type="Element" x="2274" y="664" w="274" h="76">
+                  <style>
+                    <fillColor r="201" g="231" b="183" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                  <node identifier="id-dep-d-106" elementRef="id-dep-img-11" xsi:type="Element" x="2282" y="688" w="174" h="44">
+                    <style>
+                      <fillColor r="201" g="231" b="183" a="100" />
+                      <lineColor r="92" g="92" b="92" a="100" />
+                      <font name="Sans" size="9">
+                        <color r="0" g="0" b="0" />
+                      </font>
+                    </style>
+                  </node>
+                </node>
+                <node identifier="id-dep-d-107" elementRef="id-dep-ms-11" xsi:type="Element" x="2274" y="748" w="190" h="68">
+                  <style>
+                    <fillColor r="181" g="255" b="255" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                </node>
+                <node identifier="id-dep-d-108" elementRef="id-dep-ti-11" xsi:type="Element" x="2470" y="748" w="78" h="68">
+                  <style>
+                    <fillColor r="201" g="231" b="183" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                </node>
+              </node>
+              <node identifier="id-dep-d-109" elementRef="id-dep-pod-12" xsi:type="Element" x="2569" y="640" w="290" h="185">
+                <style>
+                  <fillColor r="201" g="231" b="183" a="100" />
+                  <lineColor r="92" g="92" b="92" a="100" />
+                  <font name="Sans" size="9">
+                    <color r="0" g="0" b="0" />
+                  </font>
+                </style>
+                <node identifier="id-dep-d-110" elementRef="id-dep-rt-12" xsi:type="Element" x="2577" y="664" w="274" h="76">
+                  <style>
+                    <fillColor r="201" g="231" b="183" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                  <node identifier="id-dep-d-111" elementRef="id-dep-img-12" xsi:type="Element" x="2585" y="688" w="174" h="44">
+                    <style>
+                      <fillColor r="201" g="231" b="183" a="100" />
+                      <lineColor r="92" g="92" b="92" a="100" />
+                      <font name="Sans" size="9">
+                        <color r="0" g="0" b="0" />
+                      </font>
+                    </style>
+                  </node>
+                </node>
+                <node identifier="id-dep-d-112" elementRef="id-dep-ms-12" xsi:type="Element" x="2577" y="748" w="190" h="68">
+                  <style>
+                    <fillColor r="181" g="255" b="255" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                </node>
+                <node identifier="id-dep-d-113" elementRef="id-dep-ti-12" xsi:type="Element" x="2773" y="748" w="78" h="68">
+                  <style>
+                    <fillColor r="201" g="231" b="183" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                </node>
+              </node>
+              <node identifier="id-dep-d-114" elementRef="id-dep-pod-13" xsi:type="Element" x="1660" y="835" w="290" h="185">
+                <style>
+                  <fillColor r="201" g="231" b="183" a="100" />
+                  <lineColor r="92" g="92" b="92" a="100" />
+                  <font name="Sans" size="9">
+                    <color r="0" g="0" b="0" />
+                  </font>
+                </style>
+                <node identifier="id-dep-d-115" elementRef="id-dep-rt-13" xsi:type="Element" x="1668" y="859" w="274" h="76">
+                  <style>
+                    <fillColor r="201" g="231" b="183" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                  <node identifier="id-dep-d-116" elementRef="id-dep-img-13" xsi:type="Element" x="1676" y="883" w="174" h="44">
+                    <style>
+                      <fillColor r="201" g="231" b="183" a="100" />
+                      <lineColor r="92" g="92" b="92" a="100" />
+                      <font name="Sans" size="9">
+                        <color r="0" g="0" b="0" />
+                      </font>
+                    </style>
+                  </node>
+                </node>
+                <node identifier="id-dep-d-117" elementRef="id-dep-ms-13" xsi:type="Element" x="1668" y="943" w="190" h="68">
+                  <style>
+                    <fillColor r="181" g="255" b="255" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                </node>
+                <node identifier="id-dep-d-118" elementRef="id-dep-ti-13" xsi:type="Element" x="1864" y="943" w="78" h="68">
+                  <style>
+                    <fillColor r="201" g="231" b="183" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                </node>
+              </node>
+              <node identifier="id-dep-d-119" elementRef="id-dep-pod-14" xsi:type="Element" x="1963" y="835" w="290" h="185">
+                <style>
+                  <fillColor r="201" g="231" b="183" a="100" />
+                  <lineColor r="92" g="92" b="92" a="100" />
+                  <font name="Sans" size="9">
+                    <color r="0" g="0" b="0" />
+                  </font>
+                </style>
+                <node identifier="id-dep-d-120" elementRef="id-dep-rt-14" xsi:type="Element" x="1971" y="859" w="274" h="76">
+                  <style>
+                    <fillColor r="201" g="231" b="183" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                  <node identifier="id-dep-d-121" elementRef="id-dep-img-14" xsi:type="Element" x="1979" y="883" w="174" h="44">
+                    <style>
+                      <fillColor r="201" g="231" b="183" a="100" />
+                      <lineColor r="92" g="92" b="92" a="100" />
+                      <font name="Sans" size="9">
+                        <color r="0" g="0" b="0" />
+                      </font>
+                    </style>
+                  </node>
+                </node>
+                <node identifier="id-dep-d-122" elementRef="id-dep-ms-14" xsi:type="Element" x="1971" y="943" w="190" h="68">
+                  <style>
+                    <fillColor r="181" g="255" b="255" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                </node>
+                <node identifier="id-dep-d-123" elementRef="id-dep-ti-14" xsi:type="Element" x="2167" y="943" w="78" h="68">
+                  <style>
+                    <fillColor r="201" g="231" b="183" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                </node>
+              </node>
+              <node identifier="id-dep-d-124" elementRef="id-dep-pod-15" xsi:type="Element" x="2266" y="835" w="290" h="185">
+                <style>
+                  <fillColor r="201" g="231" b="183" a="100" />
+                  <lineColor r="92" g="92" b="92" a="100" />
+                  <font name="Sans" size="9">
+                    <color r="0" g="0" b="0" />
+                  </font>
+                </style>
+                <node identifier="id-dep-d-125" elementRef="id-dep-rt-15" xsi:type="Element" x="2274" y="859" w="274" h="76">
+                  <style>
+                    <fillColor r="201" g="231" b="183" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                  <node identifier="id-dep-d-126" elementRef="id-dep-img-15" xsi:type="Element" x="2282" y="883" w="174" h="44">
+                    <style>
+                      <fillColor r="201" g="231" b="183" a="100" />
+                      <lineColor r="92" g="92" b="92" a="100" />
+                      <font name="Sans" size="9">
+                        <color r="0" g="0" b="0" />
+                      </font>
+                    </style>
+                  </node>
+                </node>
+                <node identifier="id-dep-d-127" elementRef="id-dep-ms-15" xsi:type="Element" x="2274" y="943" w="190" h="68">
+                  <style>
+                    <fillColor r="181" g="255" b="255" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                </node>
+                <node identifier="id-dep-d-128" elementRef="id-dep-ti-15" xsi:type="Element" x="2470" y="943" w="78" h="68">
+                  <style>
+                    <fillColor r="201" g="231" b="183" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                </node>
+              </node>
+            </node>
+            <node identifier="id-dep-d-129" elementRef="id-dep-node-06" xsi:type="Element" x="1640" y="1050" w="1240" h="290">
+              <style>
+                <fillColor r="201" g="231" b="183" a="100" />
+                <lineColor r="92" g="92" b="92" a="100" />
+                <font name="Sans" size="9">
+                  <color r="0" g="0" b="0" />
+                </font>
+              </style>
+              <node identifier="id-dep-d-130" elementRef="id-dep-systemsoftware-11" xsi:type="Element" x="1660" y="1080" w="230" h="245">
+                <style>
+                  <fillColor r="201" g="231" b="183" a="100" />
+                  <lineColor r="92" g="92" b="92" a="100" />
+                  <font name="Sans" size="9">
+                    <color r="0" g="0" b="0" />
+                  </font>
+                </style>
+                <node identifier="id-dep-d-131" elementRef="id-dep-technologyinterface-13" xsi:type="Element" x="1670" y="1090" w="210" h="50">
+                  <style>
+                    <fillColor r="201" g="231" b="183" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                </node>
+                <node identifier="id-dep-d-132" elementRef="id-dep-artifact-12" xsi:type="Element" x="1670" y="1155" w="210" h="60">
+                  <style>
+                    <fillColor r="201" g="231" b="183" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                </node>
+              </node>
+              <node identifier="id-dep-d-133" elementRef="id-dep-systemsoftware-12" xsi:type="Element" x="1902" y="1080" w="230" h="245">
+                <style>
+                  <fillColor r="201" g="231" b="183" a="100" />
+                  <lineColor r="92" g="92" b="92" a="100" />
+                  <font name="Sans" size="9">
+                    <color r="0" g="0" b="0" />
+                  </font>
+                </style>
+                <node identifier="id-dep-d-134" elementRef="id-dep-technologyinterface-14" xsi:type="Element" x="1912" y="1090" w="210" h="50">
+                  <style>
+                    <fillColor r="201" g="231" b="183" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                </node>
+                <node identifier="id-dep-d-135" elementRef="id-dep-artifact-13" xsi:type="Element" x="1912" y="1155" w="210" h="60">
+                  <style>
+                    <fillColor r="201" g="231" b="183" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                </node>
+              </node>
+              <node identifier="id-dep-d-136" elementRef="id-dep-systemsoftware-13" xsi:type="Element" x="2144" y="1080" w="230" h="245">
+                <style>
+                  <fillColor r="201" g="231" b="183" a="100" />
+                  <lineColor r="92" g="92" b="92" a="100" />
+                  <font name="Sans" size="9">
+                    <color r="0" g="0" b="0" />
+                  </font>
+                </style>
+                <node identifier="id-dep-d-137" elementRef="id-dep-technologyinterface-15" xsi:type="Element" x="2154" y="1090" w="210" h="50">
+                  <style>
+                    <fillColor r="201" g="231" b="183" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                </node>
+                <node identifier="id-dep-d-138" elementRef="id-dep-artifact-14" xsi:type="Element" x="2154" y="1155" w="210" h="60">
+                  <style>
+                    <fillColor r="201" g="231" b="183" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                </node>
+              </node>
+              <node identifier="id-dep-d-139" elementRef="id-dep-systemsoftware-14" xsi:type="Element" x="2386" y="1080" w="230" h="245">
+                <style>
+                  <fillColor r="201" g="231" b="183" a="100" />
+                  <lineColor r="92" g="92" b="92" a="100" />
+                  <font name="Sans" size="9">
+                    <color r="0" g="0" b="0" />
+                  </font>
+                </style>
+                <node identifier="id-dep-d-140" elementRef="id-dep-technologyinterface-16" xsi:type="Element" x="2396" y="1090" w="210" h="50">
+                  <style>
+                    <fillColor r="201" g="231" b="183" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                </node>
+                <node identifier="id-dep-d-141" elementRef="id-dep-artifact-15" xsi:type="Element" x="2396" y="1155" w="210" h="60">
+                  <style>
+                    <fillColor r="201" g="231" b="183" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                </node>
+              </node>
+              <node identifier="id-dep-d-142" elementRef="id-dep-systemsoftware-15" xsi:type="Element" x="2628" y="1080" w="230" h="245">
+                <style>
+                  <fillColor r="201" g="231" b="183" a="100" />
+                  <lineColor r="92" g="92" b="92" a="100" />
+                  <font name="Sans" size="9">
+                    <color r="0" g="0" b="0" />
+                  </font>
+                </style>
+                <node identifier="id-dep-d-143" elementRef="id-dep-technologyinterface-17" xsi:type="Element" x="2638" y="1090" w="210" h="50">
+                  <style>
+                    <fillColor r="201" g="231" b="183" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                </node>
+                <node identifier="id-dep-d-144" elementRef="id-dep-artifact-16" xsi:type="Element" x="2638" y="1155" w="210" h="60">
+                  <style>
+                    <fillColor r="201" g="231" b="183" a="100" />
+                    <lineColor r="92" g="92" b="92" a="100" />
+                    <font name="Sans" size="9">
+                      <color r="0" g="0" b="0" />
+                    </font>
+                  </style>
+                </node>
+              </node>
+            </node>
+          </node>
+          <node identifier="id-dep-d-145" elementRef="id-dep-node-07" xsi:type="Element" x="1200" y="1390" w="1680" h="300">
+            <style>
+              <fillColor r="201" g="231" b="183" a="100" />
+              <lineColor r="92" g="92" b="92" a="100" />
+              <font name="Sans" size="9">
+                <color r="0" g="0" b="0" />
+              </font>
+            </style>
+            <node identifier="id-dep-d-146" elementRef="id-dep-systemsoftware-16" xsi:type="Element" x="1220" y="1430" w="330" h="240">
+              <style>
+                <fillColor r="201" g="231" b="183" a="100" />
+                <lineColor r="92" g="92" b="92" a="100" />
+                <font name="Sans" size="9">
+                  <color r="0" g="0" b="0" />
+                </font>
+              </style>
+              <node identifier="id-dep-d-147" elementRef="id-dep-technologyinterface-18" xsi:type="Element" x="1235" y="1470" w="140" h="45">
+                <style>
+                  <fillColor r="201" g="231" b="183" a="100" />
+                  <lineColor r="92" g="92" b="92" a="100" />
+                  <font name="Sans" size="9">
+                    <color r="0" g="0" b="0" />
+                  </font>
+                </style>
+              </node>
+              <node identifier="id-dep-d-148" elementRef="id-dep-artifact-17" xsi:type="Element" x="1235" y="1540" w="300" h="55">
+                <style>
+                  <fillColor r="201" g="231" b="183" a="100" />
+                  <lineColor r="92" g="92" b="92" a="100" />
+                  <font name="Sans" size="9">
+                    <color r="0" g="0" b="0" />
+                  </font>
+                </style>
+              </node>
+            </node>
+            <node identifier="id-dep-d-149" elementRef="id-dep-systemsoftware-17" xsi:type="Element" x="1570" y="1430" w="760" h="240">
+              <style>
+                <fillColor r="201" g="231" b="183" a="100" />
+                <lineColor r="92" g="92" b="92" a="100" />
+                <font name="Sans" size="9">
+                  <color r="0" g="0" b="0" />
+                </font>
+              </style>
+              <node identifier="id-dep-d-150" elementRef="id-dep-technologyinterface-19" xsi:type="Element" x="1585" y="1470" w="210" h="80">
+                <style>
+                  <fillColor r="201" g="231" b="183" a="100" />
+                  <lineColor r="92" g="92" b="92" a="100" />
+                  <font name="Sans" size="9">
+                    <color r="0" g="0" b="0" />
+                  </font>
+                </style>
+              </node>
+              <node identifier="id-dep-d-151" elementRef="id-dep-artifact-18" xsi:type="Element" x="1810" y="1470" w="250" h="60">
+                <style>
+                  <fillColor r="201" g="231" b="183" a="100" />
+                  <lineColor r="92" g="92" b="92" a="100" />
+                  <font name="Sans" size="9">
+                    <color r="0" g="0" b="0" />
+                  </font>
+                </style>
+              </node>
+              <node identifier="id-dep-d-152" elementRef="id-dep-artifact-19" xsi:type="Element" x="2070" y="1470" w="250" h="60">
+                <style>
+                  <fillColor r="201" g="231" b="183" a="100" />
+                  <lineColor r="92" g="92" b="92" a="100" />
+                  <font name="Sans" size="9">
+                    <color r="0" g="0" b="0" />
+                  </font>
+                </style>
+              </node>
+              <node identifier="id-dep-d-153" elementRef="id-dep-artifact-20" xsi:type="Element" x="1810" y="1545" w="250" h="60">
+                <style>
+                  <fillColor r="201" g="231" b="183" a="100" />
+                  <lineColor r="92" g="92" b="92" a="100" />
+                  <font name="Sans" size="9">
+                    <color r="0" g="0" b="0" />
+                  </font>
+                </style>
+              </node>
+              <node identifier="id-dep-d-154" elementRef="id-dep-artifact-21" xsi:type="Element" x="2070" y="1545" w="250" h="60">
+                <style>
+                  <fillColor r="201" g="231" b="183" a="100" />
+                  <lineColor r="92" g="92" b="92" a="100" />
+                  <font name="Sans" size="9">
+                    <color r="0" g="0" b="0" />
+                  </font>
+                </style>
+              </node>
+            </node>
+            <node identifier="id-dep-d-155" elementRef="id-dep-systemsoftware-18" xsi:type="Element" x="2350" y="1430" w="220" h="240">
+              <style>
+                <fillColor r="201" g="231" b="183" a="100" />
+                <lineColor r="92" g="92" b="92" a="100" />
+                <font name="Sans" size="9">
+                  <color r="0" g="0" b="0" />
+                </font>
+              </style>
+              <node identifier="id-dep-d-156" elementRef="id-dep-artifact-22" xsi:type="Element" x="2365" y="1470" w="190" h="60">
+                <style>
+                  <fillColor r="201" g="231" b="183" a="100" />
+                  <lineColor r="92" g="92" b="92" a="100" />
+                  <font name="Sans" size="9">
+                    <color r="0" g="0" b="0" />
+                  </font>
+                </style>
+              </node>
+            </node>
+            <node identifier="id-dep-d-157" elementRef="id-dep-node-08" xsi:type="Element" x="2590" y="1430" w="270" h="240">
+              <style>
+                <fillColor r="201" g="231" b="183" a="100" />
+                <lineColor r="92" g="92" b="92" a="100" />
+                <font name="Sans" size="9">
+                  <color r="0" g="0" b="0" />
+                </font>
+              </style>
+              <node identifier="id-dep-d-158" elementRef="id-dep-technologyinterface-20" xsi:type="Element" x="2605" y="1470" w="140" h="45">
+                <style>
+                  <fillColor r="201" g="231" b="183" a="100" />
+                  <lineColor r="92" g="92" b="92" a="100" />
+                  <font name="Sans" size="9">
+                    <color r="0" g="0" b="0" />
+                  </font>
+                </style>
+              </node>
+              <node identifier="id-dep-d-159" elementRef="id-dep-artifact-23" xsi:type="Element" x="2605" y="1540" w="240" h="55">
+                <style>
+                  <fillColor r="201" g="231" b="183" a="100" />
+                  <lineColor r="92" g="92" b="92" a="100" />
+                  <font name="Sans" size="9">
+                    <color r="0" g="0" b="0" />
+                  </font>
+                </style>
+              </node>
+            </node>
+          </node>
+        </node>
+        <node identifier="id-dep-d-04" elementRef="id-dep-grp-04" xsi:type="Element" x="2950" y="70" w="420" h="290">
+          <style>
+            <fillColor r="255" g="255" b="255" a="100" />
+            <lineColor r="92" g="92" b="92" a="100" />
+            <font name="Sans" size="9">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+          <node identifier="id-dep-d-160" elementRef="id-dep-node-09" xsi:type="Element" x="2970" y="110" w="380" h="110">
+            <style>
+              <fillColor r="201" g="231" b="183" a="100" />
+              <lineColor r="92" g="92" b="92" a="100" />
+              <font name="Sans" size="9">
+                <color r="0" g="0" b="0" />
+              </font>
+            </style>
+            <node identifier="id-dep-d-161" elementRef="id-dep-technologyinterface-21" xsi:type="Element" x="2990" y="150" w="340" h="50">
+              <style>
+                <fillColor r="201" g="231" b="183" a="100" />
+                <lineColor r="92" g="92" b="92" a="100" />
+                <font name="Sans" size="9">
+                  <color r="0" g="0" b="0" />
+                </font>
+              </style>
+            </node>
+          </node>
+          <node identifier="id-dep-d-162" elementRef="id-dep-node-10" xsi:type="Element" x="2970" y="235" w="380" h="110">
+            <style>
+              <fillColor r="201" g="231" b="183" a="100" />
+              <lineColor r="92" g="92" b="92" a="100" />
+              <font name="Sans" size="9">
+                <color r="0" g="0" b="0" />
+              </font>
+            </style>
+            <node identifier="id-dep-d-163" elementRef="id-dep-technologyinterface-22" xsi:type="Element" x="2990" y="275" w="340" h="50">
+              <style>
+                <fillColor r="201" g="231" b="183" a="100" />
+                <lineColor r="92" g="92" b="92" a="100" />
+                <font name="Sans" size="9">
+                  <color r="0" g="0" b="0" />
+                </font>
+              </style>
+            </node>
+          </node>
+        </node>
+        <node identifier="id-dep-d-05" elementRef="id-dep-grp-05" xsi:type="Element" x="2950" y="390" w="420" h="410">
+          <style>
+            <fillColor r="255" g="255" b="255" a="100" />
+            <lineColor r="92" g="92" b="92" a="100" />
+            <font name="Sans" size="9">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+          <node identifier="id-dep-d-164" elementRef="id-dep-node-11" xsi:type="Element" x="2970" y="430" w="380" h="110">
+            <style>
+              <fillColor r="201" g="231" b="183" a="100" />
+              <lineColor r="92" g="92" b="92" a="100" />
+              <font name="Sans" size="9">
+                <color r="0" g="0" b="0" />
+              </font>
+            </style>
+            <node identifier="id-dep-d-165" elementRef="id-dep-technologyinterface-23" xsi:type="Element" x="2990" y="470" w="220" h="50">
+              <style>
+                <fillColor r="201" g="231" b="183" a="100" />
+                <lineColor r="92" g="92" b="92" a="100" />
+                <font name="Sans" size="9">
+                  <color r="0" g="0" b="0" />
+                </font>
+              </style>
+            </node>
+          </node>
+          <node identifier="id-dep-d-166" elementRef="id-dep-node-12" xsi:type="Element" x="2970" y="555" w="380" h="110">
+            <style>
+              <fillColor r="201" g="231" b="183" a="100" />
+              <lineColor r="92" g="92" b="92" a="100" />
+              <font name="Sans" size="9">
+                <color r="0" g="0" b="0" />
+              </font>
+            </style>
+            <node identifier="id-dep-d-167" elementRef="id-dep-technologyinterface-24" xsi:type="Element" x="2990" y="595" w="220" h="50">
+              <style>
+                <fillColor r="201" g="231" b="183" a="100" />
+                <lineColor r="92" g="92" b="92" a="100" />
+                <font name="Sans" size="9">
+                  <color r="0" g="0" b="0" />
+                </font>
+              </style>
+            </node>
+          </node>
+          <node identifier="id-dep-d-168" elementRef="id-dep-node-13" xsi:type="Element" x="2970" y="680" w="380" h="110">
+            <style>
+              <fillColor r="201" g="231" b="183" a="100" />
+              <lineColor r="92" g="92" b="92" a="100" />
+              <font name="Sans" size="9">
+                <color r="0" g="0" b="0" />
+              </font>
+            </style>
+            <node identifier="id-dep-d-169" elementRef="id-dep-technologyinterface-25" xsi:type="Element" x="2990" y="720" w="220" h="50">
+              <style>
+                <fillColor r="201" g="231" b="183" a="100" />
+                <lineColor r="92" g="92" b="92" a="100" />
+                <font name="Sans" size="9">
+                  <color r="0" g="0" b="0" />
+                </font>
+              </style>
+            </node>
+          </node>
+        </node>
+        <node identifier="id-dep-d-06" elementRef="id-dep-grp-06" xsi:type="Element" x="470" y="1740" w="2430" h="230">
+          <style>
+            <fillColor r="255" g="255" b="255" a="100" />
+            <lineColor r="92" g="92" b="92" a="100" />
+            <font name="Sans" size="9">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+          <node identifier="id-dep-d-170" elementRef="id-dep-systemsoftware-19" xsi:type="Element" x="490" y="1780" w="700" h="170">
+            <style>
+              <fillColor r="201" g="231" b="183" a="100" />
+              <lineColor r="92" g="92" b="92" a="100" />
+              <font name="Sans" size="9">
+                <color r="0" g="0" b="0" />
+              </font>
+            </style>
+            <node identifier="id-dep-d-171" elementRef="id-dep-artifact-24" xsi:type="Element" x="505" y="1820" w="330" h="52">
+              <style>
+                <fillColor r="201" g="231" b="183" a="100" />
+                <lineColor r="92" g="92" b="92" a="100" />
+                <font name="Sans" size="9">
+                  <color r="0" g="0" b="0" />
+                </font>
+              </style>
+            </node>
+            <node identifier="id-dep-d-172" elementRef="id-dep-artifact-25" xsi:type="Element" x="845" y="1820" w="330" h="52">
+              <style>
+                <fillColor r="201" g="231" b="183" a="100" />
+                <lineColor r="92" g="92" b="92" a="100" />
+                <font name="Sans" size="9">
+                  <color r="0" g="0" b="0" />
+                </font>
+              </style>
+            </node>
+            <node identifier="id-dep-d-173" elementRef="id-dep-artifact-26" xsi:type="Element" x="505" y="1882" w="330" h="52">
+              <style>
+                <fillColor r="201" g="231" b="183" a="100" />
+                <lineColor r="92" g="92" b="92" a="100" />
+                <font name="Sans" size="9">
+                  <color r="0" g="0" b="0" />
+                </font>
+              </style>
+            </node>
+          </node>
+          <node identifier="id-dep-d-174" elementRef="id-dep-systemsoftware-20" xsi:type="Element" x="1220" y="1780" w="760" h="170">
+            <style>
+              <fillColor r="201" g="231" b="183" a="100" />
+              <lineColor r="92" g="92" b="92" a="100" />
+              <font name="Sans" size="9">
+                <color r="0" g="0" b="0" />
+              </font>
+            </style>
+            <node identifier="id-dep-d-175" elementRef="id-dep-artifact-27" xsi:type="Element" x="1235" y="1820" w="360" h="52">
+              <style>
+                <fillColor r="201" g="231" b="183" a="100" />
+                <lineColor r="92" g="92" b="92" a="100" />
+                <font name="Sans" size="9">
+                  <color r="0" g="0" b="0" />
+                </font>
+              </style>
+            </node>
+            <node identifier="id-dep-d-176" elementRef="id-dep-artifact-28" xsi:type="Element" x="1605" y="1820" w="360" h="52">
+              <style>
+                <fillColor r="201" g="231" b="183" a="100" />
+                <lineColor r="92" g="92" b="92" a="100" />
+                <font name="Sans" size="9">
+                  <color r="0" g="0" b="0" />
+                </font>
+              </style>
+            </node>
+            <node identifier="id-dep-d-177" elementRef="id-dep-artifact-29" xsi:type="Element" x="1235" y="1882" w="360" h="52">
+              <style>
+                <fillColor r="201" g="231" b="183" a="100" />
+                <lineColor r="92" g="92" b="92" a="100" />
+                <font name="Sans" size="9">
+                  <color r="0" g="0" b="0" />
+                </font>
+              </style>
+            </node>
+          </node>
+        </node>
+        <node identifier="id-dep-d-178" xsi:type="Label" x="20" y="1150" w="420" h="230">
+          <label>Notación ArchiMate 3.1 (capa de tecnología)
+• Nodo, dispositivo y software de sistema: dónde corre July.
+• Interfaz de tecnología: el puerto que ofrece un nodo, con su número y protocolo.
+• Artefacto asignado: lo que se despliega; realiza el componente de aplicación de SAD-06.
+• Servicio (de la interfaz al consumidor): la ruta de comunicación.
+• Flujo: publicación o despliegue.
+Este-oeste entre pods: HTTP :8080 + JWT interno solo hacia lo que permite llamaA, y RabbitMQ.</label>
+          <style>
+            <fillColor r="255" g="255" b="255" a="100" />
+            <lineColor r="92" g="92" b="92" a="100" />
+            <font name="Sans" size="9">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+        </node>
+        <node identifier="id-dep-d-179" xsi:type="Label" x="2950" y="830" w="420" h="300">
+          <label>Entornos: desarrollo, pruebas y produccion tienen la misma topología, cada uno con su gateway WSO2 y su namespace july-&lt;entorno&gt;. En desarrollo y pruebas, una réplica por servicio; HPA 2–6 solo en produccion, empezando por MS-01, MS-02 y MS-03 (SAD-07 §6). En local, docker-compose levanta PostgreSQL (:5432), RabbitMQ (:5672), Redis, Vault y WSO2 sin TLS.
+
+Pendientes de SAD-04: P5 nube o servidores de la cooperativa · P4 RabbitMQ o Kafka · P2 qué API consume la app móvil · P7 contrato del core · P6 licencia de WSO2.</label>
+          <style>
+            <fillColor r="255" g="255" b="255" a="100" />
+            <lineColor r="92" g="92" b="92" a="100" />
+            <font name="Sans" size="9">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+        </node>
+        <node identifier="id-dep-d-180" xsi:type="Label" x="2000" y="1780" w="880" h="80">
+          <label>GitHub Actions publica las imágenes y los charts en el registro (push), despliega con helm upgrade y publica las APIs en el Control Plane con apictl; el clúster descarga las imágenes con la firma verificada (pull). Nada se cambia a mano en la consola.</label>
+          <style>
+            <fillColor r="255" g="255" b="255" a="100" />
+            <lineColor r="92" g="92" b="92" a="100" />
+            <font name="Sans" size="9">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+        </node>
+        <connection identifier="id-dep-c-01" relationshipRef="id-dep-r-02" xsi:type="Relationship" source="id-dep-d-07" target="id-dep-d-09">
+          <style>
+            <lineColor r="0" g="0" b="0" />
+            <font name="Sans" size="9">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-dep-c-02" relationshipRef="id-dep-r-05" xsi:type="Relationship" source="id-dep-d-12" target="id-dep-d-13">
+          <style>
+            <lineColor r="0" g="0" b="0" />
+            <font name="Sans" size="9">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-dep-c-03" relationshipRef="id-dep-r-08" xsi:type="Relationship" source="id-dep-d-16" target="id-dep-d-17">
+          <style>
+            <lineColor r="0" g="0" b="0" />
+            <font name="Sans" size="9">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-dep-c-04" relationshipRef="id-dep-r-11" xsi:type="Relationship" source="id-dep-d-21" target="id-dep-d-07">
+          <style>
+            <lineColor r="0" g="0" b="0" />
+            <font name="Sans" size="9">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-dep-c-05" relationshipRef="id-dep-r-13" xsi:type="Relationship" source="id-dep-d-22" target="id-dep-d-11">
+          <style>
+            <lineColor r="0" g="0" b="0" />
+            <font name="Sans" size="9">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-dep-c-06" relationshipRef="id-dep-r-15" xsi:type="Relationship" source="id-dep-d-23" target="id-dep-d-15">
+          <style>
+            <lineColor r="0" g="0" b="0" />
+            <font name="Sans" size="9">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-dep-c-07" relationshipRef="id-dep-r-17" xsi:type="Relationship" source="id-dep-d-24" target="id-dep-d-19">
+          <style>
+            <lineColor r="0" g="0" b="0" />
+            <font name="Sans" size="9">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-dep-c-08" relationshipRef="id-dep-r-22" xsi:type="Relationship" source="id-dep-d-27" target="id-dep-d-20">
+          <style>
+            <lineColor r="0" g="0" b="0" />
+            <font name="Sans" size="9">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+          <bendpoint x="666" y="212" />
+          <bendpoint x="666" y="655" />
+        </connection>
+        <connection identifier="id-dep-c-09" relationshipRef="id-dep-r-26" xsi:type="Relationship" source="id-dep-d-31" target="id-dep-d-20">
+          <style>
+            <lineColor r="0" g="0" b="0" />
+            <font name="Sans" size="9">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+          <bendpoint x="674" y="447" />
+          <bendpoint x="674" y="655" />
+        </connection>
+        <connection identifier="id-dep-c-14" relationshipRef="id-dep-r-51" xsi:type="Relationship" source="id-dep-d-32" target="id-dep-d-52">
+          <style>
+            <lineColor r="0" g="0" b="0" />
+            <font name="Sans" size="9">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+          <bendpoint x="1630" y="497" />
+          <bendpoint x="1630" y="592" />
+        </connection>
+        <connection identifier="id-dep-c-11" relationshipRef="id-dep-r-48" xsi:type="Relationship" source="id-dep-d-38" target="id-dep-d-30">
+          <style>
+            <lineColor r="0" g="0" b="0" />
+            <font name="Sans" size="9">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+          <bendpoint x="1125" y="360" />
+          <bendpoint x="1125" y="780" />
+        </connection>
+        <connection identifier="id-dep-c-12" relationshipRef="id-dep-r-49" xsi:type="Relationship" source="id-dep-d-43" target="id-dep-d-30">
+          <style>
+            <lineColor r="0" g="0" b="0" />
+            <font name="Sans" size="9">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+          <bendpoint x="1140" y="567" />
+          <bendpoint x="1140" y="780" />
+        </connection>
+        <connection identifier="id-dep-c-13" relationshipRef="id-dep-r-50" xsi:type="Relationship" source="id-dep-d-46" target="id-dep-d-30">
+          <style>
+            <lineColor r="0" g="0" b="0" />
+            <font name="Sans" size="9">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+          <bendpoint x="1150" y="842" />
+          <bendpoint x="1150" y="780" />
+        </connection>
+        <connection identifier="id-dep-c-15" relationshipRef="id-dep-r-52" xsi:type="Relationship" source="id-dep-d-49" target="id-dep-d-52">
+          <style>
+            <lineColor r="0" g="0" b="0" />
+            <font name="Sans" size="9">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+          <bendpoint x="1630" y="1117" />
+          <bendpoint x="1630" y="592" />
+        </connection>
+        <connection identifier="id-dep-c-10" relationshipRef="id-dep-r-47" xsi:type="Relationship" source="id-dep-d-53" target="id-dep-d-30">
+          <style>
+            <lineColor r="0" g="0" b="0" />
+            <font name="Sans" size="9">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+          <bendpoint x="1110" y="212" />
+          <bendpoint x="1110" y="780" />
+        </connection>
+        <connection identifier="id-dep-c-16" relationshipRef="id-dep-r-56" xsi:type="Relationship" source="id-dep-d-56" target="id-dep-d-57">
+          <style>
+            <lineColor r="0" g="0" b="0" />
+            <font name="Sans" size="9">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-dep-c-17" relationshipRef="id-dep-r-61" xsi:type="Relationship" source="id-dep-d-61" target="id-dep-d-62">
+          <style>
+            <lineColor r="0" g="0" b="0" />
+            <font name="Sans" size="9">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-dep-c-18" relationshipRef="id-dep-r-66" xsi:type="Relationship" source="id-dep-d-66" target="id-dep-d-67">
+          <style>
+            <lineColor r="0" g="0" b="0" />
+            <font name="Sans" size="9">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-dep-c-19" relationshipRef="id-dep-r-71" xsi:type="Relationship" source="id-dep-d-71" target="id-dep-d-72">
+          <style>
+            <lineColor r="0" g="0" b="0" />
+            <font name="Sans" size="9">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-dep-c-20" relationshipRef="id-dep-r-76" xsi:type="Relationship" source="id-dep-d-76" target="id-dep-d-77">
+          <style>
+            <lineColor r="0" g="0" b="0" />
+            <font name="Sans" size="9">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-dep-c-21" relationshipRef="id-dep-r-81" xsi:type="Relationship" source="id-dep-d-81" target="id-dep-d-82">
+          <style>
+            <lineColor r="0" g="0" b="0" />
+            <font name="Sans" size="9">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-dep-c-22" relationshipRef="id-dep-r-86" xsi:type="Relationship" source="id-dep-d-86" target="id-dep-d-87">
+          <style>
+            <lineColor r="0" g="0" b="0" />
+            <font name="Sans" size="9">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-dep-c-23" relationshipRef="id-dep-r-91" xsi:type="Relationship" source="id-dep-d-91" target="id-dep-d-92">
+          <style>
+            <lineColor r="0" g="0" b="0" />
+            <font name="Sans" size="9">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-dep-c-24" relationshipRef="id-dep-r-96" xsi:type="Relationship" source="id-dep-d-96" target="id-dep-d-97">
+          <style>
+            <lineColor r="0" g="0" b="0" />
+            <font name="Sans" size="9">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-dep-c-25" relationshipRef="id-dep-r-101" xsi:type="Relationship" source="id-dep-d-101" target="id-dep-d-102">
+          <style>
+            <lineColor r="0" g="0" b="0" />
+            <font name="Sans" size="9">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-dep-c-26" relationshipRef="id-dep-r-106" xsi:type="Relationship" source="id-dep-d-106" target="id-dep-d-107">
+          <style>
+            <lineColor r="0" g="0" b="0" />
+            <font name="Sans" size="9">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-dep-c-27" relationshipRef="id-dep-r-111" xsi:type="Relationship" source="id-dep-d-111" target="id-dep-d-112">
+          <style>
+            <lineColor r="0" g="0" b="0" />
+            <font name="Sans" size="9">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-dep-c-28" relationshipRef="id-dep-r-116" xsi:type="Relationship" source="id-dep-d-116" target="id-dep-d-117">
+          <style>
+            <lineColor r="0" g="0" b="0" />
+            <font name="Sans" size="9">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-dep-c-29" relationshipRef="id-dep-r-121" xsi:type="Relationship" source="id-dep-d-121" target="id-dep-d-122">
+          <style>
+            <lineColor r="0" g="0" b="0" />
+            <font name="Sans" size="9">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-dep-c-30" relationshipRef="id-dep-r-126" xsi:type="Relationship" source="id-dep-d-126" target="id-dep-d-127">
+          <style>
+            <lineColor r="0" g="0" b="0" />
+            <font name="Sans" size="9">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-dep-c-31" relationshipRef="id-dep-r-132" xsi:type="Relationship" source="id-dep-d-131" target="id-dep-d-52">
+          <style>
+            <lineColor r="0" g="0" b="0" />
+            <font name="Sans" size="9">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+          <bendpoint x="1775" y="1043" />
+          <bendpoint x="2260" y="1043" />
+        </connection>
+        <connection identifier="id-dep-c-32" relationshipRef="id-dep-r-136" xsi:type="Relationship" source="id-dep-d-134" target="id-dep-d-52">
+          <style>
+            <lineColor r="0" g="0" b="0" />
+            <font name="Sans" size="9">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+          <bendpoint x="2017" y="1043" />
+          <bendpoint x="2260" y="1043" />
+        </connection>
+        <connection identifier="id-dep-c-33" relationshipRef="id-dep-r-140" xsi:type="Relationship" source="id-dep-d-137" target="id-dep-d-52">
+          <style>
+            <lineColor r="0" g="0" b="0" />
+            <font name="Sans" size="9">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-dep-c-35" relationshipRef="id-dep-r-148" xsi:type="Relationship" source="id-dep-d-139" target="id-dep-d-142">
+          <style>
+            <lineColor r="0" g="0" b="0" />
+            <font name="Sans" size="9">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-dep-c-34" relationshipRef="id-dep-r-144" xsi:type="Relationship" source="id-dep-d-140" target="id-dep-d-52">
+          <style>
+            <lineColor r="0" g="0" b="0" />
+            <font name="Sans" size="9">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+          <bendpoint x="2501" y="1043" />
+          <bendpoint x="2260" y="1043" />
+        </connection>
+        <connection identifier="id-dep-c-36" relationshipRef="id-dep-r-152" xsi:type="Relationship" source="id-dep-d-147" target="id-dep-d-37">
+          <style>
+            <lineColor r="0" g="0" b="0" />
+            <font name="Sans" size="9">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-dep-c-38" relationshipRef="id-dep-r-162" xsi:type="Relationship" source="id-dep-d-149" target="id-dep-d-155">
+          <style>
+            <lineColor r="0" g="0" b="0" />
+            <font name="Sans" size="9">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-dep-c-37" relationshipRef="id-dep-r-159" xsi:type="Relationship" source="id-dep-d-150" target="id-dep-d-52">
+          <style>
+            <lineColor r="0" g="0" b="0" />
+            <font name="Sans" size="9">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+          <bendpoint x="1690" y="1372" />
+          <bendpoint x="2890" y="1372" />
+          <bendpoint x="2890" y="592" />
+        </connection>
+        <connection identifier="id-dep-c-39" relationshipRef="id-dep-r-166" xsi:type="Relationship" source="id-dep-d-158" target="id-dep-d-52">
+          <style>
+            <lineColor r="0" g="0" b="0" />
+            <font name="Sans" size="9">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+          <bendpoint x="2675" y="1378" />
+          <bendpoint x="2895" y="1378" />
+          <bendpoint x="2895" y="592" />
+        </connection>
+        <connection identifier="id-dep-c-40" relationshipRef="id-dep-r-169" xsi:type="Relationship" source="id-dep-d-161" target="id-dep-d-48">
+          <style>
+            <lineColor r="0" g="0" b="0" />
+            <font name="Sans" size="9">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+          <bendpoint x="2915" y="175" />
+          <bendpoint x="2915" y="1350" />
+          <bendpoint x="1420" y="1350" />
+        </connection>
+        <connection identifier="id-dep-c-41" relationshipRef="id-dep-r-170" xsi:type="Relationship" source="id-dep-d-163" target="id-dep-d-48">
+          <style>
+            <lineColor r="0" g="0" b="0" />
+            <font name="Sans" size="9">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+          <bendpoint x="2920" y="300" />
+          <bendpoint x="2920" y="1355" />
+          <bendpoint x="1450" y="1355" />
+        </connection>
+        <connection identifier="id-dep-c-42" relationshipRef="id-dep-r-172" xsi:type="Relationship" source="id-dep-d-165" target="id-dep-d-30">
+          <style>
+            <lineColor r="0" g="0" b="0" />
+            <font name="Sans" size="9">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+          <bendpoint x="2910" y="495" />
+          <bendpoint x="2910" y="100" />
+          <bendpoint x="1095" y="100" />
+          <bendpoint x="1095" y="780" />
+        </connection>
+        <connection identifier="id-dep-c-43" relationshipRef="id-dep-r-174" xsi:type="Relationship" source="id-dep-d-167" target="id-dep-d-52">
+          <style>
+            <lineColor r="0" g="0" b="0" />
+            <font name="Sans" size="9">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+          <bendpoint x="2925" y="620" />
+          <bendpoint x="2925" y="592" />
+        </connection>
+        <connection identifier="id-dep-c-44" relationshipRef="id-dep-r-176" xsi:type="Relationship" source="id-dep-d-169" target="id-dep-d-52">
+          <style>
+            <lineColor r="0" g="0" b="0" />
+            <font name="Sans" size="9">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+          <bendpoint x="2935" y="745" />
+          <bendpoint x="2935" y="592" />
+        </connection>
+        <connection identifier="id-dep-c-45" relationshipRef="id-dep-r-183" xsi:type="Relationship" source="id-dep-d-170" target="id-dep-d-174">
+          <style>
+            <lineColor r="0" g="0" b="0" />
+            <font name="Sans" size="9">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-dep-c-46" relationshipRef="id-dep-r-184" xsi:type="Relationship" source="id-dep-d-170" target="id-dep-d-36">
+          <style>
+            <lineColor r="0" g="0" b="0" />
+            <font name="Sans" size="9">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+          <bendpoint x="840" y="1725" />
+          <bendpoint x="1194" y="1725" />
+          <bendpoint x="1194" y="735" />
+        </connection>
+        <connection identifier="id-dep-c-47" relationshipRef="id-dep-r-185" xsi:type="Relationship" source="id-dep-d-174" target="id-dep-d-36">
+          <style>
+            <lineColor r="0" g="0" b="0" />
+            <font name="Sans" size="9">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+          <bendpoint x="1600" y="1730" />
+          <bendpoint x="1186" y="1730" />
+          <bendpoint x="1186" y="735" />
+        </connection>
+      </view>
+    </diagrams>
+  </views>
+</model>

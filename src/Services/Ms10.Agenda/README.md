@@ -10,20 +10,21 @@ Reserva, confirma y reprograma la cita en la agencia con los horarios que public
 | Tipo | Soporte |
 | Capacidad | 2.3 Precalificación · 3.2 Asignación y seguimiento |
 | Datos propios | `cita`, `agencia` |
-| Esquema de Oracle | `ms10` |
+| Esquema de PostgreSQL | `ms10` |
 | Sistemas externos | — (horarios que publica el Personal de agencia) |
 | Eventos que publica | `CitaReservada`, `CitaConfirmada`, `CitaReprogramada`, `CitaAtendida` |
-| Desplegable | imagen `ms10-agenda`, host `July.Services.Agenda.Api` ([SAD-07, sección 6](../../../Documentacion/Complementarios/planes/plan-organizacion-monorepositorio.md#6-un-desplegable-por-microservicio)) |
+| Desplegable | imagen `ms10-agenda` ([SAD-07, sección 6](../../../Documentacion/Complementarios/planes/plan-organizacion-monorepositorio.md#6-un-desplegable-por-microservicio)) |
 | Responsable | Backend ([SAD-06, sección 11](../../../Documentacion/Arquitectura/3-vista-de-desarrollo/vista-de-desarrollo-july.md#11-reparto-del-trabajo)) |
 
 ## Qué va en esta carpeta
 
 ```text
 Ms10.Agenda/
-├── July.Services.Agenda/          proyecto del servicio en Vertical Slice (SAD-07, sección 5)
+├── src/                          servicio NestJS en Vertical Slice (SAD-07, sección 5)
 │   ├── <Clase de CLS-01>/        Models, ValueObjects, Features/<CasoDeUso>/v1, Contracts, Data, Dtos, Exceptions
-│   └── Shared/                   Data (DbContext del esquema, outbox), Clients, Extensions
-├── July.Services.Agenda.Api/      host ASP.NET Core: solo compone
+│   ├── Shared/                   Data (Prisma sobre el esquema, outbox), Clients, Extensions
+│   └── main.ts                   arranque: solo compone
+├── package.json
 ├── Dockerfile
 └── Dockerfile.dev
 ```

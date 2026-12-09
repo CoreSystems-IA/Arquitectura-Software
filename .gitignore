@@ -1,21 +1,15 @@
 # Copias de respaldo que crea Archi al guardar
 *.bak
 
-# .NET (SAD-07, paso 0.2)
-bin/
-obj/
-*.user
-*.suo
-.vs/
-TestResults/
-*.trx
+# Python y pruebas
+__pycache__/
+.venv/
+.pytest_cache/
 coverage/
-artifacts/
 
 # Node
 node_modules/
 dist/
-.angular/
 
 # Secretos y configuración local: solo se versionan las plantillas .sample
 .env
@@ -23,7 +17,6 @@ dist/
 !.env.sample
 !.env.*.sample
 *.private.env.json
-appsettings.*.local.json
 
 # Editor
 .idea/

@@ -1,6 +1,5 @@
 {
   "editor.formatOnSave": true,
-  "[csharp]": { "editor.defaultFormatter": "csharpier.csharpier-vscode" },
-  "dotnet.defaultSolution": "July.slnx",
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
   "files.eol": "\n"
 }

@@ -10,20 +10,21 @@ Calcula la cuota, la tabla de amortización, el total a pagar y la comparación 
 | Tipo | Núcleo |
 | Capacidad | 2.2 Simulación financiera |
 | Datos propios | `simulacion` (copia la tasa y la versión de la línea) |
-| Esquema de Oracle | `ms07` |
+| Esquema de PostgreSQL | `ms07` |
 | Sistemas externos | — |
 | Eventos que publica | `SimulacionCalculada` |
-| Desplegable | imagen `ms07-simulacion`, host `July.Services.Simulacion.Api` ([SAD-07, sección 6](../../../Documentacion/Complementarios/planes/plan-organizacion-monorepositorio.md#6-un-desplegable-por-microservicio)) |
+| Desplegable | imagen `ms07-simulacion` ([SAD-07, sección 6](../../../Documentacion/Complementarios/planes/plan-organizacion-monorepositorio.md#6-un-desplegable-por-microservicio)) |
 | Responsable | Backend ([SAD-06, sección 11](../../../Documentacion/Arquitectura/3-vista-de-desarrollo/vista-de-desarrollo-july.md#11-reparto-del-trabajo)) |
 
 ## Qué va en esta carpeta
 
 ```text
 Ms07.Simulacion/
-├── July.Services.Simulacion/          proyecto del servicio en Vertical Slice (SAD-07, sección 5)
+├── src/                          servicio NestJS en Vertical Slice (SAD-07, sección 5)
 │   ├── <Clase de CLS-01>/        Models, ValueObjects, Features/<CasoDeUso>/v1, Contracts, Data, Dtos, Exceptions
-│   └── Shared/                   Data (DbContext del esquema, outbox), Clients, Extensions
-├── July.Services.Simulacion.Api/      host ASP.NET Core: solo compone
+│   ├── Shared/                   Data (Prisma sobre el esquema, outbox), Clients, Extensions
+│   └── main.ts                   arranque: solo compone
+├── package.json
 ├── Dockerfile
 └── Dockerfile.dev
 ```

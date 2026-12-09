@@ -1,23 +1,21 @@
 # Infraestructura local de July (SAD-07, paso 0.5). Uso: make infra-up (y make infra-wso2 para WSO2).
-# Las imágenes son las mismas que usan el AppHost de Aspire y Testcontainers.
 name: july
 
 services:
-  oracle:
-    image: gvenzl/oracle-free:23-slim-faststart
+  postgres:
+    image: postgres:16-alpine
     environment:
-      ORACLE_PASSWORD: ${ORACLE_PASSWORD:?falta en .env}
-      JULY_SCHEMA_PASSWORD: ${JULY_SCHEMA_PASSWORD:?falta en .env}
-    ports: ["1521:1521"]
+      POSTGRES_DB: july
+      POSTGRES_USER: july
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?falta en .env}
+    ports: ["5432:5432"]
     volumes:
-      - oracle-datos:/opt/oracle/oradata
-      - ../configs/oracle/init:/container-entrypoint-initdb.d:ro
+      - postgres-datos:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD", "healthcheck.sh"]
+      test: ["CMD", "pg_isready", "-U", "july", "-d", "july"]
       interval: 10s
       timeout: 5s
-      retries: 30
-      start_period: 30s
+      retries: 12
 
   rabbitmq:
     image: rabbitmq:4.1-management
@@ -58,7 +56,7 @@ services:
       timeout: 3s
       retries: 10
 
-  # WSO2 (requisito fijo de SAD-05). Son pesados: solo arrancan con `make infra-wso2` (perfil wso2).
+  # WSO2 (requisito fijo de SAD-04). Son pesados: solo arrancan con `make infra-wso2` (perfil wso2).
   # Su configuración versionada vive en deployments/wso2/ y se monta cuando exista (etapa 1).
   wso2-apim:
     image: wso2/wso2am:4.5.0
@@ -76,5 +74,5 @@ services:
     ports: ["8290:8290", "8253:8253"]
 
 volumes:
-  oracle-datos:
+  postgres-datos:
   rabbitmq-datos:

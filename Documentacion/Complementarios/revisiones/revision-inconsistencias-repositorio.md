@@ -3,8 +3,8 @@
 | Campo | Valor |
 |---|---|
 | **ID** | REV-04 |
-| **Versión** | 1.1 |
-| **Fecha** | 2026-12-01 |
+| **Versión** | 1.2 |
+| **Fecha** | 2026-12-09 |
 | **Estado** | Borrador |
 | **Método** | Unión de dos revisiones del mismo día: la «normal» (REV-04-N: lectura directa, scripts y `grep`) y la hecha con graphify (REV-04-G). La base es REV-04-N; de REV-04-G se suman I-22 a I-24, comprobados en el repositorio |
 | **Deriva de** | [REV-04-N](grafyVSnormal/inconsistencias_normal.md), [REV-04-G](grafyVSnormal/inconsistencias_Grapyfy.md), [Índice `Documentacion/README.md`](../../README.md), [REV-03](revision-coherencia-trazabilidad-cadena-completa.md), CAP-03, CAP-05, CU-02 a CU-09, CLS-01, LIN-01, DAT-01 a DAT-03, SAD-01 a SAD-07, PRE-01, PRE-02, PRO-01, REA-01, REA-02, INF-01 a INF-06, [`CLAUDE.md`](../../../CLAUDE.md), la portada [`README.md`](../../README.md) y el código de `src/`, `tests/`, `deployments/`, `.config/` y la raíz |
@@ -572,6 +572,7 @@ El plan se aplicó el 2026-12-01. La vista de despliegue (sección 8 de SAD-01 y
 | D-03 | **El flujo 2 siempre reserva la cita** con APTO o A_REVISAR (la postcondición lo dice y el flujo 3 lo exige); **F3·6a** pasa a ser la ficha con la condición de socio «por verificar», que ocurre cuando el Sistema core no respondió en el flujo 1 | Propuesta de esta revisión | I-08 |
 | D-04 | **Los efectos de composición se declaran** (regla 10 de CLS-01 y regla 12 de CU-08, con una nota en SEC-01) en lugar de añadir pasos | Propuesta de esta revisión | I-09 |
 | D-05 | **Las brechas de LIN-01 quedan como propuesta**: DAT-02 marca cada objeto con `-- PROPUESTA B-NN`; CU-08 y CLS-01 no cambian; los atributos extra del prototipo son auxiliares | Equipo, a pedido del usuario | I-10, I-17 |
+| D-07 | **SAD-04 vuelve a ser el stack vigente (2026-12-09) y revierte D-01.** De las tecnologías de la cooperativa solo se conservan React y WSO2; salen Angular, .NET, Oracle, Groovy y Jenkins. SAD-05 pasa a `Obsoleto`; se borra el código .NET adelantado de 0-B y 0-C; DAT-02 (PostgreSQL 16) vuelve a ser el físico, con un esquema por servicio (D-06 no cambia) | Equipo, a pedido del usuario | I-01, I-02, I-22 |
 | D-06 | **`regla_negocio` y `regla_parametro` tienen una copia por esquema** (MS-09, MS-11 y MS-12), cada una con un solo tipo; **`colaborador` lo guarda MS-12** y la identidad, el IAM | Propuesta de esta revisión | I-02, I-13 |
 
 Otras decisiones menores: R2 se especifica como alternativo A11 del flujo 1 (pasos 35k a 38k) y el actor de 1.2.1.2 es el Delegado de protección de datos (I-07); SA-24 queda dentro de July como registro de eventos y el tablero del embudo, fuera del reto (I-07); las capacidades 1.1.1.1, 1.1.1.2, 1.1.2.3 y 2.3.2.3 se renombran por lo que hace el negocio (I-21); los planes nuevos usan `PLA` y los trasladados conservan su ID; los nombres de archivo heredados se dejan como excepción registrada en el índice (I-18); la copia v0.3 del SAD se borra (I-04).
@@ -604,5 +605,7 @@ Otras decisiones menores: R2 se especifica como alternativo A11 del flujo 1 (pas
 | I-22 | Corregida | SAD-03 v1.3 | — |
 | I-23 | Corregida | SAD-01 v0.5 y su fila del índice | — |
 | I-24 | Corregida | `README.md` de MS-03 y de `deployments/configs` | — |
+
+**Después de D-07 (2026-12-09).** I-01 queda corregida con el stack de SAD-04: SAD-04 v2.2, SAD-05 v1.3 (obsoleto), SAD-03 v1.4, SAD-06 v1.3, SAD-07 v1.4, SAD-09 v1.1, DAT-01 v1.3, REA-01 v1.1, `CLAUDE.md`, la portada y los `README.md` de las carpetas de código. I-02 cambia lo que falta: repartir DAT-02 por esquema de PostgreSQL (PO-09), sin traducción a Oracle. I-19 ya no aplica (no hay `dotnet-ef`). V15 compara ahora los esquemas de DAT-01 con las fichas de `src/Services/MsNN` (las enumeraciones vuelven cuando exista el código compartido). El mismo día se pasaron al stack de SAD-04 SAD-01 (v0.6) y los informes por rol INF-01 a INF-06, y se reexportó el PNG de DAT-03.
 
 **Comprobación final (2026-12-01):** reglas V1 a V10, V14 y V15 en OK; `node pruebas/pruebas.js` con 286 de 286 pasos; DAT-02 creado sin errores en PostgreSQL 16.14; SAD-01 e informes por rol con su XML válido.

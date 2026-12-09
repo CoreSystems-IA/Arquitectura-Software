@@ -12,6 +12,8 @@
 > **Para qué sirve.** Reúne en un solo lugar todo lo que se cambió en el repositorio entre el 2026-11-25 y el 2026-11-26, desde que se convirtió a Markdown el manual de food-delivery-microservices hasta que quedó organizado el monorrepositorio de July. Dice qué se hizo, en qué archivos, cómo se comprobó y qué quedó pendiente.
 >
 > **Estado en Git.** Todo esto quedó en el commit `dcf4346` («Monorepositorio»), posterior a `950f9c3` («Plan de organizacion del repositorio»).
+>
+> **Después de este registro.** La configuración y el código en .NET de la fase 2.5 se borraron el 2026-12-09, al volver al stack de SAD-04 (decisión D-07 de REV-04). Lo que queda está en REA-01 v1.1 y en SAD-07 v1.4, sección 10.1.
 
 ## Contenido
 

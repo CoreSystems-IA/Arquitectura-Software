@@ -10,20 +10,21 @@ Se activa con `LeadPrecalificado`: arma la ficha a partir de eventos, calcula la
 | Tipo | Núcleo |
 | Capacidad | 3.1 Entrega de oportunidades |
 | Datos propios | Proyección de la ficha (`v_ficha_lead` como modelo de lectura), `regla_negocio` de tipo PRIORIDAD, bandeja de salida al CRM y mapeo `idCRM` |
-| Esquema de Oracle | `ms11` |
+| Esquema de PostgreSQL | `ms11` |
 | Sistemas externos | CRM de la cooperativa |
 | Eventos que publica | `FichaGenerada`, `PrioridadCalculada`, `LeadSincronizado`, `SincronizacionFallida` |
-| Desplegable | imagen `ms11-entrega`, host `July.Services.Entrega.Api` ([SAD-07, sección 6](../../../Documentacion/Complementarios/planes/plan-organizacion-monorepositorio.md#6-un-desplegable-por-microservicio)) |
+| Desplegable | imagen `ms11-entrega` ([SAD-07, sección 6](../../../Documentacion/Complementarios/planes/plan-organizacion-monorepositorio.md#6-un-desplegable-por-microservicio)) |
 | Responsable | Backend ([SAD-06, sección 11](../../../Documentacion/Arquitectura/3-vista-de-desarrollo/vista-de-desarrollo-july.md#11-reparto-del-trabajo)) |
 
 ## Qué va en esta carpeta
 
 ```text
 Ms11.Entrega/
-├── July.Services.Entrega/          proyecto del servicio en Vertical Slice (SAD-07, sección 5)
+├── src/                          servicio NestJS en Vertical Slice (SAD-07, sección 5)
 │   ├── <Clase de CLS-01>/        Models, ValueObjects, Features/<CasoDeUso>/v1, Contracts, Data, Dtos, Exceptions
-│   └── Shared/                   Data (DbContext del esquema, outbox), Clients, Extensions
-├── July.Services.Entrega.Api/      host ASP.NET Core: solo compone
+│   ├── Shared/                   Data (Prisma sobre el esquema, outbox), Clients, Extensions
+│   └── main.ts                   arranque: solo compone
+├── package.json
 ├── Dockerfile
 └── Dockerfile.dev
 ```

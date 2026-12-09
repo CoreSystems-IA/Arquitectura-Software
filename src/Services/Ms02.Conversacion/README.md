@@ -10,20 +10,21 @@ Orquesta la conversación: con cada `MensajeRecibido` pide la intención a MS-03
 | Tipo | Núcleo |
 | Capacidad | 1.2 Primer contacto · 2.1 Perfilamiento · 3.2 Asignación y seguimiento |
 | Datos propios | `conversacion`, `mensaje`, `mensaje_opcion`, `mensaje_adjunto`, `plantilla_mensaje`, `plantilla_opcion` |
-| Esquema de Oracle | `ms02` |
+| Esquema de PostgreSQL | `ms02` |
 | Sistemas externos | — (canales por MS-01) |
 | Eventos que publica | `ConversacionIniciada`, `ConversacionDerivada`, `ConversacionAbandonada`, `ConversacionRetomada` |
-| Desplegable | imagen `ms02-conversacion`, host `July.Services.Conversacion.Api` ([SAD-07, sección 6](../../../Documentacion/Complementarios/planes/plan-organizacion-monorepositorio.md#6-un-desplegable-por-microservicio)) |
+| Desplegable | imagen `ms02-conversacion` ([SAD-07, sección 6](../../../Documentacion/Complementarios/planes/plan-organizacion-monorepositorio.md#6-un-desplegable-por-microservicio)) |
 | Responsable | Arquitectura de software ([SAD-06, sección 11](../../../Documentacion/Arquitectura/3-vista-de-desarrollo/vista-de-desarrollo-july.md#11-reparto-del-trabajo)) |
 
 ## Qué va en esta carpeta
 
 ```text
 Ms02.Conversacion/
-├── July.Services.Conversacion/          proyecto del servicio en Vertical Slice (SAD-07, sección 5)
+├── src/                          servicio NestJS en Vertical Slice (SAD-07, sección 5)
 │   ├── <Clase de CLS-01>/        Models, ValueObjects, Features/<CasoDeUso>/v1, Contracts, Data, Dtos, Exceptions
-│   └── Shared/                   Data (DbContext del esquema, outbox), Clients, Extensions
-├── July.Services.Conversacion.Api/      host ASP.NET Core: solo compone
+│   ├── Shared/                   Data (Prisma sobre el esquema, outbox), Clients, Extensions
+│   └── main.ts                   arranque: solo compone
+├── package.json
 ├── Dockerfile
 └── Dockerfile.dev
 ```

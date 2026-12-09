@@ -18,8 +18,8 @@ Reglas:
     V9  Diagrama general de casos de uso (CU-02) ↔ actores de cada caso en CU-06 (REV-04)
     V10 Especificación solo pasos (CU-09)  ↔ especificación (CU-08) (REV-04)
     V14 Sin ciclos en la columna «Deriva de» del índice (REV-04)
-    V15 Enumeraciones de CLS-01 ↔ código compartido, y esquemas de DAT-01 (sección 7.5)
-        ↔ NombresRecursos.cs y 01-usuarios.sh (REV-04)
+    V15 Esquemas de DAT-01 (sección 7.5) ↔ README.md de cada src/Services/MsNN (REV-04;
+        la parte de enumeraciones vuelve cuando exista el código compartido, decisión D-07)
 
 Sale con código 1 si alguna regla falla.
 """
@@ -43,9 +43,7 @@ CU02 = os.path.join(ARQ, '0-escenarios', '02-casos-de-uso', 'casos-de-uso-july.d
 CU09 = os.path.join(ARQ, '0-escenarios', '03-especificacion-casos-de-uso', 'especificacion-casos-de-uso-solo-pasos.md')
 DAT01 = os.path.join(ARQ, '1-vista-logica', '10-modelo-de-datos', 'modelo-de-datos-july.md')
 REPO = os.path.dirname(RAIZ)
-ENUMS_CS = os.path.join(REPO, 'src', 'Services', 'Shared', 'July.Services.Shared', 'Enumeraciones', 'EnumeracionesCls01.cs')
-RECURSOS_CS = os.path.join(REPO, 'src', 'Services', 'Shared', 'July.Services.Shared', 'Recursos', 'NombresRecursos.cs')
-USUARIOS_SH = os.path.join(REPO, 'deployments', 'configs', 'oracle', 'init', '01-usuarios.sh')
+SERVICIOS = os.path.join(REPO, 'src', 'Services')
 
 # Clases del sistema que no son conceptos del dominio.
 CLASES_SISTEMA = {'July', 'Canal', 'SistemaCore', 'CRMCooperativa', 'PanelCooperativa'}
@@ -610,27 +608,18 @@ def v14():
 
 
 def v15():
-    """Enumeraciones de CLS-01 en el código compartido; esquemas de DAT-01 en el código y en Oracle."""
+    """Esquemas de DAT-01 (sección 7.5) en la ficha README.md de cada microservicio."""
     errores = []
-    cls = {}
-    sec3 = leer(CLS01)
-    sec3 = sec3[sec3.index('## 3. Enumeraciones'):sec3.index('## 4.')]
-    for nombre, valores in re.findall(r'^\| `(\w+)` \| ([A-Z_, ]+) \|$', sec3, re.M):
-        cls[nombre] = [v.strip() for v in valores.split(',')]
-    cs = {}
-    for nombre, cuerpo in re.findall(r'public enum (\w+)\s*\{(.*?)\}', leer(ENUMS_CS), re.S):
-        cs[nombre] = re.findall(r'\[ValorCls\("(\w+)"\)\]', cuerpo)
-    for nombre in sorted(set(cls) | set(cs)):
-        if cls.get(nombre) != cs.get(nombre):
-            errores.append(f'Enumeración {nombre}: CLS-01 {cls.get(nombre)} y código {cs.get(nombre)}')
     s75 = leer(DAT01)
     s75 = s75[s75.index('### 7.5'):s75.index('## 8.')]
     dat = set(re.findall(r'^\| `(ms\d\d)` \|', s75, re.M))
-    rec = set(re.findall(r'"(ms\d\d)"', leer(RECURSOS_CS)))
-    sh = set(re.findall(r'\b(ms\d\d)\b', re.search(r'ESQUEMAS="([^"]*)"', leer(USUARIOS_SH)).group(1)))
-    for nombre, conjunto in (('NombresRecursos.cs', rec), ('01-usuarios.sh', sh)):
-        for x in sorted(dat ^ conjunto):
-            errores.append(f'Esquema {x}: {"solo en DAT-01" if x in dat else "solo en " + nombre}')
+    fichas = set()
+    for carpeta in sorted(os.listdir(SERVICIOS)):
+        readme = os.path.join(SERVICIOS, carpeta, 'README.md')
+        if carpeta.startswith('Ms') and os.path.exists(readme):
+            fichas |= set(re.findall(r'^\| Esquema de PostgreSQL \| `(ms\d\d)` \|', leer(readme), re.M))
+    for x in sorted(dat ^ fichas):
+        errores.append(f'Esquema {x}: {"solo en DAT-01" if x in dat else "solo en las fichas de src/Services"}')
     return errores
 
 

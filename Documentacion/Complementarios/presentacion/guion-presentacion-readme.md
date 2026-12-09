@@ -1,6 +1,6 @@
 # Guion de presentación del README
 
-**ID:** PRE-01 · **Versión:** 1.1 · **Fecha:** 2026-12-01 · **Estado:** Borrador  
+**ID:** PRE-01 · **Versión:** 1.2 · **Fecha:** 2026-12-09 · **Estado:** Borrador  
 **Deriva de:** [`README.md`](../../../README.md) del repositorio, [PRO-01](../prototipo/README.md), [CU-08](../../Arquitectura/0-escenarios/03-especificacion-casos-de-uso/especificaciones-casos-de-uso.md), [CLS-01](../../Arquitectura/1-vista-logica/05-diccionario-de-datos/diccionario-de-datos-etapa3.md) y el [índice de documentación](../../README.md)
 
 Guion hablado para presentar el README completo, en su mismo orden. Cada bloque dice quién habla, qué se muestra en pantalla y qué se dice. Los turnos se repartieron según el rol de cada integrante y se pueden cambiar.
@@ -212,7 +212,7 @@ El texto hablado suma unas 2 500 palabras, cerca de 19 minutos a 130 palabras po
 
 > **Jean Pool:** Sigue el diagrama de robustez. También hay uno por flujo, con tres tipos de objetos: borde, que es por donde entra y sale la información; control, que es la lógica; y entidad, que son los datos. Cada control lleva el método que lo implementa, y cada conexión lleva los pasos de la especificación que la recorren.
 
-> **Aaron:** La cadena termina en los datos. El linaje dice, para cada capacidad de nivel 3, qué dato crea, lee o actualiza, de dónde sale y a dónde llega. El modelo de datos lleva las clases a 26 tablas con su bitácora; en July cada tabla vive en el esquema de Oracle de su microservicio.
+> **Aaron:** La cadena termina en los datos. El linaje dice, para cada capacidad de nivel 3, qué dato crea, lee o actualiza, de dónde sale y a dónde llega. El modelo de datos lleva las clases a 26 tablas con su bitácora; en July cada tabla vive en el esquema de PostgreSQL de su microservicio.
 
 ### Bloque 15 · Un paso de punta a punta
 

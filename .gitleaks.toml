@@ -1,4 +1,4 @@
-# Reglas de Gitleaks de July (SAD-07, paso 0.3). Se usan en el hook pre-commit y en Jenkins.
+# Reglas de Gitleaks de July (SAD-07, paso 0.3). Se usan en el hook pre-commit y en GitHub Actions.
 title = "July"
 
 [extend]

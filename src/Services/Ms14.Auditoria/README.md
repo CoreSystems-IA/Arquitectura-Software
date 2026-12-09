@@ -10,20 +10,21 @@ Escucha los eventos de los demás servicios y los guarda en una bitácora de sol
 | Tipo | Genérico |
 | Capacidad | Transversal (todas) |
 | Datos propios | `evento` (encadenado con SHA-256), proyección del embudo |
-| Esquema de Oracle | `ms14` |
+| Esquema de PostgreSQL | `ms14` |
 | Sistemas externos | — |
 | Eventos que publica | — (solo consume eventos) |
-| Desplegable | imagen `ms14-auditoria`, host `July.Services.Auditoria.Api` ([SAD-07, sección 6](../../../Documentacion/Complementarios/planes/plan-organizacion-monorepositorio.md#6-un-desplegable-por-microservicio)) |
+| Desplegable | imagen `ms14-auditoria` ([SAD-07, sección 6](../../../Documentacion/Complementarios/planes/plan-organizacion-monorepositorio.md#6-un-desplegable-por-microservicio)) |
 | Responsable | Base de datos ([SAD-06, sección 11](../../../Documentacion/Arquitectura/3-vista-de-desarrollo/vista-de-desarrollo-july.md#11-reparto-del-trabajo)) |
 
 ## Qué va en esta carpeta
 
 ```text
 Ms14.Auditoria/
-├── July.Services.Auditoria/          proyecto del servicio en Vertical Slice (SAD-07, sección 5)
+├── src/                          servicio NestJS en Vertical Slice (SAD-07, sección 5)
 │   ├── <Clase de CLS-01>/        Models, ValueObjects, Features/<CasoDeUso>/v1, Contracts, Data, Dtos, Exceptions
-│   └── Shared/                   Data (DbContext del esquema, outbox), Clients, Extensions
-├── July.Services.Auditoria.Api/      host ASP.NET Core: solo compone
+│   ├── Shared/                   Data (Prisma sobre el esquema, outbox), Clients, Extensions
+│   └── main.ts                   arranque: solo compone
+├── package.json
 ├── Dockerfile
 └── Dockerfile.dev
 ```
