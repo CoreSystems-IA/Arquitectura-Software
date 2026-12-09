@@ -230,7 +230,7 @@ Cada decisión de July se apoya en un marco de referencia, en tres niveles: la *
 
 > Es el stack habitual del equipo CoreSystems-AI. **July se construye sobre este stack** ([SAD-04](Documentacion/Arquitectura/3-vista-de-desarrollo/stack-tecnologico-july.md), vigente desde la decisión D-07 de [REV-04](Documentacion/Complementarios/revisiones/revision-inconsistencias-repositorio.md)), con tres ajustes: React con Vite en lugar de Next.js, gateway e identidad con **WSO2** (requisitos de la cooperativa) y sin app móvil propia, porque July se integra con la que ya tiene la cooperativa.
 
-| Rol | 🌐 Web | 📱 Móvil | 🤖 Agentes / IA |
+| Rol | 🌐 Web | 📱 Móvil | 🤖 Agentes / 🤖IA |
 |---|---|---|---|
 | 🏗️ Arquitectura | Microservicios por capacidad desde el inicio | API-first compartida con web | Orquestación y MCP |
 | 🛡️ Seguridad | OWASP ASVS, OAuth 2.0 / OIDC | OWASP MASVS, almacenamiento seguro | Guardrails y auditoría |
