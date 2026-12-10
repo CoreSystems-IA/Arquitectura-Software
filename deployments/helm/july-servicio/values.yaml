@@ -7,7 +7,7 @@ servicio:
 
 imagen:
   repositorio: ""       # registro de la cooperativa/july/ms06-solicitud
-  etiqueta: ""          # versión de la imagen; la pone GitHub Actions
+  etiqueta: ""          # versión de nbgv; la pone Jenkins
   politica: IfNotPresent
 
 replicas: 1
@@ -27,7 +27,7 @@ puerto: 8080
 vault:
   activo: true
   rol: ""               # rol de Kubernetes en Vault; por omisión, el nombre del servicio
-  secretos: []          # - { archivo: postgres, ruta: "database/creds/ms06" }
+  secretos: []          # - { archivo: oracle, ruta: "database/creds/ms06" }
 
 # Servicios a los que puede llamar (árbol de SAD-06, sección 6). Todo lo demás queda bloqueado.
 llamaA: []

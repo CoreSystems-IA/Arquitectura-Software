@@ -10,21 +10,20 @@ Crea el lead y es el único que cambia su estado (`EstadoLead`). Recibe comandos
 | Tipo | Núcleo |
 | Capacidad | 1.2 Primer contacto · 3.2 Asignación y seguimiento |
 | Datos propios | `lead` |
-| Esquema de PostgreSQL | `ms05` |
+| Esquema de Oracle | `ms05` |
 | Sistemas externos | — (CRM por MS-11) |
 | Eventos que publica | `LeadRegistrado`, `LeadPrecalificado`, `LeadAsignado`, `LeadCerrado` |
-| Desplegable | imagen `ms05-leads` ([SAD-07, sección 6](../../../Documentacion/Complementarios/planes/plan-organizacion-monorepositorio.md#6-un-desplegable-por-microservicio)) |
+| Desplegable | imagen `ms05-leads`, host `July.Services.Leads.Api` ([SAD-07, sección 6](../../../Documentacion/Complementarios/planes/plan-organizacion-monorepositorio.md#6-un-desplegable-por-microservicio)) |
 | Responsable | Backend ([SAD-06, sección 11](../../../Documentacion/Arquitectura/3-vista-de-desarrollo/vista-de-desarrollo-july.md#11-reparto-del-trabajo)) |
 
 ## Qué va en esta carpeta
 
 ```text
 Ms05.Leads/
-├── src/                          servicio NestJS en Vertical Slice (SAD-07, sección 5)
+├── July.Services.Leads/          proyecto del servicio en Vertical Slice (SAD-07, sección 5)
 │   ├── <Clase de CLS-01>/        Models, ValueObjects, Features/<CasoDeUso>/v1, Contracts, Data, Dtos, Exceptions
-│   ├── Shared/                   Data (Prisma sobre el esquema, outbox), Clients, Extensions
-│   └── main.ts                   arranque: solo compone
-├── package.json
+│   └── Shared/                   Data (DbContext del esquema, outbox), Clients, Extensions
+├── July.Services.Leads.Api/      host ASP.NET Core: solo compone
 ├── Dockerfile
 └── Dockerfile.dev
 ```

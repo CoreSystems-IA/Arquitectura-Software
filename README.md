@@ -228,7 +228,7 @@ Cada decisión de July se apoya en un marco de referencia, en tres niveles: la *
 <a id="stack"></a>
 ## 🧱 Stack tecnológico (aplicación web + móvil)
 
-> Es el stack habitual del equipo CoreSystems-AI. **July se construye sobre este stack** ([SAD-04](Documentacion/Arquitectura/3-vista-de-desarrollo/stack-tecnologico-july.md), vigente desde la decisión D-07 de [REV-04](Documentacion/Complementarios/revisiones/revision-inconsistencias-repositorio.md)), con tres ajustes: React con Vite en lugar de Next.js, gateway e identidad con **WSO2** (requisitos de la cooperativa) y sin app móvil propia, porque July se integra con la que ya tiene la cooperativa.
+> Es el stack habitual del equipo CoreSystems-AI. **July se construye con las tecnologías de la cooperativa**: Angular y React, .NET 10, Oracle y Jenkins con Groovy ([SAD-05](Documentacion/Arquitectura/3-vista-de-desarrollo/stack_tecnologico_PJL.md), vigente desde la decisión D-01 de [REV-04](Documentacion/Complementarios/revisiones/revision-inconsistencias-repositorio.md)).
 
 | Rol | 🌐 Web | 📱 Móvil | 🤖 Agentes / 🤖IA |
 |---|---|---|---|
@@ -588,7 +588,7 @@ De **cada capacidad de nivel 3** a los atributos que crea, lee o actualiza: de d
 <a id="a10"></a>
 ## 10 · 🗄️ Modelo de datos
 
-Las clases «entidad» del diccionario llevadas a **tablas**, guiadas por el linaje: 26 tablas con sus claves, restricciones y bitácora encadenada. El DDL es la referencia lógica (probado en PostgreSQL 16); en July cada tabla vive en el esquema de PostgreSQL de su microservicio.
+Las clases «entidad» del diccionario llevadas a **tablas**, guiadas por el linaje: 26 tablas con sus claves, restricciones y bitácora encadenada. El DDL es la referencia lógica (probado en PostgreSQL 16); en July cada tabla vive en el esquema de Oracle de su microservicio.
 
 ![Modelo de datos de July](Documentacion/Arquitectura/1-vista-logica/10-modelo-de-datos/modelo-de-datos-july.png)
 
@@ -608,11 +608,11 @@ Las clases «entidad» del diccionario llevadas a **tablas**, guiadas por el lin
 | [Plan de trazabilidad unificada por flujo](Documentacion/Complementarios/planes/plan-trazabilidad-flujos-unificados.md) | REV-02 | Plan ejecutado (Aprobado) que alineó toda la cadena por flujo de valor, con sus reglas de verificación V1 a V8. |
 | [Seguridad frente a bots, suplantación y datos falsos](Documentacion/Complementarios/arquitectura/seguridad-bots-suplantacion-y-veracidad.md) | SAD-02 | Amenazas, verificación de identidad por niveles y hallazgos H1 a H4 (más la práctica H5). |
 | [Microservicios](Documentacion/Arquitectura/3-vista-de-desarrollo/microservicios-july.md) | SAD-03 | Los 14 microservicios a partir del mapa de capacidades, con su dueño de cada capacidad y tabla. |
-| [Stack tecnológico de July](Documentacion/Arquitectura/3-vista-de-desarrollo/stack-tecnologico-july.md) | SAD-04 | Stack vigente: React, WSO2, NestJS, FastAPI (MS-03), PostgreSQL y GitHub Actions. El stack sobre las tecnologías de la cooperativa ([SAD-05](Documentacion/Arquitectura/3-vista-de-desarrollo/stack_tecnologico_PJL.md)) queda obsoleto. |
+| [Stack tecnológico de July](Documentacion/Arquitectura/3-vista-de-desarrollo/stack_tecnologico_PJL.md) | SAD-05 | Stack vigente sobre las tecnologías de la cooperativa. [SAD-04](Documentacion/Arquitectura/3-vista-de-desarrollo/stack-tecnologico-july.md) queda obsoleto. |
 | [Vista de desarrollo](Documentacion/Arquitectura/3-vista-de-desarrollo/vista-de-desarrollo-july.md) | SAD-06 | Capas, componentes, dueño de cada método, reglas de dependencia, pruebas y reparto del trabajo. |
 | [Plan de organización del monorrepositorio](Documentacion/Complementarios/planes/plan-organizacion-monorepositorio.md) | SAD-07 | Árbol del repositorio, interior de cada servicio y etapas de construcción. |
 | [Revisión de la cadena completa](Documentacion/Complementarios/revisiones/revision-coherencia-trazabilidad-cadena-completa.md) | REV-03 | Hallazgos de coherencia y trazabilidad de la cadena 01 a 10. |
-| [Inconsistencias del repositorio y plan de cambios](Documentacion/Complementarios/revisiones/revision-inconsistencias-repositorio.md) | REV-04 | 24 inconsistencias, decisiones D-01 a D-07 y el estado de cada una. |
+| [Inconsistencias del repositorio y plan de cambios](Documentacion/Complementarios/revisiones/revision-inconsistencias-repositorio.md) | REV-04 | 24 inconsistencias, decisiones D-01 a D-06 y el estado de cada una. |
 | [Informes por rol](Documentacion/Complementarios/informesROL/) | INF-01 a INF-06 | Arquitectura, backend, frontend, UX/UI, base de datos y seguridad. |
 | [Guion de presentación](Documentacion/Complementarios/presentacion/guion-presentacion-readme.md) y [apuntes para la cooperativa](Documentacion/Complementarios/presentacion/apuntes-presentacion-cooperativa.md) | PRE-01, PRE-02 | Cómo presentar el README y July. |
 | [Guía del monorrepositorio](Documentacion/Complementarios/realizado/guia-carpetas-y-archivos-monorepositorio.md) y [registro de cambios](Documentacion/Complementarios/realizado/registro-cambios-monorepositorio.md) | REA-01, REA-02 | Lo ya hecho en el código y en la organización. |
@@ -629,15 +629,16 @@ Este repositorio es también el monorrepositorio de July ([SAD-07](Documentacion
 |---|---|
 | [`src/Services/`](src/Services) | Los 14 microservicios, una carpeta por servicio (`Ms01.Canales` a `Ms14.Auditoria`), y los tipos compartidos (`Shared`) |
 | [`src/Bffs/`](src/Bffs) | BFF del panel de la cooperativa |
-| [`src/UIs/`](src/UIs) | Panel de la cooperativa y widget del prospecto (React) |
+| [`src/UIs/`](src/UIs) | Panel de la cooperativa (Angular) y widget del prospecto (React) |
 | [`src/BuildingBlocks/`](src/BuildingBlocks) | Bibliotecas técnicas compartidas |
 | [`src/Contracts/`](src/Contracts) | Contratos OpenAPI y AsyncAPI |
+| [`src/Aspire/`](src/Aspire) | Entorno local con .NET Aspire |
 | [`tests/`](tests) | Pruebas por servicio, de contrato, de punta a punta y evaluaciones del modelo de lenguaje |
 | [`deployments/`](deployments) | Docker Compose, Helm, Terraform, WSO2 y archivos de configuración de la infraestructura |
-| [`scripts/`](scripts) | Scripts del `Makefile`, los hooks y GitHub Actions |
+| [`scripts/`](scripts) | Scripts del `Makefile`, los hooks y Jenkins |
 | [`_httpclients/`](_httpclients) | Archivos `.http` para probar las APIs a mano |
 
-En la raíz están los archivos que fijan cómo se compila y con qué herramientas. Hoy quedan los que no dependen del lenguaje (`Makefile`, `.editorconfig`, `.gitleaks.toml`, `.prettierrc`), **en pausa** hasta su etapa; la primera versión en .NET se borró al volver a SAD-04 ([SAD-07, sección 10.1](Documentacion/Complementarios/planes/plan-organizacion-monorepositorio.md#101-avance-de-la-etapa-0)).
+En la raíz están los archivos que fijan cómo se compila y con qué herramientas (`July.slnx`, `global.json`, `Directory.*.props`, `Makefile`, `Jenkinsfile`). Hay una primera versión de esa configuración y de la base de código, **en pausa** hasta su etapa ([SAD-07, sección 10.1](Documentacion/Complementarios/planes/plan-organizacion-monorepositorio.md#101-avance-de-la-etapa-0)).
 
 ---
 

@@ -1,9 +1,9 @@
 -- =============================================================================
 -- Modelo físico de datos de July · PostgreSQL 16
 -- ID: DAT-02 · Versión 1.1 · 2026-12-01 · Borrador
--- Estado: referencia lógica ejecutable. El físico vigente es PostgreSQL 16 con un
---         esquema por microservicio (SAD-04, decisión D-07 de REV-04); el reparto está
---         en DAT-01, sección 7.5, y repartir este DDL es el pendiente PO-09 de SAD-07.
+-- Estado: referencia lógica ejecutable. El físico vigente es Oracle con un esquema
+--         por microservicio (SAD-05); el reparto está en DAT-01, sección 7.5, y la
+--         traducción a Oracle es el pendiente PO-09 de SAD-07.
 -- Brechas: lo marcado «PROPUESTA B-NN» viene de una brecha de LIN-01 que aún no
 --          está en CLS-01 (decisión D5 de DAT-01, tomada en REV-04).
 -- Deriva de: DAT-01 (modelo-de-datos-july.md), CLS-01 (diccionario de datos),

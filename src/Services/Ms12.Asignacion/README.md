@@ -10,21 +10,20 @@ Se activa con `LeadSincronizado`: elige el asesor según línea, agencia y carga
 | Tipo | Núcleo |
 | Capacidad | 3.2 Asignación y seguimiento |
 | Datos propios | `asesor_comercial`, `asesor_linea`, `regla_negocio` de tipo ENRUTAMIENTO, `v_asesor_carga`; temporizadores («pendiente vencido») |
-| Esquema de PostgreSQL | `ms12` |
+| Esquema de Oracle | `ms12` |
 | Sistemas externos | — (avisos por MS-13) |
 | Eventos que publica | `AsesorAsignado`, `PlazoAtencionVencido`, `ReactivacionSolicitada` |
-| Desplegable | imagen `ms12-asignacion` ([SAD-07, sección 6](../../../Documentacion/Complementarios/planes/plan-organizacion-monorepositorio.md#6-un-desplegable-por-microservicio)) |
+| Desplegable | imagen `ms12-asignacion`, host `July.Services.Asignacion.Api` ([SAD-07, sección 6](../../../Documentacion/Complementarios/planes/plan-organizacion-monorepositorio.md#6-un-desplegable-por-microservicio)) |
 | Responsable | Backend ([SAD-06, sección 11](../../../Documentacion/Arquitectura/3-vista-de-desarrollo/vista-de-desarrollo-july.md#11-reparto-del-trabajo)) |
 
 ## Qué va en esta carpeta
 
 ```text
 Ms12.Asignacion/
-├── src/                          servicio NestJS en Vertical Slice (SAD-07, sección 5)
+├── July.Services.Asignacion/          proyecto del servicio en Vertical Slice (SAD-07, sección 5)
 │   ├── <Clase de CLS-01>/        Models, ValueObjects, Features/<CasoDeUso>/v1, Contracts, Data, Dtos, Exceptions
-│   ├── Shared/                   Data (Prisma sobre el esquema, outbox), Clients, Extensions
-│   └── main.ts                   arranque: solo compone
-├── package.json
+│   └── Shared/                   Data (DbContext del esquema, outbox), Clients, Extensions
+├── July.Services.Asignacion.Api/      host ASP.NET Core: solo compone
 ├── Dockerfile
 └── Dockerfile.dev
 ```

@@ -10,21 +10,20 @@ Publica las líneas de crédito versionadas (tasas, plazos, montos, palabras cla
 | Tipo | Soporte |
 | Capacidad | 2.2 Simulación financiera · 2.3 Precalificación |
 | Datos propios | `linea_credito`, `linea_credito_version`, `linea_plazo`, `linea_palabra_clave`, `linea_requisito` |
-| Esquema de PostgreSQL | `ms08` |
+| Esquema de Oracle | `ms08` |
 | Sistemas externos | — |
 | Eventos que publica | `CatalogoPublicado` |
-| Desplegable | imagen `ms08-catalogo` ([SAD-07, sección 6](../../../Documentacion/Complementarios/planes/plan-organizacion-monorepositorio.md#6-un-desplegable-por-microservicio)) |
+| Desplegable | imagen `ms08-catalogo`, host `July.Services.Catalogo.Api` ([SAD-07, sección 6](../../../Documentacion/Complementarios/planes/plan-organizacion-monorepositorio.md#6-un-desplegable-por-microservicio)) |
 | Responsable | Backend ([SAD-06, sección 11](../../../Documentacion/Arquitectura/3-vista-de-desarrollo/vista-de-desarrollo-july.md#11-reparto-del-trabajo)) |
 
 ## Qué va en esta carpeta
 
 ```text
 Ms08.Catalogo/
-├── src/                          servicio NestJS en Vertical Slice (SAD-07, sección 5)
+├── July.Services.Catalogo/          proyecto del servicio en Vertical Slice (SAD-07, sección 5)
 │   ├── <Clase de CLS-01>/        Models, ValueObjects, Features/<CasoDeUso>/v1, Contracts, Data, Dtos, Exceptions
-│   ├── Shared/                   Data (Prisma sobre el esquema, outbox), Clients, Extensions
-│   └── main.ts                   arranque: solo compone
-├── package.json
+│   └── Shared/                   Data (DbContext del esquema, outbox), Clients, Extensions
+├── July.Services.Catalogo.Api/      host ASP.NET Core: solo compone
 ├── Dockerfile
 └── Dockerfile.dev
 ```

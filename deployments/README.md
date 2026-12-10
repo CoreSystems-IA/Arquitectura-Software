@@ -4,7 +4,7 @@
 
 | Carpeta | Qué va |
 |---|---|
-| [`configs/`](configs) | Archivos que montan Compose y Helm: RabbitMQ, observabilidad |
+| [`configs/`](configs) | Archivos que montan Compose y Helm: Oracle, RabbitMQ, observabilidad |
 | [`docker-compose/`](docker-compose) | Infraestructura local y servicios en Docker |
 | [`helm/`](helm) | Chart de biblioteca común y un chart por microservicio |
 | [`terraform/`](terraform) | Red, clúster, bases y almacenamiento |

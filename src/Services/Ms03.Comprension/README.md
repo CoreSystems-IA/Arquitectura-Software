@@ -10,21 +10,20 @@ Servicio sin estado: recibe un texto de MS-02 y devuelve la intención y los val
 | Tipo | Soporte |
 | Capacidad | 1.2 Primer contacto |
 | Datos propios | Ninguno (sin estado). Lee palabras clave de MS-08 y preguntas frecuentes de MS-02 |
-| Esquema de PostgreSQL | — (sin estado) |
+| Esquema de Oracle | — (sin estado) |
 | Sistemas externos | Proveedor de LLM |
 | Eventos que publica | `IntencionDetectada` |
-| Desplegable | imagen `ms03-comprension` ([SAD-07, sección 6](../../../Documentacion/Complementarios/planes/plan-organizacion-monorepositorio.md#6-un-desplegable-por-microservicio)) |
+| Desplegable | imagen `ms03-comprension`, host `July.Services.Comprension.Api` ([SAD-07, sección 6](../../../Documentacion/Complementarios/planes/plan-organizacion-monorepositorio.md#6-un-desplegable-por-microservicio)) |
 | Responsable | Backend ([SAD-06, sección 11](../../../Documentacion/Arquitectura/3-vista-de-desarrollo/vista-de-desarrollo-july.md#11-reparto-del-trabajo)) |
 
 ## Qué va en esta carpeta
 
 ```text
 Ms03.Comprension/
-├── app/                          servicio FastAPI en Vertical Slice (SAD-07, sección 5), sin estado
+├── July.Services.Comprension/          proyecto del servicio en Vertical Slice (SAD-07, sección 5), sin estado
 │   ├── Features/<CasoDeUso>/v1   detectar la intención y extraer valores (CU 1.2.2.1)
-│   ├── Shared/                   Clients (AI Gateway hacia el proveedor de LLM y lectura de MS-08), Extensions
-│   └── main.py                   arranque: solo compone
-├── pyproject.toml
+│   └── Shared/                   Clients (AI Gateway hacia el proveedor de LLM y lectura de MS-08), Extensions
+├── July.Services.Comprension.Api/      host ASP.NET Core: solo compone
 ├── Dockerfile
 └── Dockerfile.dev
 ```

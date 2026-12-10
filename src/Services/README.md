@@ -2,7 +2,7 @@
 
 > **Estado:** carpeta de organización (etapa 0-A, [SAD-07, sección 10](../../Documentacion/Complementarios/planes/plan-organizacion-monorepositorio.md#10-plan-de-migración-por-etapas)). Cada subcarpeta indica en su README en qué etapa recibe su contenido.
 
-Una carpeta por microservicio de [SAD-03](../../Documentacion/Arquitectura/3-vista-de-desarrollo/microservicios-july.md). Cada una es un desplegable propio desde su etapa: host, imagen, chart y esquema de PostgreSQL (SAD-07, sección 6). Los servicios solo se hablan por red; ninguno referencia el código de otro.
+Una carpeta por microservicio de [SAD-03](../../Documentacion/Arquitectura/3-vista-de-desarrollo/microservicios-july.md). Cada una es un desplegable propio desde su etapa: host, imagen, chart y esquema de Oracle (SAD-07, sección 6). Los servicios solo se hablan por red; ninguno referencia el código de otro.
 
 | Carpeta | Microservicio | Etapa |
 |---|---|---|
