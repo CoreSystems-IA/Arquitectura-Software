@@ -30,3 +30,7 @@ appsettings.*.local.json
 .vscode/*
 !.vscode/extensions.json
 !.vscode/settings.json
+
+
+# Claude
+.claude/

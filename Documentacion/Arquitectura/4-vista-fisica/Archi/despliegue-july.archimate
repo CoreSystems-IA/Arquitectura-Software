@@ -16,7 +16,7 @@
       <documentation>SAD-03 y SAD-06, sección 4. Usa: Redis, RabbitMQ, Meta Graph API.</documentation>
     </element>
     <element xsi:type="archimate:ApplicationComponent" name="MS-02 Conversación" id="id-dep-ms-03">
-      <documentation>SAD-03 y SAD-06, sección 4. Usa: RabbitMQ, BullMQ, HTTP a MS-03 a MS-10.</documentation>
+      <documentation>SAD-03 y SAD-06, sección 4. Usa: RabbitMQ, Quartz.NET, HTTP a MS-03 a MS-10.</documentation>
     </element>
     <element xsi:type="archimate:ApplicationComponent" name="MS-03 Comprensión del lenguaje" id="id-dep-ms-04">
       <documentation>SAD-03 y SAD-06, sección 4. Usa: api-llm del AI Gateway.</documentation>
@@ -46,7 +46,7 @@
       <documentation>SAD-03 y SAD-06, sección 4. Usa: Micro Integrator (CRM), RabbitMQ.</documentation>
     </element>
     <element xsi:type="archimate:ApplicationComponent" name="MS-12 Asignación y seguimiento" id="id-dep-ms-13">
-      <documentation>SAD-03 y SAD-06, sección 4. Usa: RabbitMQ, BullMQ.</documentation>
+      <documentation>SAD-03 y SAD-06, sección 4. Usa: RabbitMQ, Quartz.NET.</documentation>
     </element>
     <element xsi:type="archimate:ApplicationComponent" name="MS-13 Notificaciones" id="id-dep-ms-14">
       <documentation>SAD-03 y SAD-06, sección 4. Usa: correo (SMTP), RabbitMQ.</documentation>
@@ -68,8 +68,8 @@
     </element>
     <element xsi:type="archimate:Device" name="Equipo del colaborador (agencia o matriz)" id="id-dep-device-03"/>
     <element xsi:type="archimate:SystemSoftware" name="Navegador web" id="id-dep-systemsoftware-03"/>
-    <element xsi:type="archimate:Artifact" name="panel-cooperativa (SPA · React 19 · Vite)" id="id-dep-artifact-02">
-      <documentation>Estáticos del panel; inicio de sesión con oidc-client-ts (Authorization Code + PKCE).</documentation>
+    <element xsi:type="archimate:Artifact" name="panel-cooperativa (SPA · Angular 21)" id="id-dep-artifact-02">
+      <documentation>Estáticos del panel; inicio de sesión con angular-auth-oidc-client (Authorization Code + PKCE).</documentation>
     </element>
     <element xsi:type="archimate:Device" name="Teléfono del socio" id="id-dep-device-04"/>
     <element xsi:type="archimate:SystemSoftware" name="App móvil de la cooperativa (existente, se integra)" id="id-dep-systemsoftware-04"/>
@@ -97,8 +97,37 @@
     <element xsi:type="archimate:Artifact" name="APIs v1: canal-whatsapp · canal-widget · panel · panel-tiempo-real · configuracion · app-movil" id="id-dep-artifact-03"/>
     <element xsi:type="archimate:Artifact" name="deployment.toml y políticas (JWT interno, firma de Meta, esquema OpenAPI, límites, traceparent)" id="id-dep-artifact-04"/>
     <element xsi:type="archimate:Artifact" name="api-llm: llave del proveedor · tope de tokens · registro del consumo" id="id-dep-artifact-05"/>
-    <element xsi:type="archimate:Node" name="Clúster Kubernetes (Helm)" id="id-dep-node-03"/>
-    <element xsi:type="archimate:Node" name="namespace wso2 (charts oficiales)" id="id-dep-node-04"/>
+    <element xsi:type="archimate:Node" name="Clúster Kubernetes (Helm) · nodos de trabajo ×N" id="id-dep-node-03"/>
+    <element xsi:type="archimate:Node" name="Plano de control de Kubernetes (×3)" id="id-dep-node-16">
+      <documentation>Guarda el estado del clúster y decide dónde y cuántos pods corren.</documentation>
+    </element>
+    <element xsi:type="archimate:SystemSoftware" name="kube-apiserver" id="id-dep-systemsoftware-21">
+      <documentation>Recibe los Deployments, Services, HPA, ConfigMaps y Secrets de cada micro (helm upgrade desde Jenkins).</documentation>
+    </element>
+    <element xsi:type="archimate:TechnologyInterface" name=":6443 API de Kubernetes" id="id-dep-technologyinterface-26"/>
+    <element xsi:type="archimate:SystemSoftware" name="etcd" id="id-dep-systemsoftware-22"/>
+    <element xsi:type="archimate:TechnologyInterface" name=":2379 etcd (TLS)" id="id-dep-technologyinterface-27"/>
+    <element xsi:type="archimate:SystemSoftware" name="kube-scheduler" id="id-dep-systemsoftware-23">
+      <documentation>Ubica cada pod en un nodo de trabajo.</documentation>
+    </element>
+    <element xsi:type="archimate:SystemSoftware" name="kube-controller-manager (Deployment · ReplicaSet · HPA)" id="id-dep-systemsoftware-24">
+      <documentation>Mantiene las réplicas de cada Deployment y las ajusta con el HPA según metrics-server.</documentation>
+    </element>
+    <element xsi:type="archimate:Node" name="namespace kube-system" id="id-dep-node-17"/>
+    <element xsi:type="archimate:SystemSoftware" name="metrics-server" id="id-dep-systemsoftware-25"/>
+    <element xsi:type="archimate:TechnologyInterface" name=":443 metrics.k8s.io" id="id-dep-technologyinterface-28"/>
+    <element xsi:type="archimate:SystemSoftware" name="CoreDNS" id="id-dep-systemsoftware-26">
+      <documentation>Resuelve los nombres de los Service de cada micro.</documentation>
+    </element>
+    <element xsi:type="archimate:TechnologyInterface" name=":53 DNS" id="id-dep-technologyinterface-29"/>
+    <element xsi:type="archimate:SystemSoftware" name="Agentes de cada nodo de trabajo: kubelet · kube-proxy · containerd" id="id-dep-systemsoftware-27"/>
+    <element xsi:type="archimate:TechnologyInterface" name=":10250 kubelet" id="id-dep-technologyinterface-30"/>
+    <element xsi:type="archimate:Node" name="Servidor API Manager · WSO2 API Manager 4.7" id="id-dep-node-04">
+      <documentation>Control Plane y Traffic Manager, con su propia base (BD de API Manager). El Universal Gateway y el AI Gateway son parte del API Manager y corren en el pool de borde.</documentation>
+    </element>
+    <element xsi:type="archimate:Node" name="Servidor de identidad" id="id-dep-node-14">
+      <documentation>Nodo propio, separado del API Manager (UML v1.5 de SAD-09). Usa su propia base (BD de identidad).</documentation>
+    </element>
     <element xsi:type="archimate:SystemSoftware" name="WSO2 API Control Plane (Publisher · Developer Portal)" id="id-dep-systemsoftware-07"/>
     <element xsi:type="archimate:TechnologyInterface" name=":9443 publicación de APIs" id="id-dep-technologyinterface-08"/>
     <element xsi:type="archimate:Artifact" name="proyectos de apictl (OpenAPI 3.1 de src/Contracts)" id="id-dep-artifact-06"/>
@@ -109,160 +138,208 @@
     <element xsi:type="archimate:SystemSoftware" name="WSO2 Identity Server 7.3 (×2)" id="id-dep-systemsoftware-09"/>
     <element xsi:type="archimate:TechnologyInterface" name=":9443 OIDC / OAuth 2.0 · Key Manager" id="id-dep-technologyinterface-10"/>
     <element xsi:type="archimate:Artifact" name="aplicaciones OIDC: panel (PKCE) y gateway · roles · agencias · MFA" id="id-dep-artifact-09"/>
-    <element xsi:type="archimate:SystemSoftware" name="WSO2 Micro Integrator 4.x" id="id-dep-systemsoftware-10"/>
+    <element xsi:type="archimate:Node" name="Servidor de integración (ESB)" id="id-dep-node-15">
+      <documentation>Nodo propio para el WSO2 Micro Integrator; no guarda estado.</documentation>
+    </element>
+    <element xsi:type="archimate:SystemSoftware" name="WSO2 Micro Integrator 4.x (Script Mediator en Groovy)" id="id-dep-systemsoftware-10"/>
     <element xsi:type="archimate:TechnologyInterface" name=":8253 integración core y CRM" id="id-dep-technologyinterface-11"/>
     <element xsi:type="archimate:Artifact" name="integracion-core.car (capa anticorrupción de MS-04)" id="id-dep-artifact-10"/>
     <element xsi:type="archimate:Artifact" name="integracion-crm.car (bandeja de salida de MS-11)" id="id-dep-artifact-11"/>
     <element xsi:type="archimate:Node" name="namespace july-produccion (NetworkPolicy según llamaA, árbol R-D1)" id="id-dep-node-05"/>
     <element xsi:type="archimate:TechnologyInterface" name=":8080 HTTP + JWT interno (traceparent)" id="id-dep-technologyinterface-12"/>
     <element xsi:type="archimate:Node" name="pod bff-panel" id="id-dep-pod-01">
-      <documentation>Esquema de PostgreSQL: —. Usa: WebSocket del panel; llama a los servicios.</documentation>
+      <documentation>Base de Oracle: —. Usa: WebSocket del panel; llama a los servicios.</documentation>
     </element>
-    <element xsi:type="archimate:SystemSoftware" name="Contenedor Node.js · NestJS" id="id-dep-rt-01"/>
+    <element xsi:type="archimate:Artifact" name="Deployment · HPA · ConfigMap · Secret" id="id-dep-artifact-43">
+      <documentation>Objetos de Kubernetes del micro, del chart july-servicio: Deployment, HPA (según values réplicas), ConfigMap y Secret (llenado desde Vault). El Service ClusterIP :8080 es su interfaz.</documentation>
+    </element>
+    <element xsi:type="archimate:SystemSoftware" name="Contenedor .NET 10 · ASP.NET Core" id="id-dep-rt-01"/>
     <element xsi:type="archimate:Artifact" name="bff-panel:‹versión›" id="id-dep-img-01">
-      <documentation>Imagen distroless firmada con Cosign; chart de Helm sobre july-servicio.</documentation>
+      <documentation>Imagen chiseled de .NET firmada con Cosign; chart de Helm sobre july-servicio.</documentation>
     </element>
-    <element xsi:type="archimate:TechnologyInterface" name=":8080 REST" id="id-dep-ti-01">
+    <element xsi:type="archimate:TechnologyInterface" name=":8080 REST (Service)" id="id-dep-ti-01">
       <documentation>Contrato OpenAPI 3.1 en src/Contracts/openapi.</documentation>
     </element>
     <element xsi:type="archimate:Node" name="pod ms01-canales · HPA 2–6" id="id-dep-pod-02">
-      <documentation>Esquema de PostgreSQL: ms01. Usa: Redis, RabbitMQ, Meta Graph API.</documentation>
+      <documentation>Base de Oracle: BD ms01. Usa: Redis, RabbitMQ, Meta Graph API.</documentation>
     </element>
-    <element xsi:type="archimate:SystemSoftware" name="Contenedor Node.js · NestJS" id="id-dep-rt-02"/>
+    <element xsi:type="archimate:Artifact" name="Deployment · HPA · ConfigMap · Secret" id="id-dep-artifact-44">
+      <documentation>Objetos de Kubernetes del micro, del chart july-servicio: Deployment, HPA (2–6 réplicas), ConfigMap y Secret (llenado desde Vault). El Service ClusterIP :8080 es su interfaz.</documentation>
+    </element>
+    <element xsi:type="archimate:SystemSoftware" name="Contenedor .NET 10 · ASP.NET Core" id="id-dep-rt-02"/>
     <element xsi:type="archimate:Artifact" name="ms01-canales:‹versión›" id="id-dep-img-02">
-      <documentation>Imagen distroless firmada con Cosign; chart de Helm sobre july-servicio.</documentation>
+      <documentation>Imagen chiseled de .NET firmada con Cosign; chart de Helm sobre july-servicio.</documentation>
     </element>
-    <element xsi:type="archimate:TechnologyInterface" name=":8080 REST" id="id-dep-ti-02">
+    <element xsi:type="archimate:TechnologyInterface" name=":8080 REST (Service)" id="id-dep-ti-02">
       <documentation>Contrato OpenAPI 3.1 en src/Contracts/openapi.</documentation>
     </element>
     <element xsi:type="archimate:Node" name="pod ms02-conversacion · HPA 2–6" id="id-dep-pod-03">
-      <documentation>Esquema de PostgreSQL: ms02. Usa: RabbitMQ, BullMQ, HTTP a MS-03 a MS-10.</documentation>
+      <documentation>Base de Oracle: BD ms02. Usa: RabbitMQ, Quartz.NET, HTTP a MS-03 a MS-10.</documentation>
     </element>
-    <element xsi:type="archimate:SystemSoftware" name="Contenedor Node.js · NestJS" id="id-dep-rt-03"/>
+    <element xsi:type="archimate:Artifact" name="Deployment · HPA · ConfigMap · Secret" id="id-dep-artifact-45">
+      <documentation>Objetos de Kubernetes del micro, del chart july-servicio: Deployment, HPA (2–6 réplicas), ConfigMap y Secret (llenado desde Vault). El Service ClusterIP :8080 es su interfaz.</documentation>
+    </element>
+    <element xsi:type="archimate:SystemSoftware" name="Contenedor .NET 10 · ASP.NET Core" id="id-dep-rt-03"/>
     <element xsi:type="archimate:Artifact" name="ms02-conversacion:‹versión›" id="id-dep-img-03">
-      <documentation>Imagen distroless firmada con Cosign; chart de Helm sobre july-servicio.</documentation>
+      <documentation>Imagen chiseled de .NET firmada con Cosign; chart de Helm sobre july-servicio.</documentation>
     </element>
-    <element xsi:type="archimate:TechnologyInterface" name=":8080 REST" id="id-dep-ti-03">
+    <element xsi:type="archimate:TechnologyInterface" name=":8080 REST (Service)" id="id-dep-ti-03">
       <documentation>Contrato OpenAPI 3.1 en src/Contracts/openapi.</documentation>
     </element>
     <element xsi:type="archimate:Node" name="pod ms03-comprension · HPA 2–6" id="id-dep-pod-04">
-      <documentation>Esquema de PostgreSQL: — (sin estado). Usa: api-llm del AI Gateway.</documentation>
+      <documentation>Base de Oracle: — (sin estado). Usa: api-llm del AI Gateway.</documentation>
     </element>
-    <element xsi:type="archimate:SystemSoftware" name="Contenedor Python 3.12 · FastAPI" id="id-dep-rt-04"/>
+    <element xsi:type="archimate:Artifact" name="Deployment · HPA · ConfigMap · Secret" id="id-dep-artifact-46">
+      <documentation>Objetos de Kubernetes del micro, del chart july-servicio: Deployment, HPA (2–6 réplicas), ConfigMap y Secret (llenado desde Vault). El Service ClusterIP :8080 es su interfaz.</documentation>
+    </element>
+    <element xsi:type="archimate:SystemSoftware" name="Contenedor .NET 10 · Extensions.AI" id="id-dep-rt-04"/>
     <element xsi:type="archimate:Artifact" name="ms03-comprension:‹versión›" id="id-dep-img-04">
-      <documentation>Imagen distroless firmada con Cosign; chart de Helm sobre july-servicio.</documentation>
+      <documentation>Imagen chiseled de .NET firmada con Cosign; chart de Helm sobre july-servicio.</documentation>
     </element>
-    <element xsi:type="archimate:TechnologyInterface" name=":8080 REST" id="id-dep-ti-04">
+    <element xsi:type="archimate:TechnologyInterface" name=":8080 REST (Service)" id="id-dep-ti-04">
       <documentation>Contrato OpenAPI 3.1 en src/Contracts/openapi.</documentation>
     </element>
     <element xsi:type="archimate:Node" name="pod ms04-prospectos" id="id-dep-pod-05">
-      <documentation>Esquema de PostgreSQL: ms04. Usa: Micro Integrator (core), Vault.</documentation>
+      <documentation>Base de Oracle: BD ms04. Usa: Micro Integrator (core), Vault.</documentation>
     </element>
-    <element xsi:type="archimate:SystemSoftware" name="Contenedor Node.js · NestJS" id="id-dep-rt-05"/>
+    <element xsi:type="archimate:Artifact" name="Deployment · HPA · ConfigMap · Secret" id="id-dep-artifact-47">
+      <documentation>Objetos de Kubernetes del micro, del chart july-servicio: Deployment, HPA (según values réplicas), ConfigMap y Secret (llenado desde Vault). El Service ClusterIP :8080 es su interfaz.</documentation>
+    </element>
+    <element xsi:type="archimate:SystemSoftware" name="Contenedor .NET 10 · ASP.NET Core" id="id-dep-rt-05"/>
     <element xsi:type="archimate:Artifact" name="ms04-prospectos:‹versión›" id="id-dep-img-05">
-      <documentation>Imagen distroless firmada con Cosign; chart de Helm sobre july-servicio.</documentation>
+      <documentation>Imagen chiseled de .NET firmada con Cosign; chart de Helm sobre july-servicio.</documentation>
     </element>
-    <element xsi:type="archimate:TechnologyInterface" name=":8080 REST" id="id-dep-ti-05">
+    <element xsi:type="archimate:TechnologyInterface" name=":8080 REST (Service)" id="id-dep-ti-05">
       <documentation>Contrato OpenAPI 3.1 en src/Contracts/openapi.</documentation>
     </element>
     <element xsi:type="archimate:Node" name="pod ms05-leads" id="id-dep-pod-06">
-      <documentation>Esquema de PostgreSQL: ms05. Usa: RabbitMQ (único escritor de Lead).</documentation>
+      <documentation>Base de Oracle: BD ms05. Usa: RabbitMQ (único escritor de Lead).</documentation>
     </element>
-    <element xsi:type="archimate:SystemSoftware" name="Contenedor Node.js · NestJS" id="id-dep-rt-06"/>
+    <element xsi:type="archimate:Artifact" name="Deployment · HPA · ConfigMap · Secret" id="id-dep-artifact-48">
+      <documentation>Objetos de Kubernetes del micro, del chart july-servicio: Deployment, HPA (según values réplicas), ConfigMap y Secret (llenado desde Vault). El Service ClusterIP :8080 es su interfaz.</documentation>
+    </element>
+    <element xsi:type="archimate:SystemSoftware" name="Contenedor .NET 10 · ASP.NET Core" id="id-dep-rt-06"/>
     <element xsi:type="archimate:Artifact" name="ms05-leads:‹versión›" id="id-dep-img-06">
-      <documentation>Imagen distroless firmada con Cosign; chart de Helm sobre july-servicio.</documentation>
+      <documentation>Imagen chiseled de .NET firmada con Cosign; chart de Helm sobre july-servicio.</documentation>
     </element>
-    <element xsi:type="archimate:TechnologyInterface" name=":8080 REST" id="id-dep-ti-06">
+    <element xsi:type="archimate:TechnologyInterface" name=":8080 REST (Service)" id="id-dep-ti-06">
       <documentation>Contrato OpenAPI 3.1 en src/Contracts/openapi.</documentation>
     </element>
     <element xsi:type="archimate:Node" name="pod ms06-solicitud" id="id-dep-pod-07">
-      <documentation>Esquema de PostgreSQL: ms06. Usa: RabbitMQ, almacén S3.</documentation>
+      <documentation>Base de Oracle: BD ms06. Usa: RabbitMQ, almacén S3.</documentation>
     </element>
-    <element xsi:type="archimate:SystemSoftware" name="Contenedor Node.js · NestJS" id="id-dep-rt-07"/>
+    <element xsi:type="archimate:Artifact" name="Deployment · HPA · ConfigMap · Secret" id="id-dep-artifact-49">
+      <documentation>Objetos de Kubernetes del micro, del chart july-servicio: Deployment, HPA (según values réplicas), ConfigMap y Secret (llenado desde Vault). El Service ClusterIP :8080 es su interfaz.</documentation>
+    </element>
+    <element xsi:type="archimate:SystemSoftware" name="Contenedor .NET 10 · ASP.NET Core" id="id-dep-rt-07"/>
     <element xsi:type="archimate:Artifact" name="ms06-solicitud:‹versión›" id="id-dep-img-07">
-      <documentation>Imagen distroless firmada con Cosign; chart de Helm sobre july-servicio.</documentation>
+      <documentation>Imagen chiseled de .NET firmada con Cosign; chart de Helm sobre july-servicio.</documentation>
     </element>
-    <element xsi:type="archimate:TechnologyInterface" name=":8080 REST" id="id-dep-ti-07">
+    <element xsi:type="archimate:TechnologyInterface" name=":8080 REST (Service)" id="id-dep-ti-07">
       <documentation>Contrato OpenAPI 3.1 en src/Contracts/openapi.</documentation>
     </element>
     <element xsi:type="archimate:Node" name="pod ms07-simulacion" id="id-dep-pod-08">
-      <documentation>Esquema de PostgreSQL: ms07. Usa: HTTP a MS-08.</documentation>
+      <documentation>Base de Oracle: BD ms07. Usa: HTTP a MS-08.</documentation>
     </element>
-    <element xsi:type="archimate:SystemSoftware" name="Contenedor Node.js · NestJS" id="id-dep-rt-08"/>
+    <element xsi:type="archimate:Artifact" name="Deployment · HPA · ConfigMap · Secret" id="id-dep-artifact-50">
+      <documentation>Objetos de Kubernetes del micro, del chart july-servicio: Deployment, HPA (según values réplicas), ConfigMap y Secret (llenado desde Vault). El Service ClusterIP :8080 es su interfaz.</documentation>
+    </element>
+    <element xsi:type="archimate:SystemSoftware" name="Contenedor .NET 10 · ASP.NET Core" id="id-dep-rt-08"/>
     <element xsi:type="archimate:Artifact" name="ms07-simulacion:‹versión›" id="id-dep-img-08">
-      <documentation>Imagen distroless firmada con Cosign; chart de Helm sobre july-servicio.</documentation>
+      <documentation>Imagen chiseled de .NET firmada con Cosign; chart de Helm sobre july-servicio.</documentation>
     </element>
-    <element xsi:type="archimate:TechnologyInterface" name=":8080 REST" id="id-dep-ti-08">
+    <element xsi:type="archimate:TechnologyInterface" name=":8080 REST (Service)" id="id-dep-ti-08">
       <documentation>Contrato OpenAPI 3.1 en src/Contracts/openapi.</documentation>
     </element>
     <element xsi:type="archimate:Node" name="pod ms08-catalogo" id="id-dep-pod-09">
-      <documentation>Esquema de PostgreSQL: ms08. Usa: Redis (caché), RabbitMQ.</documentation>
+      <documentation>Base de Oracle: BD ms08. Usa: Redis (caché), RabbitMQ.</documentation>
     </element>
-    <element xsi:type="archimate:SystemSoftware" name="Contenedor Node.js · NestJS" id="id-dep-rt-09"/>
+    <element xsi:type="archimate:Artifact" name="Deployment · HPA · ConfigMap · Secret" id="id-dep-artifact-51">
+      <documentation>Objetos de Kubernetes del micro, del chart july-servicio: Deployment, HPA (según values réplicas), ConfigMap y Secret (llenado desde Vault). El Service ClusterIP :8080 es su interfaz.</documentation>
+    </element>
+    <element xsi:type="archimate:SystemSoftware" name="Contenedor .NET 10 · ASP.NET Core" id="id-dep-rt-09"/>
     <element xsi:type="archimate:Artifact" name="ms08-catalogo:‹versión›" id="id-dep-img-09">
-      <documentation>Imagen distroless firmada con Cosign; chart de Helm sobre july-servicio.</documentation>
+      <documentation>Imagen chiseled de .NET firmada con Cosign; chart de Helm sobre july-servicio.</documentation>
     </element>
-    <element xsi:type="archimate:TechnologyInterface" name=":8080 REST" id="id-dep-ti-09">
+    <element xsi:type="archimate:TechnologyInterface" name=":8080 REST (Service)" id="id-dep-ti-09">
       <documentation>Contrato OpenAPI 3.1 en src/Contracts/openapi.</documentation>
     </element>
     <element xsi:type="archimate:Node" name="pod ms09-precalificacion" id="id-dep-pod-10">
-      <documentation>Esquema de PostgreSQL: ms09. Usa: RabbitMQ, HTTP a MS-08.</documentation>
+      <documentation>Base de Oracle: BD ms09. Usa: RabbitMQ, HTTP a MS-08.</documentation>
     </element>
-    <element xsi:type="archimate:SystemSoftware" name="Contenedor Node.js · NestJS" id="id-dep-rt-10"/>
+    <element xsi:type="archimate:Artifact" name="Deployment · HPA · ConfigMap · Secret" id="id-dep-artifact-52">
+      <documentation>Objetos de Kubernetes del micro, del chart july-servicio: Deployment, HPA (según values réplicas), ConfigMap y Secret (llenado desde Vault). El Service ClusterIP :8080 es su interfaz.</documentation>
+    </element>
+    <element xsi:type="archimate:SystemSoftware" name="Contenedor .NET 10 · ASP.NET Core" id="id-dep-rt-10"/>
     <element xsi:type="archimate:Artifact" name="ms09-precalificacion:‹versión›" id="id-dep-img-10">
-      <documentation>Imagen distroless firmada con Cosign; chart de Helm sobre july-servicio.</documentation>
+      <documentation>Imagen chiseled de .NET firmada con Cosign; chart de Helm sobre july-servicio.</documentation>
     </element>
-    <element xsi:type="archimate:TechnologyInterface" name=":8080 REST" id="id-dep-ti-10">
+    <element xsi:type="archimate:TechnologyInterface" name=":8080 REST (Service)" id="id-dep-ti-10">
       <documentation>Contrato OpenAPI 3.1 en src/Contracts/openapi.</documentation>
     </element>
     <element xsi:type="archimate:Node" name="pod ms10-agenda" id="id-dep-pod-11">
-      <documentation>Esquema de PostgreSQL: ms10. Usa: RabbitMQ.</documentation>
+      <documentation>Base de Oracle: BD ms10. Usa: RabbitMQ.</documentation>
     </element>
-    <element xsi:type="archimate:SystemSoftware" name="Contenedor Node.js · NestJS" id="id-dep-rt-11"/>
+    <element xsi:type="archimate:Artifact" name="Deployment · HPA · ConfigMap · Secret" id="id-dep-artifact-53">
+      <documentation>Objetos de Kubernetes del micro, del chart july-servicio: Deployment, HPA (según values réplicas), ConfigMap y Secret (llenado desde Vault). El Service ClusterIP :8080 es su interfaz.</documentation>
+    </element>
+    <element xsi:type="archimate:SystemSoftware" name="Contenedor .NET 10 · ASP.NET Core" id="id-dep-rt-11"/>
     <element xsi:type="archimate:Artifact" name="ms10-agenda:‹versión›" id="id-dep-img-11">
-      <documentation>Imagen distroless firmada con Cosign; chart de Helm sobre july-servicio.</documentation>
+      <documentation>Imagen chiseled de .NET firmada con Cosign; chart de Helm sobre july-servicio.</documentation>
     </element>
-    <element xsi:type="archimate:TechnologyInterface" name=":8080 REST" id="id-dep-ti-11">
+    <element xsi:type="archimate:TechnologyInterface" name=":8080 REST (Service)" id="id-dep-ti-11">
       <documentation>Contrato OpenAPI 3.1 en src/Contracts/openapi.</documentation>
     </element>
     <element xsi:type="archimate:Node" name="pod ms11-entrega" id="id-dep-pod-12">
-      <documentation>Esquema de PostgreSQL: ms11. Usa: Micro Integrator (CRM), RabbitMQ.</documentation>
+      <documentation>Base de Oracle: BD ms11. Usa: Micro Integrator (CRM), RabbitMQ.</documentation>
     </element>
-    <element xsi:type="archimate:SystemSoftware" name="Contenedor Node.js · NestJS" id="id-dep-rt-12"/>
+    <element xsi:type="archimate:Artifact" name="Deployment · HPA · ConfigMap · Secret" id="id-dep-artifact-54">
+      <documentation>Objetos de Kubernetes del micro, del chart july-servicio: Deployment, HPA (según values réplicas), ConfigMap y Secret (llenado desde Vault). El Service ClusterIP :8080 es su interfaz.</documentation>
+    </element>
+    <element xsi:type="archimate:SystemSoftware" name="Contenedor .NET 10 · ASP.NET Core" id="id-dep-rt-12"/>
     <element xsi:type="archimate:Artifact" name="ms11-entrega:‹versión›" id="id-dep-img-12">
-      <documentation>Imagen distroless firmada con Cosign; chart de Helm sobre july-servicio.</documentation>
+      <documentation>Imagen chiseled de .NET firmada con Cosign; chart de Helm sobre july-servicio.</documentation>
     </element>
-    <element xsi:type="archimate:TechnologyInterface" name=":8080 REST" id="id-dep-ti-12">
+    <element xsi:type="archimate:TechnologyInterface" name=":8080 REST (Service)" id="id-dep-ti-12">
       <documentation>Contrato OpenAPI 3.1 en src/Contracts/openapi.</documentation>
     </element>
     <element xsi:type="archimate:Node" name="pod ms12-asignacion" id="id-dep-pod-13">
-      <documentation>Esquema de PostgreSQL: ms12. Usa: RabbitMQ, BullMQ.</documentation>
+      <documentation>Base de Oracle: BD ms12. Usa: RabbitMQ, Quartz.NET.</documentation>
     </element>
-    <element xsi:type="archimate:SystemSoftware" name="Contenedor Node.js · NestJS" id="id-dep-rt-13"/>
+    <element xsi:type="archimate:Artifact" name="Deployment · HPA · ConfigMap · Secret" id="id-dep-artifact-55">
+      <documentation>Objetos de Kubernetes del micro, del chart july-servicio: Deployment, HPA (según values réplicas), ConfigMap y Secret (llenado desde Vault). El Service ClusterIP :8080 es su interfaz.</documentation>
+    </element>
+    <element xsi:type="archimate:SystemSoftware" name="Contenedor .NET 10 · ASP.NET Core" id="id-dep-rt-13"/>
     <element xsi:type="archimate:Artifact" name="ms12-asignacion:‹versión›" id="id-dep-img-13">
-      <documentation>Imagen distroless firmada con Cosign; chart de Helm sobre july-servicio.</documentation>
+      <documentation>Imagen chiseled de .NET firmada con Cosign; chart de Helm sobre july-servicio.</documentation>
     </element>
-    <element xsi:type="archimate:TechnologyInterface" name=":8080 REST" id="id-dep-ti-13">
+    <element xsi:type="archimate:TechnologyInterface" name=":8080 REST (Service)" id="id-dep-ti-13">
       <documentation>Contrato OpenAPI 3.1 en src/Contracts/openapi.</documentation>
     </element>
     <element xsi:type="archimate:Node" name="pod ms13-notificaciones" id="id-dep-pod-14">
-      <documentation>Esquema de PostgreSQL: ms13. Usa: correo (SMTP), RabbitMQ.</documentation>
+      <documentation>Base de Oracle: BD ms13. Usa: correo (SMTP), RabbitMQ.</documentation>
     </element>
-    <element xsi:type="archimate:SystemSoftware" name="Contenedor Node.js · NestJS" id="id-dep-rt-14"/>
+    <element xsi:type="archimate:Artifact" name="Deployment · HPA · ConfigMap · Secret" id="id-dep-artifact-56">
+      <documentation>Objetos de Kubernetes del micro, del chart july-servicio: Deployment, HPA (según values réplicas), ConfigMap y Secret (llenado desde Vault). El Service ClusterIP :8080 es su interfaz.</documentation>
+    </element>
+    <element xsi:type="archimate:SystemSoftware" name="Contenedor .NET 10 · ASP.NET Core" id="id-dep-rt-14"/>
     <element xsi:type="archimate:Artifact" name="ms13-notificaciones:‹versión›" id="id-dep-img-14">
-      <documentation>Imagen distroless firmada con Cosign; chart de Helm sobre july-servicio.</documentation>
+      <documentation>Imagen chiseled de .NET firmada con Cosign; chart de Helm sobre july-servicio.</documentation>
     </element>
-    <element xsi:type="archimate:TechnologyInterface" name=":8080 REST" id="id-dep-ti-14">
+    <element xsi:type="archimate:TechnologyInterface" name=":8080 REST (Service)" id="id-dep-ti-14">
       <documentation>Contrato OpenAPI 3.1 en src/Contracts/openapi.</documentation>
     </element>
     <element xsi:type="archimate:Node" name="pod ms14-auditoria" id="id-dep-pod-15">
-      <documentation>Esquema de PostgreSQL: ms14. Usa: RabbitMQ (solo consume).</documentation>
+      <documentation>Base de Oracle: BD ms14. Usa: RabbitMQ (solo consume).</documentation>
     </element>
-    <element xsi:type="archimate:SystemSoftware" name="Contenedor Node.js · NestJS" id="id-dep-rt-15"/>
+    <element xsi:type="archimate:Artifact" name="Deployment · HPA · ConfigMap · Secret" id="id-dep-artifact-57">
+      <documentation>Objetos de Kubernetes del micro, del chart july-servicio: Deployment, HPA (según values réplicas), ConfigMap y Secret (llenado desde Vault). El Service ClusterIP :8080 es su interfaz.</documentation>
+    </element>
+    <element xsi:type="archimate:SystemSoftware" name="Contenedor .NET 10 · ASP.NET Core" id="id-dep-rt-15"/>
     <element xsi:type="archimate:Artifact" name="ms14-auditoria:‹versión›" id="id-dep-img-15">
-      <documentation>Imagen distroless firmada con Cosign; chart de Helm sobre july-servicio.</documentation>
+      <documentation>Imagen chiseled de .NET firmada con Cosign; chart de Helm sobre july-servicio.</documentation>
     </element>
-    <element xsi:type="archimate:TechnologyInterface" name=":8080 REST" id="id-dep-ti-15">
+    <element xsi:type="archimate:TechnologyInterface" name=":8080 REST (Service)" id="id-dep-ti-15">
       <documentation>Contrato OpenAPI 3.1 en src/Contracts/openapi.</documentation>
     </element>
     <element xsi:type="archimate:Node" name="namespace plataforma" id="id-dep-node-06"/>
@@ -271,10 +348,10 @@
     <element xsi:type="archimate:Artifact" name="definitions.json: exchanges y colas (outbox)" id="id-dep-artifact-12"/>
     <element xsi:type="archimate:SystemSoftware" name="Redis 7" id="id-dep-systemsoftware-12"/>
     <element xsi:type="archimate:TechnologyInterface" name=":6379 RESP (TLS)" id="id-dep-technologyinterface-14"/>
-    <element xsi:type="archimate:Artifact" name="cola de entrada, dedup:idExterno, caché, BullMQ" id="id-dep-artifact-13"/>
+    <element xsi:type="archimate:Artifact" name="cola de entrada, dedup:idExterno, caché" id="id-dep-artifact-13"/>
     <element xsi:type="archimate:SystemSoftware" name="HashiCorp Vault" id="id-dep-systemsoftware-13"/>
     <element xsi:type="archimate:TechnologyInterface" name=":8200 API de secretos" id="id-dep-technologyinterface-15"/>
-    <element xsi:type="archimate:Artifact" name="credenciales de PostgreSQL y llaves de cifrado" id="id-dep-artifact-14"/>
+    <element xsi:type="archimate:Artifact" name="credenciales de Oracle y llaves de cifrado" id="id-dep-artifact-14"/>
     <element xsi:type="archimate:SystemSoftware" name="OpenTelemetry Collector" id="id-dep-systemsoftware-14"/>
     <element xsi:type="archimate:TechnologyInterface" name=":4317 OTLP gRPC" id="id-dep-technologyinterface-16"/>
     <element xsi:type="archimate:Artifact" name="otel-collector.yaml: trazas, métricas, registros" id="id-dep-artifact-15"/>
@@ -282,16 +359,29 @@
     <element xsi:type="archimate:TechnologyInterface" name=":9090 Prometheus · :3000 Grafana" id="id-dep-technologyinterface-17"/>
     <element xsi:type="archimate:Artifact" name="tableros de Grafana" id="id-dep-artifact-16"/>
     <element xsi:type="archimate:Node" name="Plataforma de datos" id="id-dep-node-07"/>
-    <element xsi:type="archimate:SystemSoftware" name="PostgreSQL 16 de WSO2 (instancia separada)" id="id-dep-systemsoftware-16"/>
-    <element xsi:type="archimate:TechnologyInterface" name=":5432 JDBC" id="id-dep-technologyinterface-18"/>
-    <element xsi:type="archimate:Artifact" name="registro · usuarios · analítica de WSO2" id="id-dep-artifact-17"/>
-    <element xsi:type="archimate:SystemSoftware" name="PostgreSQL 16 de July (pgcrypto · pgvector)" id="id-dep-systemsoftware-17"/>
-    <element xsi:type="archimate:TechnologyInterface" name=":5432 PostgreSQL (TLS) · un usuario por esquema" id="id-dep-technologyinterface-19"/>
-    <element xsi:type="archimate:Artifact" name="esquemas ms01, ms02, ms04 a ms14 (MS-03 no guarda estado)" id="id-dep-artifact-18"/>
-    <element xsi:type="archimate:Artifact" name="migraciones (Prisma o Drizzle; Alembic en MS-03) desde DAT-02" id="id-dep-artifact-19"/>
-    <element xsi:type="archimate:Artifact" name="tablas outbox por esquema · bitácora evento SHA-256 (ms14)" id="id-dep-artifact-20"/>
-    <element xsi:type="archimate:Artifact" name="pgvector: preguntas frecuentes (MS-03 lee)" id="id-dep-artifact-21"/>
-    <element xsi:type="archimate:SystemSoftware" name="pgBackRest" id="id-dep-systemsoftware-18"/>
+    <element xsi:type="archimate:SystemSoftware" name="Oracle Database de WSO2 (PDB separada)" id="id-dep-systemsoftware-16"/>
+    <element xsi:type="archimate:TechnologyInterface" name=":2484 JDBC (TCPS)" id="id-dep-technologyinterface-18"/>
+    <element xsi:type="archimate:Artifact" name="BD de API Manager (registro y analítica)" id="id-dep-artifact-17"/>
+    <element xsi:type="archimate:Artifact" name="BD de identidad (usuarios, roles y agencias)" id="id-dep-artifact-30"/>
+    <element xsi:type="archimate:SystemSoftware" name="Oracle Database de July (TDE · AI Vector Search) · una base por microservicio" id="id-dep-systemsoftware-17"/>
+    <element xsi:type="archimate:TechnologyInterface" name=":2484 Oracle Net (TCPS) · cada servicio solo a su base" id="id-dep-technologyinterface-19"/>
+    <element xsi:type="archimate:Artifact" name="BD ms01 · Canales" id="id-dep-artifact-18"/>
+    <element xsi:type="archimate:Artifact" name="BD ms02 · Conversación y FAQ" id="id-dep-artifact-31"/>
+    <element xsi:type="archimate:Artifact" name="BD ms04 · Prospectos" id="id-dep-artifact-32"/>
+    <element xsi:type="archimate:Artifact" name="BD ms05 · Leads" id="id-dep-artifact-33"/>
+    <element xsi:type="archimate:Artifact" name="BD ms06 · Solicitud" id="id-dep-artifact-34"/>
+    <element xsi:type="archimate:Artifact" name="BD ms07 · Simulación" id="id-dep-artifact-35"/>
+    <element xsi:type="archimate:Artifact" name="BD ms08 · Catálogo" id="id-dep-artifact-36"/>
+    <element xsi:type="archimate:Artifact" name="BD ms09 · Precalificación" id="id-dep-artifact-37"/>
+    <element xsi:type="archimate:Artifact" name="BD ms10 · Agenda" id="id-dep-artifact-38"/>
+    <element xsi:type="archimate:Artifact" name="BD ms11 · Entrega" id="id-dep-artifact-39"/>
+    <element xsi:type="archimate:Artifact" name="BD ms12 · Asignación" id="id-dep-artifact-40"/>
+    <element xsi:type="archimate:Artifact" name="BD ms13 · Notificaciones" id="id-dep-artifact-41"/>
+    <element xsi:type="archimate:Artifact" name="BD ms14 · Auditoría" id="id-dep-artifact-42"/>
+    <element xsi:type="archimate:Artifact" name="migraciones de EF Core por base (revisadas por el DBA) desde DAT-02 traducido a Oracle" id="id-dep-artifact-19"/>
+    <element xsi:type="archimate:Artifact" name="tablas outbox y de Quartz.NET en cada base · bitácora evento SHA-256 (BD ms14)" id="id-dep-artifact-20"/>
+    <element xsi:type="archimate:Artifact" name="AI Vector Search: preguntas frecuentes en BD ms02 (MS-02 las pasa a MS-03)" id="id-dep-artifact-21"/>
+    <element xsi:type="archimate:SystemSoftware" name="Oracle RMAN (Data Guard si existe)" id="id-dep-systemsoftware-18"/>
     <element xsi:type="archimate:Artifact" name="copias y recuperación a un punto en el tiempo" id="id-dep-artifact-22"/>
     <element xsi:type="archimate:Node" name="Almacén de objetos compatible con S3 (cifrado)" id="id-dep-node-08"/>
     <element xsi:type="archimate:TechnologyInterface" name=":443 API S3 (HTTPS)" id="id-dep-technologyinterface-20"/>
@@ -308,13 +398,13 @@
     <element xsi:type="archimate:TechnologyInterface" name=":587 SMTP (STARTTLS)" id="id-dep-technologyinterface-24"/>
     <element xsi:type="archimate:Node" name="Meta Graph API (envío de mensajes)" id="id-dep-node-13"/>
     <element xsi:type="archimate:TechnologyInterface" name=":443 HTTPS" id="id-dep-technologyinterface-25"/>
-    <element xsi:type="archimate:SystemSoftware" name="GitHub Actions" id="id-dep-systemsoftware-19"/>
-    <element xsi:type="archimate:Artifact" name="flujos de trabajo (pruebas Jest y Pytest, compilación del frontend)" id="id-dep-artifact-24"/>
+    <element xsi:type="archimate:SystemSoftware" name="Jenkins (tuberías en Groovy)" id="id-dep-systemsoftware-19"/>
+    <element xsi:type="archimate:Artifact" name="Jenkinsfile y shared library en Groovy (dotnet test, ng test, Vitest)" id="id-dep-artifact-24"/>
     <element xsi:type="archimate:Artifact" name="análisis: Semgrep · SonarQube · Trivy · OWASP ZAP" id="id-dep-artifact-25"/>
     <element xsi:type="archimate:Artifact" name="helm · apictl · cosign · Terraform" id="id-dep-artifact-26"/>
     <element xsi:type="archimate:SystemSoftware" name="Registro de imágenes OCI" id="id-dep-systemsoftware-20"/>
-    <element xsi:type="archimate:Artifact" name="15 imágenes distroless firmadas con Cosign (bff-panel, ms01-canales … ms14-auditoria)" id="id-dep-artifact-27"/>
-    <element xsi:type="archimate:Artifact" name="charts de Helm por servicio sobre july-servicio + values-&lt;entorno&gt;.yaml" id="id-dep-artifact-28"/>
+    <element xsi:type="archimate:Artifact" name="15 imágenes chiseled de .NET firmadas con Cosign (bff-panel, ms01-canales … ms14-auditoria)" id="id-dep-artifact-27"/>
+    <element xsi:type="archimate:Artifact" name="charts de Helm por servicio sobre july-servicio + values-&lt;entorno>.yaml" id="id-dep-artifact-28"/>
     <element xsi:type="archimate:Artifact" name="estáticos del panel y del widget" id="id-dep-artifact-29"/>
   </folder>
   <folder name="Motivation" id="id-dep-f-motivation" type="motivation"/>
@@ -365,10 +455,10 @@
     <element xsi:type="archimate:CompositionRelationship" id="id-dep-r-35" source="id-dep-node-04" target="id-dep-systemsoftware-08"/>
     <element xsi:type="archimate:CompositionRelationship" id="id-dep-r-36" source="id-dep-systemsoftware-08" target="id-dep-technologyinterface-09"/>
     <element xsi:type="archimate:AssignmentRelationship" id="id-dep-r-37" source="id-dep-systemsoftware-08" target="id-dep-artifact-08"/>
-    <element xsi:type="archimate:CompositionRelationship" id="id-dep-r-38" source="id-dep-node-04" target="id-dep-systemsoftware-09"/>
+    <element xsi:type="archimate:CompositionRelationship" id="id-dep-r-38" source="id-dep-node-14" target="id-dep-systemsoftware-09"/>
     <element xsi:type="archimate:CompositionRelationship" id="id-dep-r-39" source="id-dep-systemsoftware-09" target="id-dep-technologyinterface-10"/>
     <element xsi:type="archimate:AssignmentRelationship" id="id-dep-r-40" source="id-dep-systemsoftware-09" target="id-dep-artifact-09"/>
-    <element xsi:type="archimate:CompositionRelationship" id="id-dep-r-41" source="id-dep-node-04" target="id-dep-systemsoftware-10"/>
+    <element xsi:type="archimate:CompositionRelationship" id="id-dep-r-41" source="id-dep-node-15" target="id-dep-systemsoftware-10"/>
     <element xsi:type="archimate:CompositionRelationship" id="id-dep-r-42" source="id-dep-systemsoftware-10" target="id-dep-technologyinterface-11"/>
     <element xsi:type="archimate:AssignmentRelationship" id="id-dep-r-43" source="id-dep-systemsoftware-10" target="id-dep-artifact-10"/>
     <element xsi:type="archimate:AssignmentRelationship" id="id-dep-r-44" source="id-dep-systemsoftware-10" target="id-dep-artifact-11"/>
@@ -513,10 +603,75 @@
     <element xsi:type="archimate:FlowRelationship" name="push" id="id-dep-r-183" source="id-dep-systemsoftware-19" target="id-dep-systemsoftware-20"/>
     <element xsi:type="archimate:FlowRelationship" id="id-dep-r-184" source="id-dep-systemsoftware-19" target="id-dep-node-03"/>
     <element xsi:type="archimate:FlowRelationship" id="id-dep-r-185" source="id-dep-systemsoftware-20" target="id-dep-node-03"/>
+    <element xsi:type="archimate:CompositionRelationship" id="id-dep-r-186" source="id-dep-node-03" target="id-dep-node-14"/>
+    <element xsi:type="archimate:CompositionRelationship" id="id-dep-r-187" source="id-dep-node-03" target="id-dep-node-15"/>
+    <element xsi:type="archimate:ServingRelationship" id="id-dep-r-188" source="id-dep-technologyinterface-18" target="id-dep-node-14"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="id-dep-r-189" source="id-dep-systemsoftware-16" target="id-dep-artifact-30"/>
+    <element xsi:type="archimate:AssociationRelationship" name="solo la usa ms01" id="id-dep-r-190" source="id-dep-artifact-18" target="id-dep-pod-02"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="id-dep-r-191" source="id-dep-systemsoftware-17" target="id-dep-artifact-31"/>
+    <element xsi:type="archimate:AssociationRelationship" name="solo la usa ms02" id="id-dep-r-192" source="id-dep-artifact-31" target="id-dep-pod-03"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="id-dep-r-193" source="id-dep-systemsoftware-17" target="id-dep-artifact-32"/>
+    <element xsi:type="archimate:AssociationRelationship" name="solo la usa ms04" id="id-dep-r-194" source="id-dep-artifact-32" target="id-dep-pod-05"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="id-dep-r-195" source="id-dep-systemsoftware-17" target="id-dep-artifact-33"/>
+    <element xsi:type="archimate:AssociationRelationship" name="solo la usa ms05" id="id-dep-r-196" source="id-dep-artifact-33" target="id-dep-pod-06"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="id-dep-r-197" source="id-dep-systemsoftware-17" target="id-dep-artifact-34"/>
+    <element xsi:type="archimate:AssociationRelationship" name="solo la usa ms06" id="id-dep-r-198" source="id-dep-artifact-34" target="id-dep-pod-07"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="id-dep-r-199" source="id-dep-systemsoftware-17" target="id-dep-artifact-35"/>
+    <element xsi:type="archimate:AssociationRelationship" name="solo la usa ms07" id="id-dep-r-200" source="id-dep-artifact-35" target="id-dep-pod-08"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="id-dep-r-201" source="id-dep-systemsoftware-17" target="id-dep-artifact-36"/>
+    <element xsi:type="archimate:AssociationRelationship" name="solo la usa ms08" id="id-dep-r-202" source="id-dep-artifact-36" target="id-dep-pod-09"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="id-dep-r-203" source="id-dep-systemsoftware-17" target="id-dep-artifact-37"/>
+    <element xsi:type="archimate:AssociationRelationship" name="solo la usa ms09" id="id-dep-r-204" source="id-dep-artifact-37" target="id-dep-pod-10"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="id-dep-r-205" source="id-dep-systemsoftware-17" target="id-dep-artifact-38"/>
+    <element xsi:type="archimate:AssociationRelationship" name="solo la usa ms10" id="id-dep-r-206" source="id-dep-artifact-38" target="id-dep-pod-11"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="id-dep-r-207" source="id-dep-systemsoftware-17" target="id-dep-artifact-39"/>
+    <element xsi:type="archimate:AssociationRelationship" name="solo la usa ms11" id="id-dep-r-208" source="id-dep-artifact-39" target="id-dep-pod-12"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="id-dep-r-209" source="id-dep-systemsoftware-17" target="id-dep-artifact-40"/>
+    <element xsi:type="archimate:AssociationRelationship" name="solo la usa ms12" id="id-dep-r-210" source="id-dep-artifact-40" target="id-dep-pod-13"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="id-dep-r-211" source="id-dep-systemsoftware-17" target="id-dep-artifact-41"/>
+    <element xsi:type="archimate:AssociationRelationship" name="solo la usa ms13" id="id-dep-r-212" source="id-dep-artifact-41" target="id-dep-pod-14"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="id-dep-r-213" source="id-dep-systemsoftware-17" target="id-dep-artifact-42"/>
+    <element xsi:type="archimate:AssociationRelationship" name="solo la usa ms14" id="id-dep-r-214" source="id-dep-artifact-42" target="id-dep-pod-15"/>
+    <element xsi:type="archimate:CompositionRelationship" id="id-dep-r-215" source="id-dep-node-03" target="id-dep-node-16"/>
+    <element xsi:type="archimate:CompositionRelationship" id="id-dep-r-216" source="id-dep-node-16" target="id-dep-systemsoftware-21"/>
+    <element xsi:type="archimate:CompositionRelationship" id="id-dep-r-217" source="id-dep-systemsoftware-21" target="id-dep-technologyinterface-26"/>
+    <element xsi:type="archimate:CompositionRelationship" id="id-dep-r-218" source="id-dep-node-16" target="id-dep-systemsoftware-22"/>
+    <element xsi:type="archimate:CompositionRelationship" id="id-dep-r-219" source="id-dep-systemsoftware-22" target="id-dep-technologyinterface-27"/>
+    <element xsi:type="archimate:CompositionRelationship" id="id-dep-r-220" source="id-dep-node-16" target="id-dep-systemsoftware-23"/>
+    <element xsi:type="archimate:CompositionRelationship" id="id-dep-r-221" source="id-dep-node-16" target="id-dep-systemsoftware-24"/>
+    <element xsi:type="archimate:CompositionRelationship" id="id-dep-r-222" source="id-dep-node-03" target="id-dep-node-17"/>
+    <element xsi:type="archimate:CompositionRelationship" id="id-dep-r-223" source="id-dep-node-17" target="id-dep-systemsoftware-25"/>
+    <element xsi:type="archimate:CompositionRelationship" id="id-dep-r-224" source="id-dep-systemsoftware-25" target="id-dep-technologyinterface-28"/>
+    <element xsi:type="archimate:CompositionRelationship" id="id-dep-r-225" source="id-dep-node-17" target="id-dep-systemsoftware-26"/>
+    <element xsi:type="archimate:CompositionRelationship" id="id-dep-r-226" source="id-dep-systemsoftware-26" target="id-dep-technologyinterface-29"/>
+    <element xsi:type="archimate:CompositionRelationship" id="id-dep-r-227" source="id-dep-node-03" target="id-dep-systemsoftware-27"/>
+    <element xsi:type="archimate:CompositionRelationship" id="id-dep-r-228" source="id-dep-systemsoftware-27" target="id-dep-technologyinterface-30"/>
+    <element xsi:type="archimate:ServingRelationship" id="id-dep-r-229" source="id-dep-technologyinterface-26" target="id-dep-systemsoftware-23"/>
+    <element xsi:type="archimate:ServingRelationship" id="id-dep-r-230" source="id-dep-technologyinterface-26" target="id-dep-systemsoftware-24"/>
+    <element xsi:type="archimate:ServingRelationship" id="id-dep-r-231" source="id-dep-technologyinterface-26" target="id-dep-systemsoftware-27"/>
+    <element xsi:type="archimate:ServingRelationship" id="id-dep-r-232" source="id-dep-technologyinterface-27" target="id-dep-systemsoftware-21"/>
+    <element xsi:type="archimate:ServingRelationship" id="id-dep-r-233" source="id-dep-technologyinterface-28" target="id-dep-systemsoftware-24"/>
+    <element xsi:type="archimate:ServingRelationship" id="id-dep-r-234" source="id-dep-technologyinterface-30" target="id-dep-systemsoftware-25"/>
+    <element xsi:type="archimate:ServingRelationship" id="id-dep-r-235" source="id-dep-technologyinterface-29" target="id-dep-node-05"/>
+    <element xsi:type="archimate:ServingRelationship" id="id-dep-r-236" source="id-dep-technologyinterface-26" target="id-dep-systemsoftware-19"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="id-dep-r-237" source="id-dep-pod-01" target="id-dep-artifact-43"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="id-dep-r-238" source="id-dep-pod-02" target="id-dep-artifact-44"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="id-dep-r-239" source="id-dep-pod-03" target="id-dep-artifact-45"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="id-dep-r-240" source="id-dep-pod-04" target="id-dep-artifact-46"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="id-dep-r-241" source="id-dep-pod-05" target="id-dep-artifact-47"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="id-dep-r-242" source="id-dep-pod-06" target="id-dep-artifact-48"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="id-dep-r-243" source="id-dep-pod-07" target="id-dep-artifact-49"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="id-dep-r-244" source="id-dep-pod-08" target="id-dep-artifact-50"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="id-dep-r-245" source="id-dep-pod-09" target="id-dep-artifact-51"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="id-dep-r-246" source="id-dep-pod-10" target="id-dep-artifact-52"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="id-dep-r-247" source="id-dep-pod-11" target="id-dep-artifact-53"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="id-dep-r-248" source="id-dep-pod-12" target="id-dep-artifact-54"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="id-dep-r-249" source="id-dep-pod-13" target="id-dep-artifact-55"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="id-dep-r-250" source="id-dep-pod-14" target="id-dep-artifact-56"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="id-dep-r-251" source="id-dep-pod-15" target="id-dep-artifact-57"/>
   </folder>
   <folder name="Views" id="id-dep-f-views" type="diagrams">
     <element xsi:type="archimate:ArchimateDiagramModel" name="Vista de despliegue · produccion" id="id-view-despliegue">
-      <documentation>Vista física de July (SAD-09): nodos, software de sistema, interfaces con su puerto, artefactos y componentes que realizan. Stack de SAD-04 (decisión D-07 de REV-04).</documentation>
       <child xsi:type="archimate:DiagramObject" id="id-dep-d-01" archimateElement="id-dep-grp-01">
         <bounds x="20" y="70" width="420" height="1050"/>
         <child xsi:type="archimate:DiagramObject" id="id-dep-d-07" targetConnections="id-dep-c-04" archimateElement="id-dep-node-01">
@@ -590,8 +745,8 @@
             <child xsi:type="archimate:DiagramObject" id="id-dep-d-27" archimateElement="id-dep-technologyinterface-05">
               <bounds x="15" y="40" width="140" height="45"/>
               <sourceConnection xsi:type="archimate:Connection" id="id-dep-c-08" source="id-dep-d-27" target="id-dep-d-20" archimateRelationship="id-dep-r-22">
-                <bendpoint startX="-119" startY="0" endX="91" endY="-443"/>
-                <bendpoint startX="-119" startY="443" endX="91" endY="0"/>
+                <bendpoint startX="-119" endX="91" endY="-442"/>
+                <bendpoint startX="-119" startY="443" endX="91"/>
               </sourceConnection>
             </child>
             <child xsi:type="archimate:DiagramObject" id="id-dep-d-28" archimateElement="id-dep-artifact-02">
@@ -606,15 +761,15 @@
             <child xsi:type="archimate:DiagramObject" id="id-dep-d-31" archimateElement="id-dep-technologyinterface-06">
               <bounds x="15" y="45" width="300" height="45"/>
               <sourceConnection xsi:type="archimate:Connection" id="id-dep-c-09" source="id-dep-d-31" target="id-dep-d-20" archimateRelationship="id-dep-r-26">
-                <bendpoint startX="-191" startY="0" endX="99" endY="-208"/>
-                <bendpoint startX="-191" startY="208" endX="99" endY="0"/>
+                <bendpoint startX="-191" endX="99" endY="-208"/>
+                <bendpoint startX="-191" startY="208" endX="99"/>
               </sourceConnection>
             </child>
             <child xsi:type="archimate:DiagramObject" id="id-dep-d-32" archimateElement="id-dep-technologyinterface-07">
               <bounds x="15" y="95" width="300" height="45"/>
               <sourceConnection xsi:type="archimate:Connection" id="id-dep-c-14" source="id-dep-d-32" target="id-dep-d-52" archimateRelationship="id-dep-r-51">
-                <bendpoint startX="765" startY="0" endX="-630" endY="-95"/>
-                <bendpoint startX="765" startY="95" endX="-630" endY="0"/>
+                <bendpoint startX="765" endX="-630" endY="-155"/>
+                <bendpoint startX="765" startY="155" endX="-630"/>
               </sourceConnection>
             </child>
             <child xsi:type="archimate:DiagramObject" id="id-dep-d-33" archimateElement="id-dep-artifact-03">
@@ -630,16 +785,16 @@
         </child>
       </child>
       <child xsi:type="archimate:DiagramObject" id="id-dep-d-03" archimateElement="id-dep-grp-03">
-        <bounds x="1180" y="70" width="1720" height="1640"/>
+        <bounds x="1180" y="70" width="1720" height="2160"/>
         <child xsi:type="archimate:DiagramObject" id="id-dep-d-36" targetConnections="id-dep-c-46 id-dep-c-47" archimateElement="id-dep-node-03">
-          <bounds x="20" y="40" width="1680" height="1250"/>
+          <bounds x="20" y="40" width="1680" height="1650"/>
           <child xsi:type="archimate:DiagramObject" id="id-dep-d-37" targetConnections="id-dep-c-36" archimateElement="id-dep-node-04">
-            <bounds x="20" y="40" width="400" height="1190"/>
+            <bounds x="20" y="40" width="400" height="590"/>
             <child xsi:type="archimate:DiagramObject" id="id-dep-d-38" archimateElement="id-dep-systemsoftware-07">
-              <bounds x="20" y="80" width="360" height="260"/>
+              <bounds x="20" y="35" width="360" height="260"/>
               <sourceConnection xsi:type="archimate:Connection" id="id-dep-c-11" source="id-dep-d-38" target="id-dep-d-30" archimateRelationship="id-dep-r-48">
-                <bendpoint startX="-295" startY="0" endX="260" endY="-420"/>
-                <bendpoint startX="-295" startY="420" endX="260" endY="0"/>
+                <bendpoint startX="-295" endX="260" endY="-465"/>
+                <bendpoint startX="-295" startY="465" endX="260"/>
               </sourceConnection>
               <child xsi:type="archimate:DiagramObject" id="id-dep-d-39" archimateElement="id-dep-technologyinterface-08">
                 <bounds x="15" y="40" width="330" height="45"/>
@@ -652,38 +807,44 @@
               </child>
             </child>
             <child xsi:type="archimate:DiagramObject" id="id-dep-d-42" archimateElement="id-dep-systemsoftware-08">
-              <bounds x="20" y="355" width="360" height="260"/>
+              <bounds x="20" y="310" width="360" height="260"/>
               <child xsi:type="archimate:DiagramObject" id="id-dep-d-43" archimateElement="id-dep-technologyinterface-09">
                 <bounds x="15" y="40" width="330" height="45"/>
                 <sourceConnection xsi:type="archimate:Connection" id="id-dep-c-12" source="id-dep-d-43" target="id-dep-d-30" archimateRelationship="id-dep-r-49">
-                  <bendpoint startX="-280" startY="0" endX="275" endY="-213"/>
-                  <bendpoint startX="-280" startY="213" endX="275" endY="0"/>
+                  <bendpoint startX="-280" endX="275" endY="-258"/>
+                  <bendpoint startX="-280" startY="258" endX="275"/>
                 </sourceConnection>
               </child>
               <child xsi:type="archimate:DiagramObject" id="id-dep-d-44" archimateElement="id-dep-artifact-08">
                 <bounds x="15" y="100" width="330" height="58"/>
               </child>
             </child>
+          </child>
+          <child xsi:type="archimate:DiagramObject" id="id-dep-d-181" targetConnections="id-dep-c-48" archimateElement="id-dep-node-14">
+            <bounds x="20" y="645" width="400" height="300"/>
             <child xsi:type="archimate:DiagramObject" id="id-dep-d-45" archimateElement="id-dep-systemsoftware-09">
-              <bounds x="20" y="630" width="360" height="260"/>
+              <bounds x="20" y="28" width="360" height="260"/>
               <child xsi:type="archimate:DiagramObject" id="id-dep-d-46" archimateElement="id-dep-technologyinterface-10">
                 <bounds x="15" y="40" width="330" height="45"/>
                 <sourceConnection xsi:type="archimate:Connection" id="id-dep-c-13" source="id-dep-d-46" target="id-dep-d-30" archimateRelationship="id-dep-r-50">
-                  <bendpoint startX="-270" startY="0" endX="285" endY="62"/>
-                  <bendpoint startX="-270" startY="-62" endX="285" endY="0"/>
+                  <bendpoint startX="-270" endX="285" endY="66"/>
+                  <bendpoint startX="-270" startY="-65" endX="285"/>
                 </sourceConnection>
               </child>
               <child xsi:type="archimate:DiagramObject" id="id-dep-d-47" archimateElement="id-dep-artifact-09">
                 <bounds x="15" y="100" width="330" height="58"/>
               </child>
             </child>
+          </child>
+          <child xsi:type="archimate:DiagramObject" id="id-dep-d-182" archimateElement="id-dep-node-15">
+            <bounds x="20" y="955" width="400" height="285"/>
             <child xsi:type="archimate:DiagramObject" id="id-dep-d-48" targetConnections="id-dep-c-40 id-dep-c-41" archimateElement="id-dep-systemsoftware-10">
-              <bounds x="20" y="905" width="360" height="260"/>
+              <bounds x="20" y="22" width="360" height="260"/>
               <child xsi:type="archimate:DiagramObject" id="id-dep-d-49" archimateElement="id-dep-technologyinterface-11">
                 <bounds x="15" y="40" width="330" height="45"/>
                 <sourceConnection xsi:type="archimate:Connection" id="id-dep-c-15" source="id-dep-d-49" target="id-dep-d-52" archimateRelationship="id-dep-r-52">
-                  <bendpoint startX="210" startY="0" endX="-630" endY="525"/>
-                  <bendpoint startX="210" startY="-525" endX="-630" endY="0"/>
+                  <bendpoint startX="210" endX="-630" endY="497"/>
+                  <bendpoint startX="210" startY="-497" endX="-630"/>
                 </sourceConnection>
               </child>
               <child xsi:type="archimate:DiagramObject" id="id-dep-d-50" archimateElement="id-dep-artifact-10">
@@ -694,17 +855,17 @@
               </child>
             </child>
           </child>
-          <child xsi:type="archimate:DiagramObject" id="id-dep-d-52" targetConnections="id-dep-c-14 id-dep-c-15 id-dep-c-31 id-dep-c-32 id-dep-c-33 id-dep-c-34 id-dep-c-37 id-dep-c-39 id-dep-c-43 id-dep-c-44" archimateElement="id-dep-node-05">
-            <bounds x="440" y="40" width="1240" height="885"/>
+          <child xsi:type="archimate:DiagramObject" id="id-dep-d-52" targetConnections="id-dep-c-14 id-dep-c-15 id-dep-c-31 id-dep-c-32 id-dep-c-33 id-dep-c-34 id-dep-c-37 id-dep-c-39 id-dep-c-43 id-dep-c-44 id-dep-c-55" archimateElement="id-dep-node-05">
+            <bounds x="440" y="40" width="1240" height="1005"/>
             <child xsi:type="archimate:DiagramObject" id="id-dep-d-53" archimateElement="id-dep-technologyinterface-12">
               <bounds x="20" y="40" width="330" height="45"/>
               <sourceConnection xsi:type="archimate:Connection" id="id-dep-c-10" source="id-dep-d-53" target="id-dep-d-30" archimateRelationship="id-dep-r-47">
-                <bendpoint startX="-715" startY="0" endX="245" endY="-568"/>
-                <bendpoint startX="-715" startY="568" endX="245" endY="0"/>
+                <bendpoint startX="-715" endX="245" endY="-568"/>
+                <bendpoint startX="-715" startY="568" endX="245"/>
               </sourceConnection>
             </child>
             <child xsi:type="archimate:DiagramObject" id="id-dep-d-54" archimateElement="id-dep-pod-01">
-              <bounds x="20" y="100" width="290" height="185"/>
+              <bounds x="20" y="100" width="290" height="215"/>
               <child xsi:type="archimate:DiagramObject" id="id-dep-d-55" archimateElement="id-dep-rt-01">
                 <bounds x="8" y="24" width="274" height="76"/>
                 <child xsi:type="archimate:DiagramObject" id="id-dep-d-56" archimateElement="id-dep-img-01">
@@ -713,14 +874,17 @@
                 </child>
               </child>
               <child xsi:type="archimate:DiagramObject" id="id-dep-d-57" targetConnections="id-dep-c-16" archimateElement="id-dep-ms-01">
-                <bounds x="8" y="108" width="190" height="68"/>
+                <bounds x="8" y="108" width="170" height="68"/>
               </child>
               <child xsi:type="archimate:DiagramObject" id="id-dep-d-58" archimateElement="id-dep-ti-01">
-                <bounds x="204" y="108" width="78" height="68"/>
+                <bounds x="184" y="108" width="98" height="68"/>
+              </child>
+              <child xsi:type="archimate:DiagramObject" id="id-dep-d-197" archimateElement="id-dep-artifact-43">
+                <bounds x="8" y="184" width="274" height="26"/>
               </child>
             </child>
             <child xsi:type="archimate:DiagramObject" id="id-dep-d-59" archimateElement="id-dep-pod-02">
-              <bounds x="323" y="100" width="290" height="185"/>
+              <bounds x="323" y="100" width="290" height="215"/>
               <child xsi:type="archimate:DiagramObject" id="id-dep-d-60" archimateElement="id-dep-rt-02">
                 <bounds x="8" y="24" width="274" height="76"/>
                 <child xsi:type="archimate:DiagramObject" id="id-dep-d-61" archimateElement="id-dep-img-02">
@@ -729,14 +893,17 @@
                 </child>
               </child>
               <child xsi:type="archimate:DiagramObject" id="id-dep-d-62" targetConnections="id-dep-c-17" archimateElement="id-dep-ms-02">
-                <bounds x="8" y="108" width="190" height="68"/>
+                <bounds x="8" y="108" width="170" height="68"/>
               </child>
               <child xsi:type="archimate:DiagramObject" id="id-dep-d-63" archimateElement="id-dep-ti-02">
-                <bounds x="204" y="108" width="78" height="68"/>
+                <bounds x="184" y="108" width="98" height="68"/>
+              </child>
+              <child xsi:type="archimate:DiagramObject" id="id-dep-d-198" archimateElement="id-dep-artifact-44">
+                <bounds x="8" y="184" width="274" height="26"/>
               </child>
             </child>
             <child xsi:type="archimate:DiagramObject" id="id-dep-d-64" archimateElement="id-dep-pod-03">
-              <bounds x="626" y="100" width="290" height="185"/>
+              <bounds x="626" y="100" width="290" height="215"/>
               <child xsi:type="archimate:DiagramObject" id="id-dep-d-65" archimateElement="id-dep-rt-03">
                 <bounds x="8" y="24" width="274" height="76"/>
                 <child xsi:type="archimate:DiagramObject" id="id-dep-d-66" archimateElement="id-dep-img-03">
@@ -745,14 +912,17 @@
                 </child>
               </child>
               <child xsi:type="archimate:DiagramObject" id="id-dep-d-67" targetConnections="id-dep-c-18" archimateElement="id-dep-ms-03">
-                <bounds x="8" y="108" width="190" height="68"/>
+                <bounds x="8" y="108" width="170" height="68"/>
               </child>
               <child xsi:type="archimate:DiagramObject" id="id-dep-d-68" archimateElement="id-dep-ti-03">
-                <bounds x="204" y="108" width="78" height="68"/>
+                <bounds x="184" y="108" width="98" height="68"/>
+              </child>
+              <child xsi:type="archimate:DiagramObject" id="id-dep-d-199" archimateElement="id-dep-artifact-45">
+                <bounds x="8" y="184" width="274" height="26"/>
               </child>
             </child>
             <child xsi:type="archimate:DiagramObject" id="id-dep-d-69" archimateElement="id-dep-pod-04">
-              <bounds x="929" y="100" width="290" height="185"/>
+              <bounds x="929" y="100" width="290" height="215"/>
               <child xsi:type="archimate:DiagramObject" id="id-dep-d-70" archimateElement="id-dep-rt-04">
                 <bounds x="8" y="24" width="274" height="76"/>
                 <child xsi:type="archimate:DiagramObject" id="id-dep-d-71" archimateElement="id-dep-img-04">
@@ -761,14 +931,17 @@
                 </child>
               </child>
               <child xsi:type="archimate:DiagramObject" id="id-dep-d-72" targetConnections="id-dep-c-19" archimateElement="id-dep-ms-04">
-                <bounds x="8" y="108" width="190" height="68"/>
+                <bounds x="8" y="108" width="170" height="68"/>
               </child>
               <child xsi:type="archimate:DiagramObject" id="id-dep-d-73" archimateElement="id-dep-ti-04">
-                <bounds x="204" y="108" width="78" height="68"/>
+                <bounds x="184" y="108" width="98" height="68"/>
+              </child>
+              <child xsi:type="archimate:DiagramObject" id="id-dep-d-200" archimateElement="id-dep-artifact-46">
+                <bounds x="8" y="184" width="274" height="26"/>
               </child>
             </child>
             <child xsi:type="archimate:DiagramObject" id="id-dep-d-74" archimateElement="id-dep-pod-05">
-              <bounds x="20" y="295" width="290" height="185"/>
+              <bounds x="20" y="325" width="290" height="215"/>
               <child xsi:type="archimate:DiagramObject" id="id-dep-d-75" archimateElement="id-dep-rt-05">
                 <bounds x="8" y="24" width="274" height="76"/>
                 <child xsi:type="archimate:DiagramObject" id="id-dep-d-76" archimateElement="id-dep-img-05">
@@ -777,14 +950,17 @@
                 </child>
               </child>
               <child xsi:type="archimate:DiagramObject" id="id-dep-d-77" targetConnections="id-dep-c-20" archimateElement="id-dep-ms-05">
-                <bounds x="8" y="108" width="190" height="68"/>
+                <bounds x="8" y="108" width="170" height="68"/>
               </child>
               <child xsi:type="archimate:DiagramObject" id="id-dep-d-78" archimateElement="id-dep-ti-05">
-                <bounds x="204" y="108" width="78" height="68"/>
+                <bounds x="184" y="108" width="98" height="68"/>
+              </child>
+              <child xsi:type="archimate:DiagramObject" id="id-dep-d-201" archimateElement="id-dep-artifact-47">
+                <bounds x="8" y="184" width="274" height="26"/>
               </child>
             </child>
             <child xsi:type="archimate:DiagramObject" id="id-dep-d-79" archimateElement="id-dep-pod-06">
-              <bounds x="323" y="295" width="290" height="185"/>
+              <bounds x="323" y="325" width="290" height="215"/>
               <child xsi:type="archimate:DiagramObject" id="id-dep-d-80" archimateElement="id-dep-rt-06">
                 <bounds x="8" y="24" width="274" height="76"/>
                 <child xsi:type="archimate:DiagramObject" id="id-dep-d-81" archimateElement="id-dep-img-06">
@@ -793,14 +969,17 @@
                 </child>
               </child>
               <child xsi:type="archimate:DiagramObject" id="id-dep-d-82" targetConnections="id-dep-c-21" archimateElement="id-dep-ms-06">
-                <bounds x="8" y="108" width="190" height="68"/>
+                <bounds x="8" y="108" width="170" height="68"/>
               </child>
               <child xsi:type="archimate:DiagramObject" id="id-dep-d-83" archimateElement="id-dep-ti-06">
-                <bounds x="204" y="108" width="78" height="68"/>
+                <bounds x="184" y="108" width="98" height="68"/>
+              </child>
+              <child xsi:type="archimate:DiagramObject" id="id-dep-d-202" archimateElement="id-dep-artifact-48">
+                <bounds x="8" y="184" width="274" height="26"/>
               </child>
             </child>
             <child xsi:type="archimate:DiagramObject" id="id-dep-d-84" archimateElement="id-dep-pod-07">
-              <bounds x="626" y="295" width="290" height="185"/>
+              <bounds x="626" y="325" width="290" height="215"/>
               <child xsi:type="archimate:DiagramObject" id="id-dep-d-85" archimateElement="id-dep-rt-07">
                 <bounds x="8" y="24" width="274" height="76"/>
                 <child xsi:type="archimate:DiagramObject" id="id-dep-d-86" archimateElement="id-dep-img-07">
@@ -809,14 +988,17 @@
                 </child>
               </child>
               <child xsi:type="archimate:DiagramObject" id="id-dep-d-87" targetConnections="id-dep-c-22" archimateElement="id-dep-ms-07">
-                <bounds x="8" y="108" width="190" height="68"/>
+                <bounds x="8" y="108" width="170" height="68"/>
               </child>
               <child xsi:type="archimate:DiagramObject" id="id-dep-d-88" archimateElement="id-dep-ti-07">
-                <bounds x="204" y="108" width="78" height="68"/>
+                <bounds x="184" y="108" width="98" height="68"/>
+              </child>
+              <child xsi:type="archimate:DiagramObject" id="id-dep-d-203" archimateElement="id-dep-artifact-49">
+                <bounds x="8" y="184" width="274" height="26"/>
               </child>
             </child>
             <child xsi:type="archimate:DiagramObject" id="id-dep-d-89" archimateElement="id-dep-pod-08">
-              <bounds x="929" y="295" width="290" height="185"/>
+              <bounds x="929" y="325" width="290" height="215"/>
               <child xsi:type="archimate:DiagramObject" id="id-dep-d-90" archimateElement="id-dep-rt-08">
                 <bounds x="8" y="24" width="274" height="76"/>
                 <child xsi:type="archimate:DiagramObject" id="id-dep-d-91" archimateElement="id-dep-img-08">
@@ -825,14 +1007,17 @@
                 </child>
               </child>
               <child xsi:type="archimate:DiagramObject" id="id-dep-d-92" targetConnections="id-dep-c-23" archimateElement="id-dep-ms-08">
-                <bounds x="8" y="108" width="190" height="68"/>
+                <bounds x="8" y="108" width="170" height="68"/>
               </child>
               <child xsi:type="archimate:DiagramObject" id="id-dep-d-93" archimateElement="id-dep-ti-08">
-                <bounds x="204" y="108" width="78" height="68"/>
+                <bounds x="184" y="108" width="98" height="68"/>
+              </child>
+              <child xsi:type="archimate:DiagramObject" id="id-dep-d-204" archimateElement="id-dep-artifact-50">
+                <bounds x="8" y="184" width="274" height="26"/>
               </child>
             </child>
             <child xsi:type="archimate:DiagramObject" id="id-dep-d-94" archimateElement="id-dep-pod-09">
-              <bounds x="20" y="490" width="290" height="185"/>
+              <bounds x="20" y="550" width="290" height="215"/>
               <child xsi:type="archimate:DiagramObject" id="id-dep-d-95" archimateElement="id-dep-rt-09">
                 <bounds x="8" y="24" width="274" height="76"/>
                 <child xsi:type="archimate:DiagramObject" id="id-dep-d-96" archimateElement="id-dep-img-09">
@@ -841,14 +1026,17 @@
                 </child>
               </child>
               <child xsi:type="archimate:DiagramObject" id="id-dep-d-97" targetConnections="id-dep-c-24" archimateElement="id-dep-ms-09">
-                <bounds x="8" y="108" width="190" height="68"/>
+                <bounds x="8" y="108" width="170" height="68"/>
               </child>
               <child xsi:type="archimate:DiagramObject" id="id-dep-d-98" archimateElement="id-dep-ti-09">
-                <bounds x="204" y="108" width="78" height="68"/>
+                <bounds x="184" y="108" width="98" height="68"/>
+              </child>
+              <child xsi:type="archimate:DiagramObject" id="id-dep-d-205" archimateElement="id-dep-artifact-51">
+                <bounds x="8" y="184" width="274" height="26"/>
               </child>
             </child>
             <child xsi:type="archimate:DiagramObject" id="id-dep-d-99" archimateElement="id-dep-pod-10">
-              <bounds x="323" y="490" width="290" height="185"/>
+              <bounds x="323" y="550" width="290" height="215"/>
               <child xsi:type="archimate:DiagramObject" id="id-dep-d-100" archimateElement="id-dep-rt-10">
                 <bounds x="8" y="24" width="274" height="76"/>
                 <child xsi:type="archimate:DiagramObject" id="id-dep-d-101" archimateElement="id-dep-img-10">
@@ -857,14 +1045,17 @@
                 </child>
               </child>
               <child xsi:type="archimate:DiagramObject" id="id-dep-d-102" targetConnections="id-dep-c-25" archimateElement="id-dep-ms-10">
-                <bounds x="8" y="108" width="190" height="68"/>
+                <bounds x="8" y="108" width="170" height="68"/>
               </child>
               <child xsi:type="archimate:DiagramObject" id="id-dep-d-103" archimateElement="id-dep-ti-10">
-                <bounds x="204" y="108" width="78" height="68"/>
+                <bounds x="184" y="108" width="98" height="68"/>
+              </child>
+              <child xsi:type="archimate:DiagramObject" id="id-dep-d-206" archimateElement="id-dep-artifact-52">
+                <bounds x="8" y="184" width="274" height="26"/>
               </child>
             </child>
             <child xsi:type="archimate:DiagramObject" id="id-dep-d-104" archimateElement="id-dep-pod-11">
-              <bounds x="626" y="490" width="290" height="185"/>
+              <bounds x="626" y="550" width="290" height="215"/>
               <child xsi:type="archimate:DiagramObject" id="id-dep-d-105" archimateElement="id-dep-rt-11">
                 <bounds x="8" y="24" width="274" height="76"/>
                 <child xsi:type="archimate:DiagramObject" id="id-dep-d-106" archimateElement="id-dep-img-11">
@@ -873,14 +1064,17 @@
                 </child>
               </child>
               <child xsi:type="archimate:DiagramObject" id="id-dep-d-107" targetConnections="id-dep-c-26" archimateElement="id-dep-ms-11">
-                <bounds x="8" y="108" width="190" height="68"/>
+                <bounds x="8" y="108" width="170" height="68"/>
               </child>
               <child xsi:type="archimate:DiagramObject" id="id-dep-d-108" archimateElement="id-dep-ti-11">
-                <bounds x="204" y="108" width="78" height="68"/>
+                <bounds x="184" y="108" width="98" height="68"/>
+              </child>
+              <child xsi:type="archimate:DiagramObject" id="id-dep-d-207" archimateElement="id-dep-artifact-53">
+                <bounds x="8" y="184" width="274" height="26"/>
               </child>
             </child>
             <child xsi:type="archimate:DiagramObject" id="id-dep-d-109" archimateElement="id-dep-pod-12">
-              <bounds x="929" y="490" width="290" height="185"/>
+              <bounds x="929" y="550" width="290" height="215"/>
               <child xsi:type="archimate:DiagramObject" id="id-dep-d-110" archimateElement="id-dep-rt-12">
                 <bounds x="8" y="24" width="274" height="76"/>
                 <child xsi:type="archimate:DiagramObject" id="id-dep-d-111" archimateElement="id-dep-img-12">
@@ -889,14 +1083,17 @@
                 </child>
               </child>
               <child xsi:type="archimate:DiagramObject" id="id-dep-d-112" targetConnections="id-dep-c-27" archimateElement="id-dep-ms-12">
-                <bounds x="8" y="108" width="190" height="68"/>
+                <bounds x="8" y="108" width="170" height="68"/>
               </child>
               <child xsi:type="archimate:DiagramObject" id="id-dep-d-113" archimateElement="id-dep-ti-12">
-                <bounds x="204" y="108" width="78" height="68"/>
+                <bounds x="184" y="108" width="98" height="68"/>
+              </child>
+              <child xsi:type="archimate:DiagramObject" id="id-dep-d-208" archimateElement="id-dep-artifact-54">
+                <bounds x="8" y="184" width="274" height="26"/>
               </child>
             </child>
             <child xsi:type="archimate:DiagramObject" id="id-dep-d-114" archimateElement="id-dep-pod-13">
-              <bounds x="20" y="685" width="290" height="185"/>
+              <bounds x="20" y="775" width="290" height="215"/>
               <child xsi:type="archimate:DiagramObject" id="id-dep-d-115" archimateElement="id-dep-rt-13">
                 <bounds x="8" y="24" width="274" height="76"/>
                 <child xsi:type="archimate:DiagramObject" id="id-dep-d-116" archimateElement="id-dep-img-13">
@@ -905,14 +1102,17 @@
                 </child>
               </child>
               <child xsi:type="archimate:DiagramObject" id="id-dep-d-117" targetConnections="id-dep-c-28" archimateElement="id-dep-ms-13">
-                <bounds x="8" y="108" width="190" height="68"/>
+                <bounds x="8" y="108" width="170" height="68"/>
               </child>
               <child xsi:type="archimate:DiagramObject" id="id-dep-d-118" archimateElement="id-dep-ti-13">
-                <bounds x="204" y="108" width="78" height="68"/>
+                <bounds x="184" y="108" width="98" height="68"/>
+              </child>
+              <child xsi:type="archimate:DiagramObject" id="id-dep-d-209" archimateElement="id-dep-artifact-55">
+                <bounds x="8" y="184" width="274" height="26"/>
               </child>
             </child>
             <child xsi:type="archimate:DiagramObject" id="id-dep-d-119" archimateElement="id-dep-pod-14">
-              <bounds x="323" y="685" width="290" height="185"/>
+              <bounds x="323" y="775" width="290" height="215"/>
               <child xsi:type="archimate:DiagramObject" id="id-dep-d-120" archimateElement="id-dep-rt-14">
                 <bounds x="8" y="24" width="274" height="76"/>
                 <child xsi:type="archimate:DiagramObject" id="id-dep-d-121" archimateElement="id-dep-img-14">
@@ -921,14 +1121,17 @@
                 </child>
               </child>
               <child xsi:type="archimate:DiagramObject" id="id-dep-d-122" targetConnections="id-dep-c-29" archimateElement="id-dep-ms-14">
-                <bounds x="8" y="108" width="190" height="68"/>
+                <bounds x="8" y="108" width="170" height="68"/>
               </child>
               <child xsi:type="archimate:DiagramObject" id="id-dep-d-123" archimateElement="id-dep-ti-14">
-                <bounds x="204" y="108" width="78" height="68"/>
+                <bounds x="184" y="108" width="98" height="68"/>
+              </child>
+              <child xsi:type="archimate:DiagramObject" id="id-dep-d-210" archimateElement="id-dep-artifact-56">
+                <bounds x="8" y="184" width="274" height="26"/>
               </child>
             </child>
             <child xsi:type="archimate:DiagramObject" id="id-dep-d-124" archimateElement="id-dep-pod-15">
-              <bounds x="626" y="685" width="290" height="185"/>
+              <bounds x="626" y="775" width="290" height="215"/>
               <child xsi:type="archimate:DiagramObject" id="id-dep-d-125" archimateElement="id-dep-rt-15">
                 <bounds x="8" y="24" width="274" height="76"/>
                 <child xsi:type="archimate:DiagramObject" id="id-dep-d-126" archimateElement="id-dep-img-15">
@@ -937,22 +1140,25 @@
                 </child>
               </child>
               <child xsi:type="archimate:DiagramObject" id="id-dep-d-127" targetConnections="id-dep-c-30" archimateElement="id-dep-ms-15">
-                <bounds x="8" y="108" width="190" height="68"/>
+                <bounds x="8" y="108" width="170" height="68"/>
               </child>
               <child xsi:type="archimate:DiagramObject" id="id-dep-d-128" archimateElement="id-dep-ti-15">
-                <bounds x="204" y="108" width="78" height="68"/>
+                <bounds x="184" y="108" width="98" height="68"/>
+              </child>
+              <child xsi:type="archimate:DiagramObject" id="id-dep-d-211" archimateElement="id-dep-artifact-57">
+                <bounds x="8" y="184" width="274" height="26"/>
               </child>
             </child>
           </child>
           <child xsi:type="archimate:DiagramObject" id="id-dep-d-129" textPosition="2" archimateElement="id-dep-node-06">
-            <bounds x="440" y="940" width="1240" height="290"/>
+            <bounds x="440" y="1060" width="1240" height="290"/>
             <child xsi:type="archimate:DiagramObject" id="id-dep-d-130" textPosition="2" archimateElement="id-dep-systemsoftware-11">
               <bounds x="20" y="30" width="230" height="245"/>
               <child xsi:type="archimate:DiagramObject" id="id-dep-d-131" archimateElement="id-dep-technologyinterface-13">
                 <bounds x="10" y="10" width="210" height="50"/>
                 <sourceConnection xsi:type="archimate:Connection" id="id-dep-c-31" source="id-dep-d-131" target="id-dep-d-52" archimateRelationship="id-dep-r-132">
-                  <bendpoint startX="0" startY="-72" endX="-485" endY="451"/>
-                  <bendpoint startX="485" startY="-72" endX="0" endY="451"/>
+                  <bendpoint startY="-72" endX="-485" endY="510"/>
+                  <bendpoint startX="485" startY="-132" endY="450"/>
                 </sourceConnection>
               </child>
               <child xsi:type="archimate:DiagramObject" id="id-dep-d-132" archimateElement="id-dep-artifact-12">
@@ -964,8 +1170,8 @@
               <child xsi:type="archimate:DiagramObject" id="id-dep-d-134" archimateElement="id-dep-technologyinterface-14">
                 <bounds x="10" y="10" width="210" height="50"/>
                 <sourceConnection xsi:type="archimate:Connection" id="id-dep-c-32" source="id-dep-d-134" target="id-dep-d-52" archimateRelationship="id-dep-r-136">
-                  <bendpoint startX="0" startY="-72" endX="-243" endY="451"/>
-                  <bendpoint startX="243" startY="-72" endX="0" endY="451"/>
+                  <bendpoint startY="-72" endX="-243" endY="510"/>
+                  <bendpoint startX="243" startY="-132" endY="450"/>
                 </sourceConnection>
               </child>
               <child xsi:type="archimate:DiagramObject" id="id-dep-d-135" archimateElement="id-dep-artifact-13">
@@ -988,8 +1194,8 @@
               <child xsi:type="archimate:DiagramObject" id="id-dep-d-140" archimateElement="id-dep-technologyinterface-16">
                 <bounds x="10" y="10" width="210" height="50"/>
                 <sourceConnection xsi:type="archimate:Connection" id="id-dep-c-34" source="id-dep-d-140" target="id-dep-d-52" archimateRelationship="id-dep-r-144">
-                  <bendpoint startX="0" startY="-72" endX="241" endY="451"/>
-                  <bendpoint startX="-241" startY="-72" endX="0" endY="451"/>
+                  <bendpoint startY="-72" endX="241" endY="510"/>
+                  <bendpoint startX="-241" startY="-132" endY="450"/>
                 </sourceConnection>
               </child>
               <child xsi:type="archimate:DiagramObject" id="id-dep-d-141" archimateElement="id-dep-artifact-15">
@@ -1006,57 +1212,157 @@
               </child>
             </child>
           </child>
+          <child xsi:type="archimate:DiagramObject" id="id-dep-d-212" targetConnections="id-dep-c-51" archimateElement="id-dep-systemsoftware-27">
+            <bounds x="20" y="1370" width="240" height="270"/>
+            <child xsi:type="archimate:DiagramObject" id="id-dep-d-213" archimateElement="id-dep-technologyinterface-30">
+              <bounds x="15" y="55" width="210" height="45"/>
+              <sourceConnection xsi:type="archimate:Connection" id="id-dep-c-54" source="id-dep-d-213" target="id-dep-d-222" archimateRelationship="id-dep-r-234">
+                <bendpoint startY="184" endX="-842" endY="120"/>
+                <bendpoint startX="842" startY="184" endY="120"/>
+              </sourceConnection>
+            </child>
+          </child>
+          <child xsi:type="archimate:DiagramObject" id="id-dep-d-214" archimateElement="id-dep-node-16">
+            <bounds x="280" y="1370" width="560" height="270"/>
+            <child xsi:type="archimate:DiagramObject" id="id-dep-d-215" targetConnections="id-dep-c-52" archimateElement="id-dep-systemsoftware-21">
+              <bounds x="15" y="30" width="260" height="105"/>
+              <child xsi:type="archimate:DiagramObject" id="id-dep-d-216" archimateElement="id-dep-technologyinterface-26">
+                <bounds x="10" y="30" width="240" height="45"/>
+                <sourceConnection xsi:type="archimate:Connection" id="id-dep-c-49" source="id-dep-d-216" target="id-dep-d-219" archimateRelationship="id-dep-r-229"/>
+                <sourceConnection xsi:type="archimate:Connection" id="id-dep-c-50" source="id-dep-d-216" target="id-dep-d-220" archimateRelationship="id-dep-r-230"/>
+                <sourceConnection xsi:type="archimate:Connection" id="id-dep-c-51" source="id-dep-d-216" target="id-dep-d-212" archimateRelationship="id-dep-r-231"/>
+              </child>
+            </child>
+            <child xsi:type="archimate:DiagramObject" id="id-dep-d-217" archimateElement="id-dep-systemsoftware-22">
+              <bounds x="15" y="150" width="260" height="105"/>
+              <child xsi:type="archimate:DiagramObject" id="id-dep-d-218" archimateElement="id-dep-technologyinterface-27">
+                <bounds x="10" y="30" width="240" height="45"/>
+                <sourceConnection xsi:type="archimate:Connection" id="id-dep-c-52" source="id-dep-d-218" target="id-dep-d-215" archimateRelationship="id-dep-r-232"/>
+              </child>
+            </child>
+            <child xsi:type="archimate:DiagramObject" id="id-dep-d-219" targetConnections="id-dep-c-49" archimateElement="id-dep-systemsoftware-23">
+              <bounds x="290" y="30" width="255" height="105"/>
+            </child>
+            <child xsi:type="archimate:DiagramObject" id="id-dep-d-220" targetConnections="id-dep-c-50 id-dep-c-53" archimateElement="id-dep-systemsoftware-24">
+              <bounds x="290" y="150" width="255" height="105"/>
+            </child>
+          </child>
+          <child xsi:type="archimate:DiagramObject" id="id-dep-d-221" archimateElement="id-dep-node-17">
+            <bounds x="860" y="1370" width="480" height="270"/>
+            <child xsi:type="archimate:DiagramObject" id="id-dep-d-222" targetConnections="id-dep-c-54" archimateElement="id-dep-systemsoftware-25">
+              <bounds x="15" y="30" width="215" height="225"/>
+              <child xsi:type="archimate:DiagramObject" id="id-dep-d-223" archimateElement="id-dep-technologyinterface-28">
+                <bounds x="10" y="30" width="195" height="45"/>
+                <sourceConnection xsi:type="archimate:Connection" id="id-dep-c-53" source="id-dep-d-223" target="id-dep-d-220" archimateRelationship="id-dep-r-233"/>
+              </child>
+            </child>
+            <child xsi:type="archimate:DiagramObject" id="id-dep-d-224" archimateElement="id-dep-systemsoftware-26">
+              <bounds x="240" y="30" width="225" height="225"/>
+              <child xsi:type="archimate:DiagramObject" id="id-dep-d-225" archimateElement="id-dep-technologyinterface-29">
+                <bounds x="10" y="30" width="140" height="45"/>
+                <sourceConnection xsi:type="archimate:Connection" id="id-dep-c-55" source="id-dep-d-225" target="id-dep-d-52" archimateRelationship="id-dep-r-235">
+                  <bendpoint startY="-400" endX="120" endY="510"/>
+                </sourceConnection>
+              </child>
+            </child>
+          </child>
         </child>
         <child xsi:type="archimate:DiagramObject" id="id-dep-d-145" archimateElement="id-dep-node-07">
-          <bounds x="20" y="1320" width="1680" height="300"/>
+          <bounds x="20" y="1710" width="1680" height="430"/>
           <child xsi:type="archimate:DiagramObject" id="id-dep-d-146" archimateElement="id-dep-systemsoftware-16">
-            <bounds x="20" y="40" width="330" height="240"/>
+            <bounds x="20" y="40" width="330" height="370"/>
             <child xsi:type="archimate:DiagramObject" id="id-dep-d-147" archimateElement="id-dep-technologyinterface-18">
               <bounds x="15" y="40" width="140" height="45"/>
-              <sourceConnection xsi:type="archimate:Connection" id="id-dep-c-36" source="id-dep-d-147" target="id-dep-d-37" archimateRelationship="id-dep-r-152"/>
+              <sourceConnection xsi:type="archimate:Connection" id="id-dep-c-36" source="id-dep-d-147" target="id-dep-d-37" archimateRelationship="id-dep-r-152">
+                <bendpoint startX="-95" endX="-210" endY="1438"/>
+                <bendpoint startX="-95" startY="-1438" endX="-210"/>
+              </sourceConnection>
+              <sourceConnection xsi:type="archimate:Connection" id="id-dep-c-48" source="id-dep-d-147" target="id-dep-d-181" archimateRelationship="id-dep-r-188">
+                <bendpoint startX="-95" endX="-210" endY="978"/>
+                <bendpoint startX="-95" startY="-978" endX="-210"/>
+              </sourceConnection>
             </child>
             <child xsi:type="archimate:DiagramObject" id="id-dep-d-148" archimateElement="id-dep-artifact-17">
               <bounds x="15" y="110" width="300" height="55"/>
             </child>
+            <child xsi:type="archimate:DiagramObject" id="id-dep-d-196" archimateElement="id-dep-artifact-30">
+              <bounds x="15" y="175" width="300" height="55"/>
+            </child>
           </child>
           <child xsi:type="archimate:DiagramObject" id="id-dep-d-149" archimateElement="id-dep-systemsoftware-17">
-            <bounds x="370" y="40" width="760" height="240"/>
+            <bounds x="370" y="40" width="760" height="370"/>
             <sourceConnection xsi:type="archimate:Connection" id="id-dep-c-38" source="id-dep-d-149" target="id-dep-d-155" archimateRelationship="id-dep-r-162"/>
             <child xsi:type="archimate:DiagramObject" id="id-dep-d-150" archimateElement="id-dep-technologyinterface-19">
-              <bounds x="15" y="40" width="210" height="80"/>
+              <bounds x="15" y="40" width="210" height="70"/>
               <sourceConnection xsi:type="archimate:Connection" id="id-dep-c-37" source="id-dep-d-150" target="id-dep-d-52" archimateRelationship="id-dep-r-159">
-                <bendpoint startX="0" startY="-138" endX="-570" endY="780"/>
-                <bendpoint startX="1200" startY="-138" endX="630" endY="780"/>
-                <bendpoint startX="1200" startY="-918" endX="630" endY="0"/>
+                <bendpoint startY="-138" endX="-570" endY="1104"/>
+                <bendpoint startX="1200" startY="-138" endX="630" endY="1104"/>
+                <bendpoint startX="1200" startY="-1243" endX="630"/>
               </sourceConnection>
             </child>
             <child xsi:type="archimate:DiagramObject" id="id-dep-d-151" archimateElement="id-dep-artifact-18">
-              <bounds x="240" y="40" width="250" height="60"/>
+              <bounds x="240" y="40" width="165" height="52"/>
             </child>
             <child xsi:type="archimate:DiagramObject" id="id-dep-d-152" archimateElement="id-dep-artifact-19">
-              <bounds x="500" y="40" width="250" height="60"/>
+              <bounds x="15" y="120" width="210" height="72"/>
             </child>
             <child xsi:type="archimate:DiagramObject" id="id-dep-d-153" archimateElement="id-dep-artifact-20">
-              <bounds x="240" y="115" width="250" height="60"/>
+              <bounds x="15" y="202" width="210" height="72"/>
             </child>
             <child xsi:type="archimate:DiagramObject" id="id-dep-d-154" archimateElement="id-dep-artifact-21">
-              <bounds x="500" y="115" width="250" height="60"/>
+              <bounds x="15" y="284" width="210" height="75"/>
+            </child>
+            <child xsi:type="archimate:DiagramObject" id="id-dep-d-183" archimateElement="id-dep-artifact-31">
+              <bounds x="411" y="40" width="165" height="52"/>
+            </child>
+            <child xsi:type="archimate:DiagramObject" id="id-dep-d-184" archimateElement="id-dep-artifact-32">
+              <bounds x="582" y="40" width="165" height="52"/>
+            </child>
+            <child xsi:type="archimate:DiagramObject" id="id-dep-d-185" archimateElement="id-dep-artifact-33">
+              <bounds x="240" y="102" width="165" height="52"/>
+            </child>
+            <child xsi:type="archimate:DiagramObject" id="id-dep-d-186" archimateElement="id-dep-artifact-34">
+              <bounds x="411" y="102" width="165" height="52"/>
+            </child>
+            <child xsi:type="archimate:DiagramObject" id="id-dep-d-187" archimateElement="id-dep-artifact-35">
+              <bounds x="582" y="102" width="165" height="52"/>
+            </child>
+            <child xsi:type="archimate:DiagramObject" id="id-dep-d-188" archimateElement="id-dep-artifact-36">
+              <bounds x="240" y="164" width="165" height="52"/>
+            </child>
+            <child xsi:type="archimate:DiagramObject" id="id-dep-d-189" archimateElement="id-dep-artifact-37">
+              <bounds x="411" y="164" width="165" height="52"/>
+            </child>
+            <child xsi:type="archimate:DiagramObject" id="id-dep-d-190" archimateElement="id-dep-artifact-38">
+              <bounds x="582" y="164" width="165" height="52"/>
+            </child>
+            <child xsi:type="archimate:DiagramObject" id="id-dep-d-191" archimateElement="id-dep-artifact-39">
+              <bounds x="240" y="226" width="165" height="52"/>
+            </child>
+            <child xsi:type="archimate:DiagramObject" id="id-dep-d-192" archimateElement="id-dep-artifact-40">
+              <bounds x="411" y="226" width="165" height="52"/>
+            </child>
+            <child xsi:type="archimate:DiagramObject" id="id-dep-d-193" archimateElement="id-dep-artifact-41">
+              <bounds x="582" y="226" width="165" height="52"/>
+            </child>
+            <child xsi:type="archimate:DiagramObject" id="id-dep-d-194" archimateElement="id-dep-artifact-42">
+              <bounds x="240" y="288" width="165" height="52"/>
             </child>
           </child>
           <child xsi:type="archimate:DiagramObject" id="id-dep-d-155" targetConnections="id-dep-c-38" archimateElement="id-dep-systemsoftware-18">
-            <bounds x="1150" y="40" width="220" height="240"/>
+            <bounds x="1150" y="40" width="220" height="370"/>
             <child xsi:type="archimate:DiagramObject" id="id-dep-d-156" archimateElement="id-dep-artifact-22">
               <bounds x="15" y="40" width="190" height="60"/>
             </child>
           </child>
           <child xsi:type="archimate:DiagramObject" id="id-dep-d-157" archimateElement="id-dep-node-08">
-            <bounds x="1390" y="40" width="270" height="240"/>
+            <bounds x="1390" y="40" width="270" height="370"/>
             <child xsi:type="archimate:DiagramObject" id="id-dep-d-158" archimateElement="id-dep-technologyinterface-20">
               <bounds x="15" y="40" width="140" height="45"/>
               <sourceConnection xsi:type="archimate:Connection" id="id-dep-c-39" source="id-dep-d-158" target="id-dep-d-52" archimateRelationship="id-dep-r-166">
-                <bendpoint startX="0" startY="-114" endX="415" endY="786"/>
-                <bendpoint startX="220" startY="-114" endX="635" endY="786"/>
-                <bendpoint startX="220" startY="-900" endX="635" endY="0"/>
+                <bendpoint startY="-114" endX="415" endY="1116"/>
+                <bendpoint startX="220" startY="-114" endX="635" endY="1116"/>
+                <bendpoint startX="220" startY="-1230" endX="635"/>
               </sourceConnection>
             </child>
             <child xsi:type="archimate:DiagramObject" id="id-dep-d-159" archimateElement="id-dep-artifact-23">
@@ -1072,9 +1378,9 @@
           <child xsi:type="archimate:DiagramObject" id="id-dep-d-161" archimateElement="id-dep-technologyinterface-21">
             <bounds x="20" y="40" width="340" height="50"/>
             <sourceConnection xsi:type="archimate:Connection" id="id-dep-c-40" source="id-dep-d-161" target="id-dep-d-48" archimateRelationship="id-dep-r-169">
-              <bendpoint startX="-245" startY="0" endX="1495" endY="-1010"/>
-              <bendpoint startX="-245" startY="1175" endX="1495" endY="165"/>
-              <bendpoint startX="-1740" startY="1175" endX="0" endY="165"/>
+              <bendpoint startX="-245" endX="1495" endY="-1042"/>
+              <bendpoint startX="-245" startY="1175" endX="1495" endY="133"/>
+              <bendpoint startX="-1740" startY="1207" endY="165"/>
             </sourceConnection>
           </child>
         </child>
@@ -1083,9 +1389,9 @@
           <child xsi:type="archimate:DiagramObject" id="id-dep-d-163" archimateElement="id-dep-technologyinterface-22">
             <bounds x="20" y="40" width="340" height="50"/>
             <sourceConnection xsi:type="archimate:Connection" id="id-dep-c-41" source="id-dep-d-163" target="id-dep-d-48" archimateRelationship="id-dep-r-170">
-              <bendpoint startX="-240" startY="0" endX="1500" endY="-885"/>
-              <bendpoint startX="-240" startY="1055" endX="1500" endY="170"/>
-              <bendpoint startX="-1710" startY="1055" endX="30" endY="170"/>
+              <bendpoint startX="-240" endX="1500" endY="-917"/>
+              <bendpoint startX="-240" startY="1055" endX="1500" endY="138"/>
+              <bendpoint startX="-1710" startY="1055" endX="30" endY="138"/>
             </sourceConnection>
           </child>
         </child>
@@ -1097,10 +1403,10 @@
           <child xsi:type="archimate:DiagramObject" id="id-dep-d-165" archimateElement="id-dep-technologyinterface-23">
             <bounds x="20" y="40" width="220" height="50"/>
             <sourceConnection xsi:type="archimate:Connection" id="id-dep-c-42" source="id-dep-d-165" target="id-dep-d-30" archimateRelationship="id-dep-r-172">
-              <bendpoint startX="-190" startY="0" endX="2045" endY="-285"/>
+              <bendpoint startX="-190" endX="2045" endY="-285"/>
               <bendpoint startX="-190" startY="-395" endX="2045" endY="-680"/>
               <bendpoint startX="-2005" startY="-395" endX="230" endY="-680"/>
-              <bendpoint startX="-2005" startY="285" endX="230" endY="0"/>
+              <bendpoint startX="-2005" startY="285" endX="230"/>
             </sourceConnection>
           </child>
         </child>
@@ -1109,8 +1415,8 @@
           <child xsi:type="archimate:DiagramObject" id="id-dep-d-167" archimateElement="id-dep-technologyinterface-24">
             <bounds x="20" y="40" width="220" height="50"/>
             <sourceConnection xsi:type="archimate:Connection" id="id-dep-c-43" source="id-dep-d-167" target="id-dep-d-52" archimateRelationship="id-dep-r-174">
-              <bendpoint startX="-175" startY="0" endX="665" endY="28"/>
-              <bendpoint startX="-175" startY="-28" endX="665" endY="0"/>
+              <bendpoint startX="-175" endX="665" endY="-32"/>
+              <bendpoint startX="-175" startY="32" endX="665"/>
             </sourceConnection>
           </child>
         </child>
@@ -1119,21 +1425,21 @@
           <child xsi:type="archimate:DiagramObject" id="id-dep-d-169" archimateElement="id-dep-technologyinterface-25">
             <bounds x="20" y="40" width="220" height="50"/>
             <sourceConnection xsi:type="archimate:Connection" id="id-dep-c-44" source="id-dep-d-169" target="id-dep-d-52" archimateRelationship="id-dep-r-176">
-              <bendpoint startX="-165" startY="0" endX="675" endY="153"/>
-              <bendpoint startX="-165" startY="-153" endX="675" endY="0"/>
+              <bendpoint startX="-165" endX="675" endY="92"/>
+              <bendpoint startX="-165" startY="-93" endX="675"/>
             </sourceConnection>
           </child>
         </child>
       </child>
       <child xsi:type="archimate:DiagramObject" id="id-dep-d-06" archimateElement="id-dep-grp-06">
-        <bounds x="470" y="1740" width="2430" height="230"/>
+        <bounds x="470" y="2260" width="2430" height="230"/>
         <child xsi:type="archimate:DiagramObject" id="id-dep-d-170" archimateElement="id-dep-systemsoftware-19">
           <bounds x="20" y="40" width="700" height="170"/>
           <sourceConnection xsi:type="archimate:Connection" id="id-dep-c-45" source="id-dep-d-170" target="id-dep-d-174" archimateRelationship="id-dep-r-183"/>
           <sourceConnection xsi:type="archimate:Connection" id="id-dep-c-46" source="id-dep-d-170" target="id-dep-d-36" archimateRelationship="id-dep-r-184">
-            <bendpoint startX="0" startY="-140" endX="-1200" endY="990"/>
-            <bendpoint startX="354" startY="-140" endX="-846" endY="990"/>
-            <bendpoint startX="354" startY="-1130" endX="-846" endY="0"/>
+            <bendpoint startY="-140" endX="-1200" endY="1310"/>
+            <bendpoint startX="354" startY="-140" endX="-846" endY="1310"/>
+            <bendpoint startX="354" startY="-1450" endX="-846"/>
           </sourceConnection>
           <child xsi:type="archimate:DiagramObject" id="id-dep-d-171" archimateElement="id-dep-artifact-24">
             <bounds x="15" y="40" width="330" height="52"/>
@@ -1148,9 +1454,9 @@
         <child xsi:type="archimate:DiagramObject" id="id-dep-d-174" targetConnections="id-dep-c-45" archimateElement="id-dep-systemsoftware-20">
           <bounds x="750" y="40" width="760" height="170"/>
           <sourceConnection xsi:type="archimate:Connection" id="id-dep-c-47" source="id-dep-d-174" target="id-dep-d-36" archimateRelationship="id-dep-r-185">
-            <bendpoint startX="0" startY="-135" endX="-440" endY="995"/>
-            <bendpoint startX="-414" startY="-135" endX="-854" endY="995"/>
-            <bendpoint startX="-414" startY="-1130" endX="-854" endY="0"/>
+            <bendpoint startY="-135" endX="-440" endY="1315"/>
+            <bendpoint startX="-414" startY="-135" endX="-854" endY="1315"/>
+            <bendpoint startX="-414" startY="-1450" endX="-854"/>
           </sourceConnection>
           <child xsi:type="archimate:DiagramObject" id="id-dep-d-175" archimateElement="id-dep-artifact-27">
             <bounds x="15" y="40" width="360" height="52"/>
@@ -1175,15 +1481,16 @@ Este-oeste entre pods: HTTP :8080 + JWT interno solo hacia lo que permite llamaA
       </child>
       <child xsi:type="archimate:Note" id="id-dep-d-179" textAlignment="1">
         <bounds x="2950" y="830" width="420" height="300"/>
-        <content>Entornos: desarrollo, pruebas y produccion tienen la misma topología, cada uno con su gateway WSO2 y su namespace july-&lt;entorno&gt;. En desarrollo y pruebas, una réplica por servicio; HPA 2–6 solo en produccion, empezando por MS-01, MS-02 y MS-03 (SAD-07 §6). En local, docker-compose levanta PostgreSQL (:5432), RabbitMQ (:5672), Redis, Vault y WSO2 sin TLS.
+        <content>Entornos: desarrollo, pruebas y produccion tienen la misma topología, cada uno con su gateway WSO2 y su namespace july-&lt;entorno>. En desarrollo y pruebas, una réplica por servicio; HPA 2–6 solo en produccion, empezando por MS-01, MS-02 y MS-03 (SAD-07 §6). En local, docker-compose levanta Oracle Database Free (:1521), RabbitMQ (:5672), Redis, Vault y WSO2 sin TLS.
 
-Pendientes de SAD-04: P5 nube o servidores de la cooperativa · P4 RabbitMQ o Kafka · P2 qué API consume la app móvil · P7 contrato del core · P6 licencia de WSO2.</content>
+Pendientes de SAD-04 y SAD-05: P5 nube o servidores de la cooperativa · P4 RabbitMQ o Kafka · P2 qué API consume la app móvil · P7 contrato del core · P6 licencia de WSO2 · P8 directorio LDAP · P10 versión de Oracle.</content>
       </child>
       <child xsi:type="archimate:Note" id="id-dep-d-180" textAlignment="1">
-        <bounds x="2000" y="1780" width="880" height="80"/>
-        <content>GitHub Actions publica las imágenes y los charts en el registro (push), despliega con helm upgrade y publica las APIs en el Control Plane con apictl; el clúster descarga las imágenes con la firma verificada (pull). Nada se cambia a mano en la consola.</content>
+        <bounds x="2000" y="2300" width="880" height="80"/>
+        <content>Jenkins publica las imágenes y los charts en el registro (push), despliega con helm upgrade y publica las APIs en el Control Plane con apictl; el clúster descarga las imágenes con la firma verificada (pull). Nada se cambia a mano en la consola.</content>
       </child>
+      <documentation>Vista física de July (SAD-09): nodos, software de sistema, interfaces con su puerto, artefactos y componentes que realizan; WSO2 en tres servidores y una base por microservicio; Kubernetes con su plano de control y los objetos de cada micro. Stack de SAD-05 (decisión D-01 de REV-04).</documentation>
     </element>
   </folder>
-  <purpose>Vista física del modelo 4+1 de July (Cooperativa Padre Julián Lorente). Deriva de SAD-03, SAD-04, SAD-06 y SAD-07.</purpose>
+  <purpose>Vista física del modelo 4+1 de July (Cooperativa Padre Julián Lorente). Deriva de SAD-03, SAD-05, SAD-06 y SAD-07.</purpose>
 </archimate:model>

@@ -1,0 +1,41 @@
+<!doctype html>
+<!--
+  HER-01 · Exporta un .drawio del repositorio a PNG con la aplicación de draw.io de VS Code, sin instalar draw.io.
+  Se abre a través de servidor.py (en esta misma carpeta), que sirve el repositorio y guarda el PNG:
+    python3 Documentacion/Complementarios/herramientas/servidor.py 8765
+    http://localhost:8765/Documentacion/Complementarios/herramientas/render.html
+  En la consola del navegador:
+    await render('<ruta del .drawio>', '<ruta del .png>', 1)   // rutas relativas a la raíz del repositorio
+  Devuelve [ancho, alto, "ok"].
+-->
+<html lang="es"><head><meta charset="utf-8"><title>Exportar draw.io a PNG</title>
+<script>
+window.DRAWIO_BASE_URL = location.origin + '/drawio';
+window.STENCIL_PATH = '/drawio/stencils';
+window.IMAGE_PATH = '/drawio/images';
+window.STYLE_PATH = '/drawio/styles';
+window.CSS_PATH = '/drawio/styles';
+</script>
+<script src="/drawio/js/viewer-static.min.js"></script>
+</head><body style="margin:0;background:#fff">
+<div id="g"></div>
+<script>
+async function render(src, name, scale) {
+  const xml = await (await fetch('/' + src + '?t=' + Date.now())).text();
+  const doc = mxUtils.parseXml(xml);
+  const div = document.getElementById('g'); div.innerHTML = '';
+  const v = new GraphViewer(div, doc.documentElement, {nav: false, resize: false, toolbar: null});
+  const svg = v.graph.getSvg('#ffffff', scale || 1, 10, false, null, true, null, null, null, false);
+  const s = new XMLSerializer().serializeToString(svg);
+  const img = new Image();
+  await new Promise((ok, ko) => { img.onload = ok; img.onerror = ko;
+    img.src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(s))); });
+  const c = document.createElement('canvas');
+  c.width = img.width; c.height = img.height;
+  const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+  ctx.drawImage(img, 0, 0);
+  const r = await fetch('/save?name=' + encodeURIComponent(name), {method: 'POST', body: c.toDataURL('image/png')});
+  return [c.width, c.height, await r.text()];
+}
+</script>
+</body></html>
