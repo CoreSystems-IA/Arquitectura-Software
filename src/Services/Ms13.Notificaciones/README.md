@@ -8,7 +8,7 @@ Envía los avisos internos a asesores, agencias, jefe comercial y Delegado de pr
 |---|---|
 | Ficha completa | [SAD-03, sección 2](../../../Documentacion/Arquitectura/3-vista-de-desarrollo/microservicios-july.md#2-tabla-resumen-de-microservicios) |
 | Tipo | Genérico |
-| Capacidad | Transversal (apoya 1.2, 2.3 y 3.2) |
+| Capacidad | 3.2.1.2 Notificación al asesor (apoya con el envío a 1.2, 2.3 y 3.2) |
 | Datos propios | Registro de envíos y plantillas de aviso interno |
 | Esquema de Oracle | `ms13` |
 | Sistemas externos | Servicio de notificaciones |

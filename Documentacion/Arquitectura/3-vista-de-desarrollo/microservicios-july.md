@@ -3,8 +3,8 @@
 | Campo | Valor |
 |---|---|
 | **ID** | SAD-03 |
-| **Versión** | 1.3 |
-| **Fecha** | 2026-12-01 |
+| **Versión** | 1.4 |
+| **Fecha** | 2026-12-16 |
 | **Estado** | Borrador |
 | **Deriva de** | CAP-03 (capacidades, flujos de valor y servicios SA-01 a SA-25), CAP-04, LIN-01 (dominios de datos y matriz capacidad × entidad), DAT-01 (tablas), REV-01 (vista de desarrollo) |
 | **Alimenta a** | SAD-01 (vistas de implementación y despliegue), SAD-06, SAD-07, DAT-01 (sección 7.5, reparto por esquema) |
@@ -20,6 +20,7 @@
 3. [Correspondencia capacidad → microservicio](#3-correspondencia-capacidad--microservicio)
 4. [Vista por flujo de valor](#4-vista-por-flujo-de-valor)
 5. [Decisiones y pendientes](#5-decisiones-y-pendientes)
+6. [Origen de cada microservicio](#6-origen-de-cada-microservicio)
 
 ## 1. Criterios de identificación
 
@@ -51,9 +52,9 @@ Tipo según DDD: **Núcleo** (diferencia a la cooperativa), **Soporte** (necesar
 | **MS-09** | Precalificación | **C5.** Las reglas de precalificación son configuración versionada con su propio dueño, y el resultado debe poder explicarse (LOPDP art. 20). | Evalúa las reglas con los datos de MS-06 y MS-04 y emite APTO, A_REVISAR o NO_APTO con la versión de la regla y su explicación. Publica `PrecalificacionEmitida`: MS-06 guarda el resultado y MS-05 pasa el lead a PRECALIFICADO; «a revisar» abre un caso para el Comité. | 2.3 Precalificación | 2.3.1 Evaluación por reglas (2.3.1.1 a 2.3.1.3) · 2.3.2.1 Explicación del resultado | SA-11, SA-22 | `regla_negocio` y `regla_parametro` de tipo PRECALIFICACION | Sistema core (por MS-04) | `PrecalificacionEmitida` (APTO, A_REVISAR o NO_APTO, con la versión de la regla), `CasoRevisionAbierto` | Núcleo |
 | **MS-10** | Agenda y citas | **C3.** La cita y la agencia son datos propios con su propio ciclo de vida, compartidos por 2.3 y 3.2. | Reserva, confirma y reprograma la cita en la agencia con los horarios que publica el Personal de agencia. MS-02 lo llama durante la conversación y MS-13 envía los avisos de la cita. | 2.3 Precalificación · 3.2 Asignación y seguimiento | 2.3.2.3 Agendamiento de cita · 3.2.2.2 Confirmación de citas | SA-12 (cita), SA-18 | `cita`, `agencia` | — (horarios que publica el Personal de agencia) | `CitaReservada`, `CitaConfirmada`, `CitaReprogramada`, `CitaAtendida` | Soporte |
 | **MS-11** | Entrega de oportunidades | **C1 y C4.** Es la capacidad 3.1 completa y la única entrada al CRM. | Se activa con `LeadPrecalificado`: arma la ficha a partir de eventos, calcula la prioridad y la sincroniza con el CRM por bandeja de salida y reintentos. Publica `LeadSincronizado` (lo escucha MS-12) o `SincronizacionFallida` (MS-13 avisa al jefe comercial). | 3.1 Entrega de oportunidades | 3.1.1 Generación de la ficha (3.1.1.1 a 3.1.1.3) · 3.1.2 Integración con CRM (3.1.2.1 a 3.1.2.3) | SA-13, SA-14, SA-23 (priorización) | Proyección de la ficha (`v_ficha_lead` como modelo de lectura), `regla_negocio` de tipo PRIORIDAD, bandeja de salida al CRM y mapeo `idCRM` | CRM de la cooperativa | `FichaGenerada`, `PrioridadCalculada`, `LeadSincronizado`, `SincronizacionFallida` | Núcleo |
-| **MS-12** | Asignación y seguimiento | **C1 y C5.** Es la capacidad 3.2 y es dueño de las reglas de enrutamiento y de los temporizadores de seguimiento. | Se activa con `LeadSincronizado`: elige el asesor según línea, agencia y carga, lo notifica por MS-13 y avisa a MS-05 con `AsesorAsignado`. Vigila los plazos de atención, los recordatorios y las reactivaciones. | 3.2 Asignación y seguimiento | 3.2.1.1 Enrutamiento · 3.2.1.2 Notificación al asesor · 3.2.2.1 Recordatorios y reactivación | SA-15, SA-17, SA-23 (enrutamiento) | `colaborador` (perfil y rol; la identidad la emite el IAM), `asesor_comercial`, `asesor_linea`, `regla_negocio` de tipo ENRUTAMIENTO, `v_asesor_carga`; temporizadores («pendiente vencido») | — (avisos por MS-13) | `AsesorAsignado`, `PlazoAtencionVencido`, `ReactivacionSolicitada` | Núcleo |
-| **MS-13** | Notificaciones | **C6 y C4.** Los avisos son transversales pero tienen datos propios (registro de envíos y plantillas), y el servicio de notificaciones entra por un solo punto. | Envía los avisos internos a asesores, agencias, jefe comercial y Delegado de protección de datos cuando se lo piden MS-02, MS-04, MS-10, MS-11 o MS-12, y registra cada envío y cada falla. | Transversal (apoya 1.2, 2.3 y 3.2) | 1.2.1.3 (aviso de derivación) · 3.2.1.2 · 3.2.2.1 · 3.2.2.2 · regla R2 (aviso al delegado) | SA-15, SA-17, SA-18 (envío de avisos) | Registro de envíos y plantillas de aviso interno | Servicio de notificaciones | `NotificacionEnviada`, `NotificacionFallida` | Genérico |
-| **MS-14** | Auditoría y trazabilidad | **C6.** La bitácora `evento` es transversal y tiene datos propios; cierra las brechas B-03 y B-04 de LIN-01. | Escucha los eventos de los demás servicios y los guarda en una bitácora de solo inserción encadenada con SHA-256. Con ella se reconstruye el recorrido de cada lead y el embudo (SA-24). No publica eventos. | Transversal (todas) | Bitácora de cambios y embudo; cierra las brechas B-03 y B-04 de LIN-01 | SA-24 (y la evidencia de SA-25) | `evento` (encadenado con SHA-256), proyección del embudo | — | — (solo consume eventos) | Genérico |
+| **MS-12** | Asignación y seguimiento | **C1 y C5.** Es la capacidad 3.2 y es dueño de las reglas de enrutamiento y de los temporizadores de seguimiento. | Se activa con `LeadSincronizado`: elige el asesor según línea, agencia y carga, lo notifica por MS-13 y avisa a MS-05 con `AsesorAsignado`. Vigila los plazos de atención, los recordatorios y las reactivaciones. | 3.2 Asignación y seguimiento | 3.2.1.1 Enrutamiento · 3.2.2.1 Recordatorios y reactivación | SA-15, SA-17, SA-23 (enrutamiento) | `colaborador` (perfil y rol; la identidad la emite el IAM), `asesor_comercial`, `asesor_linea`, `regla_negocio` de tipo ENRUTAMIENTO, `v_asesor_carga`; temporizadores («pendiente vencido») | — (avisos por MS-13) | `AsesorAsignado`, `PlazoAtencionVencido`, `ReactivacionSolicitada` | Núcleo |
+| **MS-13** | Notificaciones | **C6 y C4.** Es dueño de 3.2.1.2 Notificación al asesor. Los avisos son transversales pero tienen datos propios (registro de envíos y plantillas), y el servicio de notificaciones entra por un solo punto. | Envía los avisos internos a asesores, agencias, jefe comercial y Delegado de protección de datos cuando se lo piden MS-02, MS-04, MS-10, MS-11 o MS-12, y registra cada envío y cada falla. | 3.2 Asignación y seguimiento (apoya 1.2 y 2.3) | 3.2.1.2 Notificación al asesor. Apoya con el envío a 1.2.1.3, 3.2.2.1, 3.2.2.2 y la regla R2 (aviso al delegado) | SA-15, SA-17, SA-18 (envío de avisos) | Registro de envíos y plantillas de aviso interno | Servicio de notificaciones | `NotificacionEnviada`, `NotificacionFallida` | Genérico |
+| **MS-14** | Auditoría y trazabilidad | **C6.** Realiza 4.2 Trazabilidad de la atención. La bitácora `evento` es transversal y tiene datos propios; cierra las brechas B-03 y B-04 de LIN-01. | Escucha los eventos de los demás servicios y los guarda en una bitácora de solo inserción encadenada con SHA-256. Con ella se reconstruye el recorrido de cada lead y el embudo (SA-24). No publica eventos. | 4 Gobierno y cumplimiento | 4.2 Trazabilidad de la atención (sin nivel 3): bitácora de cambios y embudo; cierra las brechas B-03 y B-04 de LIN-01 | SA-24 (y la evidencia de SA-25) | `evento` (encadenado con SHA-256), proyección del embudo | — | — (solo consume eventos) | Genérico |
 
 **Plataforma (no son microservicios):** API Gateway y BFF del Panel de la cooperativa (`PanelCooperativa` de CLS-02), broker de eventos (RabbitMQ o Kafka), Redis para la cola de entrada y la caché del catálogo, e IAM con OIDC para la identidad de los colaboradores (su perfil, `colaborador`, lo guarda MS-12).
 
@@ -84,8 +85,9 @@ El **dueño** realiza la capacidad y escribe su dato. Los **colaboradores** apor
 | | 2.3.2 Orientación y requisitos | 2.3.2.1 → MS-09 · 2.3.2.2 → MS-08 · 2.3.2.3 → MS-10 | MS-07 (alternativa sugerida), MS-13 (aviso a la agencia) |
 | Entrega, seguimiento y conversión | 3.1.1 Generación de la ficha | 3.1.1.1, 3.1.1.2, 3.1.1.3 → MS-11 | MS-02 (historial), MS-05 (guarda la prioridad) |
 | | 3.1.2 Integración con CRM | 3.1.2.1, 3.1.2.2, 3.1.2.3 → MS-11 | MS-05 (`idCRM`), MS-13 (aviso al jefe comercial) |
-| | 3.2.1 Asignación a asesor | 3.2.1.1, 3.2.1.2 → MS-12 · 3.2.1.3 → MS-02 | MS-05 (asesor del lead), MS-13 (aviso) |
+| | 3.2.1 Asignación a asesor | 3.2.1.1 → MS-12 · 3.2.1.2 → MS-13 · 3.2.1.3 → MS-02 | MS-05 (asesor del lead), MS-12 (pide el aviso y gestiona la aceptación y el plazo) |
 | | 3.2.2 Seguimiento y cierre | 3.2.2.1 → MS-12 · 3.2.2.2 → MS-10 · 3.2.2.3 → MS-05 | MS-11 (estado final al CRM), MS-06 (documentos y resolución), MS-13 |
+| Gobierno y cumplimiento (no es un flujo de valor) | 4.2 Trazabilidad de la atención (nivel 2, sin nivel 3) → MS-14 | Todos los que publican eventos |
 
 ## 4. Vista por flujo de valor
 
@@ -137,4 +139,48 @@ Las flechas continuas son llamadas síncronas o comandos. Las etiquetadas son ev
 | D5 | **Microservicios desde el inicio.** | Cada uno de los 14 microservicios se despliega por separado desde que se construye, con su host, su imagen y su propio esquema de base de datos; no hay fase de monolito modular. Sustituye a la versión 1.1 de esta decisión (6 desplegables en una fase 1). La organización en el repositorio y cómo se contiene el costo operativo están en [SAD-07, sección 6](../../Complementarios/planes/plan-organizacion-monorepositorio.md#6-un-desplegable-por-microservicio). |
 | P1 | ~~**DAT-01 es una base única.**~~ **Resuelto en DAT-01 v1.2, sección 7.5.** | Cada tabla tiene su esquema; las 24 claves foráneas que cruzan de un servicio a otro (por ejemplo `lead` → `prospecto` o `simulacion` → `linea_credito_version`) pasan a ser referencias por identificador. Falta el DDL de Oracle (PO-09 de SAD-07). |
 | P2 | **Colaboradores y asesores (B-10).** | Decidido en REV-04 (D-06): MS-12 guarda `colaborador`, `asesor_comercial` y `asesor_linea`; la identidad y la credencial, el IAM. Sigue faltando la capacidad de CAP-03 que los publique. |
-| P3 | **CAP-03 no modela los microservicios.** | Si se aprueba esta propuesta, conviene añadir los 14 componentes de aplicación al modelo Archi y regenerar CAP-05. |
+| P3 | ~~**CAP-03 no modela los microservicios.**~~ **Resuelto el 2026-12-16.** | CAP-03 tiene los 14 componentes de aplicación, cada uno compone a July y realiza sus capacidades; la vista «Microservicios por capacidad» los muestra ([sección 6](#6-origen-de-cada-microservicio)) y CAP-05 se regeneró. |
+
+## 6. Origen de cada microservicio
+
+Cada microservicio se apoya en el mapa de capacidades de CAP-03. Se parte de una candidata por cada una de las 14 capacidades de nivel 2 de los flujos de valor y se ajusta con los criterios de la [sección 1](#1-criterios-de-identificación). **Los 14 microservicios no corresponden uno a uno con las 14 capacidades de nivel 2**: la coincidencia del número es el resultado de la tabla siguiente.
+
+![Microservicios por capacidad](../0-escenarios/01-mapa-capacidades/imagenes/microservicios-por-capacidad.png)
+
+*Vista «Microservicios por capacidad» de CAP-03: cada microservicio y las capacidades que realiza.*
+
+### 6.1 De 14 capacidades de nivel 2 a 14 microservicios
+
+| Paso | Ajuste | Motivo | Total |
+|---|---|---|---|
+| Punto de partida | Una candidata por capacidad de nivel 2 (1.1.1 a 3.2.2) | Descomposición por capacidad | 14 |
+| Unir 1.1.1 y 1.1.2 | MS-01 | Un solo punto de entrada para WhatsApp y el widget (C4) | 13 |
+| Unir 3.1.1 y 3.1.2 | MS-11 | La ficha y el CRM son una misma entrega, con una sola entrada al CRM (C4) | 12 |
+| Unir 3.2.1 y 3.2.2 | MS-12 | Asignación y seguimiento comparten reglas y asesor (C3, C5) | 11 |
+| Reorganizar 1.2.1, 1.2.2, 2.1.1 y 2.1.2 (4 candidatas, 5 microservicios) | MS-02 a MS-06 | Un solo escritor por dato y el proveedor de LLM aislado (C2, C3, C4) | 12 |
+| Separar el aviso (3.2.1.2) | MS-13 | El servicio de notificaciones entra por un solo punto y el registro de envíos es dato propio (C4, C6) | 13 |
+| Añadir la trazabilidad (4.2) | MS-14 | La bitácora `evento` es dato propio (C6) | **14** |
+
+2.2 y 2.3 no cambian la cuenta: cada una tiene dos capacidades de nivel 2 y da dos microservicios (MS-07 y MS-08; MS-09 y MS-10).
+
+### 6.2 Ficha de origen
+
+| Microservicio | Nivel 2 que lo sustenta | Capacidades propias | Cant. | Criterios |
+|---|---|---|---|---|
+| MS-01 Canales | 1.1.1 Recepción multicanal · 1.1.2 Unificación de mensajes | 1.1.1.1 a 1.1.1.3, 1.1.2.1 a 1.1.2.3 | 6 | C1, C4 |
+| MS-02 Conversación | 1.2.1 Atención inmediata · 2.1.2 Validación y continuidad · 3.2.1 Asignación a asesor | 1.2.1.1, 1.2.1.3, 2.1.2.2, 2.1.2.3, 3.2.1.3 | 5 | C2, D1 |
+| MS-03 Comprensión del lenguaje | 1.2.2 Identificación del prospecto | 1.2.2.1 | 1 | C2, C4 |
+| MS-04 Prospectos y consentimiento | 1.2.1 · 1.2.2 · 2.1.1 Captura conversacional | 1.2.1.2, 1.2.2.2, 2.1.1.1 | 3 | C3, C4 |
+| MS-05 Leads | 1.2.2 · 3.2.2 Seguimiento y cierre | 1.2.2.3, 3.2.2.3 | 2 | C3, D2 |
+| MS-06 Solicitud de crédito | 2.1.1 · 2.1.2 | 2.1.1.2, 2.1.1.3, 2.1.2.1 | 3 | C1, C3 |
+| MS-07 Simulación financiera | 2.2.1 Cálculo del crédito | 2.2.1.1 a 2.2.1.3 | 3 | C2 |
+| MS-08 Catálogo de productos | 2.2.2 Productos y condiciones · 2.3.2 Orientación y requisitos | 2.2.2.1 a 2.2.2.3, 2.3.2.2 | 4 | C2, C5 |
+| MS-09 Precalificación | 2.3.1 Evaluación por reglas · 2.3.2 | 2.3.1.1 a 2.3.1.3, 2.3.2.1 | 4 | C5 |
+| MS-10 Agenda y citas | 2.3.2 · 3.2.2 | 2.3.2.3, 3.2.2.2 | 2 | C3 |
+| MS-11 Entrega de oportunidades | 3.1.1 Generación de la ficha · 3.1.2 Integración con CRM | 3.1.1.1 a 3.1.1.3, 3.1.2.1 a 3.1.2.3 | 6 | C1, C4 |
+| MS-12 Asignación y seguimiento | 3.2.1 · 3.2.2 | 3.2.1.1, 3.2.2.1 | 2 | C1, C5 |
+| MS-13 Notificaciones | 3.2.1 | 3.2.1.2 | 1 | C4, C6 |
+| MS-14 Auditoría y trazabilidad | 4.2 Trazabilidad de la atención | 4.2 (sin nivel 3) | — | C6 |
+| **Total** | | Capacidades de nivel 3 | **42** | |
+
+Las otras dos capacidades de gobierno no generan un microservicio: **4.1 Configuración del asistente** se reparte entre los servicios dueños de cada regla (C5) y **4.3 Protección de datos personales** es una obligación transversal, con el consentimiento en MS-04.

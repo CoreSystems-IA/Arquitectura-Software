@@ -8,7 +8,7 @@ Escucha los eventos de los demás servicios y los guarda en una bitácora de sol
 |---|---|
 | Ficha completa | [SAD-03, sección 2](../../../Documentacion/Arquitectura/3-vista-de-desarrollo/microservicios-july.md#2-tabla-resumen-de-microservicios) |
 | Tipo | Genérico |
-| Capacidad | Transversal (todas) |
+| Capacidad | 4.2 Trazabilidad de la atención |
 | Datos propios | `evento` (encadenado con SHA-256), proyección del embudo |
 | Esquema de Oracle | `ms14` |
 | Sistemas externos | — |
