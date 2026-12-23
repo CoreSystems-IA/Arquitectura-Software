@@ -3,8 +3,8 @@
 | Campo | Valor |
 |---|---|
 | **ID** | SAD-09 |
-| **Versión** | 1.9 |
-| **Fecha** | 2026-12-10 |
+| **Versión** | 1.10 |
+| **Fecha** | 2026-12-22 |
 | **Estado** | Borrador |
 | **Deriva de** | SAD-03 (14 microservicios, sistemas externos y plataforma), SAD-05 (stack vigente de la cooperativa: Angular, React, .NET 10, Oracle, WSO2, RabbitMQ, Redis, Vault, Jenkins con Groovy; decisión D-01 de REV-04), SAD-06 (componentes e imágenes, secciones 4 y 8), SAD-07 (un desplegable por microservicio, sección 6) |
 | **Relacionado con** | SAD-04 (stack del equipo, obsoleto; SAD-05 conserva de él el gateway WSO2, la app móvil existente y los pendientes P2 a P7), DAT-01 (un esquema por servicio), CAP-03 (modelo ArchiMate de capacidades y servicios; este es un modelo aparte), SAD-01 (sección 8, vista de despliegue, y su figura 14, que esta reemplaza cuando se regenere el SAD) |
@@ -62,6 +62,35 @@ Las llamadas síncronas siguen el árbol R-D1 de SAD-06 (MS-02 → MS-03, MS-04,
 El modelo ArchiMate (v1.6) tiene la misma separación: el **Servidor API Manager** (Control Plane y Traffic Manager), el **Servidor de identidad** (Identity Server) y el **Servidor de integración (ESB)** (Micro Integrator) son nodos propios dentro del clúster, y Oracle de WSO2 sirve a los dos primeros con una base cada uno (`BD de API Manager` y `BD de identidad`). El Universal Gateway y el AI Gateway son parte del API Manager, pero el modelo los deja en el pool de borde, donde corren. En Oracle de July hay un artefacto por base (`BD ms01 · Canales` … `BD ms14 · Auditoría`), cada uno asociado al pod que la usa (relación «solo la usa msNN»); esa asociación está en el modelo y no se dibuja en la vista para no cruzarla con 13 líneas. En la v1.7 suma la misma capa de Kubernetes: un nodo «Plano de control de Kubernetes (×3)», el `namespace kube-system`, los agentes de los nodos de trabajo y, en cada pod, el artefacto «Deployment · HPA · ConfigMap · Secret»; la interfaz `:8080 REST (Service)` de cada pod es su Service. La relación «Jenkins usa `:6443`» está en el modelo y en la vista la resume el flujo de despliegue.
 
 **Preguntas frecuentes y MS-03.** MS-03 sigue sin base: no guarda estado. Las preguntas frecuentes son plantillas de tipo `PREGUNTA_FRECUENTE` de MS-02 (DAT-01), así que su índice de AI Vector Search vive en `BD ms02`: MS-02 busca las candidatas y se las pasa a MS-03 junto con el texto. Así ningún servicio lee la base de otro (regla L2). SAD-05 (§2.3 y §8) todavía dice que MS-03 las lee directamente.
+
+### Propuesta: despliegue agrupado en Kubernetes
+
+![Propuesta de despliegue agrupado en Kubernetes](imagenes/diagrama-de-despliegue-july-kubernetes.png)
+
+*Fuente editable: [`diagrama-de-despliegue-july-kubernetes.drawio`](diagrama-de-despliegue-july-kubernetes.drawio) (draw.io).*
+
+**Estado: propuesta.** Agrupa los 14 microservicios y el BFF para usar menos recursos: 7 Deployments y 7 pods de base, en lugar de 15 Deployments y 18 pods (MS-01, MS-02 y MS-03 con 2 réplicas mínimas y una de cada uno de los demás). El resto de este documento y el modelo ArchiMate siguen describiendo la versión vigente, con un Deployment por microservicio.
+
+| Nodo de trabajo (reparto previsto) | Deployment (un contenedor) | Contiene | Puerto en el contenedor | Base Oracle (PDB) |
+|---|---|---|---|---|
+| Nodo 1 · 4 APIs | `bff-panel` | BFF del panel | `:8080` | — (sin datos) |
+| | `atencion-digital` (HPA 1–6) | MS-01, MS-02 y MS-03 | `:8101` a `:8103` | `BD atencion-digital` (`ms01`, `ms02`) |
+| Nodo 2 · 6 APIs | `gestion-prospecto` | MS-04, MS-05 y MS-06 | `:8104` a `:8106` | `BD gestion-prospecto` (`ms04` a `ms06`) |
+| | `evaluacion-crediticia` | MS-07, MS-08 y MS-09 | `:8107` a `:8109` | `BD evaluacion-crediticia` (`ms07` a `ms09`) |
+| Nodo 3 · 5 APIs | `gestion-comercial` | MS-10, MS-11 y MS-12 | `:8110` a `:8112` | `BD gestion-comercial` (`ms10` a `ms12`) |
+| | `ms13-notificaciones` | MS-13 | `:8080` | `BD ms13-notificaciones` (`ms13`) |
+| | `ms14-auditoria` | MS-14 | `:8080` | `BD ms14-auditoria` (`ms14`) |
+
+- **Interfaces.** Cada microservicio agrupado conserva su Service ClusterIP `:8080`, que apunta a su puerto propio (`:8080` → `:81NN`): quien lo consume no cambia. MS-03 no lleva Service, porque solo lo llama MS-02.
+- **Llamadas por `localhost`.** MS-02 → MS-03 (`:8103`), MS-07 → MS-08 y MS-09 → MS-08 (`:8108`) no salen del contenedor. Las demás conexiones son las de la versión 1.9.
+- **Datos.** Son 6 bases con 13 esquemas; cada microservicio entra con su usuario y solo a su esquema (regla L2). Si falla una base, las otras 5 siguen; si cae el servidor Oracle, caen todas, salvo que haya Data Guard.
+
+Por decidir antes de adoptarla:
+
+- Contradice DO-04 de SAD-07 y D5 de SAD-03 (un desplegable por microservicio, sin monolito modular). Si se aprueba, hay que actualizar SAD-03, SAD-05, SAD-06, SAD-07 y el modelo ArchiMate.
+- Los microservicios de un grupo se despliegan, escalan y fallan juntos. Con una réplica, el grupo se detiene mientras Kubernetes lo levanta en otro nodo.
+- Los 3 nodos y los puertos `:8101` a `:8112` son una propuesta sin prueba de carga. El *scheduler* decide el reparto real de los pods.
+- Más de 3 PDB por contenedor de Oracle requieren la opción Multitenant ([Oracle 19c](https://blogs.oracle.com/database/post/oracle-database-19c-up-to-3-pdbs-per-cdb-without-licensing-multitenant)); se revisa con el DBA.
 
 ## 2. De UML a ArchiMate
 
@@ -171,3 +200,4 @@ Los puertos de RabbitMQ, Redis, Vault y WSO2 salen de `deployments/docker-compos
 | 1.7 | 2026-12-10 | Kubernetes para administrar los micros, en el diagrama UML y en el modelo: plano de control (×3) con `kube-apiserver`, `etcd`, `kube-scheduler` y `kube-controller-manager`; `kube-system` con `metrics-server` y `CoreDNS`; agentes de los nodos de trabajo; y por micro, Deployment, Service ClusterIP `:8080`, HPA, ConfigMap y Secret. Jenkins despliega por `kube-apiserver`. Preguntas frecuentes en `BD ms02` (MS-02 se las pasa a MS-03, que sigue sin base). 219 elementos y 251 relaciones; exportación e imágenes regeneradas. |
 | 1.8 | 2026-12-10 | Diagrama UML sin conexiones que salgan de un nodo: cada micro consume Vault y OpenTelemetry desde su componente; `containerd` (agentes de cada nodo de trabajo) descarga las imágenes del registro y NodeLocal DNSCache consume CoreDNS. PNG UML regenerado. |
 | 1.9 | 2026-12-10 | Diagrama UML sin tramos compartidos: un puerto, un carril y una llegada por conexión; RabbitMQ, Redis y OpenTelemetry ofrecen su interfaz por un puerto por servicio; External Secrets Operator en `kube-system` copia los secretos de Vault a los Secret (los micros ya no llaman a Vault). PNG UML regenerado. El modelo ArchiMate aún no tiene el External Secrets Operator ni NodeLocal DNSCache. |
+| 1.10 | 2026-12-22 | Nueva propuesta de despliegue agrupado en Kubernetes (`diagrama-de-despliegue-july-kubernetes.drawio` y su PNG): 7 Deployments en 3 nodos de trabajo y una base Oracle por contenedor con datos (6). El diagrama vigente y el modelo ArchiMate no cambian. |
