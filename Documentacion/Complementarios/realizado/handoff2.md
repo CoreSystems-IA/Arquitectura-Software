@@ -96,16 +96,20 @@ El detalle de cada servicio está en la sección «Pendiente» de su `README.md`
 
 **Errores del backend sin corregir** (Backend; empezar por aquí en `handoff-review`)
 
-1. **MS-04: dos altas simultáneas con el mismo identificador devuelven 500.** Falta tratar el choque de clave única, como hace MS-05. El reintento de quien llama lo resuelve, así que no se pierden datos.
-2. **MS-02: `POST /v1/conversaciones/{id}/mensajes` no es idempotente.** Si el panel repite la petición, el prospecto recibe dos veces el mensaje del asesor.
+1. **MS-02: si MS-03 no responde, el retiro del consentimiento no se registra (regla R2).** `DetectarAsync`, en [`AtenderMensaje.cs`](../../../src/Services/Ms02.Conversacion/July.Services.Conversacion/Conversacion/Features/AtenderMensaje/v1/AtenderMensaje.cs), convierte cualquier fallo de MS-03 en intención DESCONOCIDA.
+   - Con un asesor avisado o asignado (`1·26f` o DERIVADA), July no contesta nada y el retiro se pierde. En los demás pasos ofrece las líneas de crédito.
+   - Se encontró al revisar la rama, después de la comprobación final. Ninguna prueba lo cubre: `Con_MS03_caido_se_ofrecen_las_lineas` solo prueba un pedido de crédito.
+   - Corrección propuesta: que MS-02 reconozca el retiro sin MS-03 cuando este falla, con pruebas en `1·18`, `1·28g`, `1·26f` y DERIVADA.
+2. **MS-04: dos altas simultáneas con el mismo identificador devuelven 500.** Falta tratar el choque de clave única, como hace MS-05. El reintento de quien llama lo resuelve, así que no se pierden datos.
+3. **MS-02: `POST /v1/conversaciones/{id}/mensajes` no es idempotente.** Si el panel repite la petición, el prospecto recibe dos veces el mensaje del asesor.
 
 **Pendiente de una decisión del usuario**
 
-3. **`CLAUDE.md` sigue diciendo «Por ahora solo organización (etapa 0-A)».** PLA-04 pide actualizar esa regla, pero el modo automático bloqueó la edición y no se intentó por otra vía. Texto propuesto para reemplazar ese punto:
+4. **`CLAUDE.md` sigue diciendo «Por ahora solo organización (etapa 0-A)».** PLA-04 pide actualizar esa regla, pero el modo automático bloqueó la edición y no se intentó por otra vía. Texto propuesto para reemplazar ese punto:
 
    > **Etapas abiertas solo para el backend, según PLA-04** (`Documentacion/Complementarios/planes/prompt-backend-por-epicas.md`): 0-B, 0-C y 1 a 4 de SAD-07, dentro del alcance de su sección 5. Para lo demás (UI, WSO2, Vault, Jenkins, Helm) sigue la etapa 0-A: solo organización, sin añadir ni ampliar configuración ni código. La aprobación de 0-B y 0-C (SCRUM-26 y SCRUM-27) sigue siendo de Arquitectura.
 
-4. **`StackExchange.Redis` está autorizado solo para MS-01.** SAD-05 pone la caché del catálogo de MS-08 en Redis: si SCRUM-40 lo necesita, hay que pedir permiso antes.
+5. **`StackExchange.Redis` está autorizado solo para MS-01.** SAD-05 pone la caché del catálogo de MS-08 en Redis: si SCRUM-40 lo necesita, hay que pedir permiso antes.
 
 **Bloqueos y riesgos de otros roles**
 
@@ -133,7 +137,7 @@ El detalle de cada servicio está en la sección «Pendiente» de su `README.md`
 
 ## 6. Siguiente paso
 
-1. Ejecutar `handoff-review` en `SCRUM-8-backend-flujo-1`: corregir y probar los errores 1 y 2 de la sección 5, y volver a correr la comprobación completa de la sección 6 de PLA-04.
+1. Ejecutar `handoff-review` en `SCRUM-8-backend-flujo-1`: corregir y probar los errores 1, 2 y 3 de la sección 5, y volver a correr la comprobación completa de la sección 6 de PLA-04.
 2. Seguir con la épica **SCRUM-9 (flujo 2)**, etapa 2 de SAD-07: SCRUM-94 (MS-02) → 40 (MS-08) → 37 (MS-06) → 39 (MS-07) → 41 (MS-09) → 42 (MS-10) → 38 (MS-02). La rama `SCRUM-9-backend-flujo-2` sale de `origin/main` si esta rama ya se fusionó; si no, de `SCRUM-8-backend-flujo-1`. **Resultado verificable:** prueba del flujo 2 completo.
 3. Cambiar estos dobles por el servicio real cuando exista:
 
