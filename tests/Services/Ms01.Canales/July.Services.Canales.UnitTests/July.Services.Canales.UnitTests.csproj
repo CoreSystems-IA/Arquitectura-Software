@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\src\Services\Ms01.Canales\July.Services.Canales\July.Services.Canales.csproj" />
+    <ProjectReference Include="..\July.Services.Canales.TestShared\July.Services.Canales.TestShared.csproj" />
+  </ItemGroup>
+</Project>

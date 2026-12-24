@@ -38,6 +38,7 @@
     <PackageVersion Include="FluentValidation" Version="12.1.1" />
     <PackageVersion Include="Microsoft.Extensions.AI.Abstractions" Version="10.5.2" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15" />
+    <PackageVersion Include="StackExchange.Redis" Version="2.13.26" />
   </ItemGroup>
 
   <ItemGroup Label="BuildingBlocks">

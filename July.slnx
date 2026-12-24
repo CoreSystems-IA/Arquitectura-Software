@@ -24,6 +24,10 @@
   <Folder Name="/src/Services/Shared/">
     <Project Path="src/Services/Shared/July.Services.Shared/July.Services.Shared.csproj" />
   </Folder>
+  <Folder Name="/src/Services/Ms01.Canales/">
+    <Project Path="src/Services/Ms01.Canales/July.Services.Canales/July.Services.Canales.csproj" />
+    <Project Path="src/Services/Ms01.Canales/July.Services.Canales.Api/July.Services.Canales.Api.csproj" />
+  </Folder>
   <Folder Name="/src/Services/Ms03.Comprension/">
     <Project Path="src/Services/Ms03.Comprension/July.Services.Comprension/July.Services.Comprension.csproj" />
     <Project Path="src/Services/Ms03.Comprension/July.Services.Comprension.Api/July.Services.Comprension.Api.csproj" />
@@ -40,6 +44,13 @@
   <Folder Name="/tests/BuildingBlocks/">
     <Project Path="tests/BuildingBlocks/July.BuildingBlocks.IntegrationTests/July.BuildingBlocks.IntegrationTests.csproj" />
     <Project Path="tests/BuildingBlocks/July.BuildingBlocks.UnitTests/July.BuildingBlocks.UnitTests.csproj" />
+  </Folder>
+  <Folder Name="/tests/Services/Ms01.Canales/">
+    <Project Path="tests/Services/Ms01.Canales/July.Services.Canales.DependencyTests/July.Services.Canales.DependencyTests.csproj" />
+    <Project Path="tests/Services/Ms01.Canales/July.Services.Canales.EndToEndTests/July.Services.Canales.EndToEndTests.csproj" />
+    <Project Path="tests/Services/Ms01.Canales/July.Services.Canales.IntegrationTests/July.Services.Canales.IntegrationTests.csproj" />
+    <Project Path="tests/Services/Ms01.Canales/July.Services.Canales.TestShared/July.Services.Canales.TestShared.csproj" />
+    <Project Path="tests/Services/Ms01.Canales/July.Services.Canales.UnitTests/July.Services.Canales.UnitTests.csproj" />
   </Folder>
   <Folder Name="/tests/Services/Ms03.Comprension/">
     <Project Path="tests/Services/Ms03.Comprension/July.Services.Comprension.DependencyTests/July.Services.Comprension.DependencyTests.csproj" />

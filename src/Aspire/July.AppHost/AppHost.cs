@@ -43,9 +43,7 @@ var vault = builder
     .WithHttpEndpoint(port: 8200, targetPort: 8200, name: "http")
     .WithArgs("server", "-dev");
 
-// Los microservicios se registran aquí cuando empieza su etapa (SAD-07, sección 10; lección L-02):
-//   builder.AddDotnetProject(NombresRecursos.Servicios.Ms01Canales, "../../Services/Ms01.Canales/July.Services.Canales.Api")
-//       .WithReference(rabbitmq).WithReference(redis).WaitFor(oracle) …
+// Los microservicios se registran aquí cuando empieza su etapa (SAD-07, sección 10; lección L-02).
 // Llaves de cifrado por columna de desarrollo (32 bytes en Base64), en secretos de usuario.
 var llaveCifrado = builder.AddParameter("cifrado-llave-1", secret: true);
 var llaveIndice = builder.AddParameter("cifrado-llave-indice", secret: true);
@@ -66,9 +64,24 @@ Servicio(
 );
 
 // MS-03 no tiene estado: sin esquema de Oracle.
-Servicio(NombresRecursos.Servicios.Ms03Comprension, "../../Services/Ms03.Comprension/July.Services.Comprension.Api");
+Servicio(
+    NombresRecursos.Servicios.Ms03Comprension,
+    "../../Services/Ms03.Comprension/July.Services.Comprension.Api"
+);
 
-_ = (redis, vault);
+// Sin la firma real (SCRUM-59) el webhook se rechaza; solo aquí, en desarrollo, se omite.
+Servicio(
+        NombresRecursos.Servicios.Ms01Canales,
+        "../../Services/Ms01.Canales/July.Services.Canales.Api",
+        NombresRecursos.Esquemas.Ms01
+    )
+    .WithEnvironment("Cifrado__Llaves__1", llaveCifrado)
+    .WithEnvironment("Cifrado__LlaveIndice", llaveIndice)
+    .WithEnvironment("Canales__OmitirFirmaWebhook", "true")
+    .WithReference(redis)
+    .WaitFor(redis);
+
+_ = vault;
 
 builder.Build().Run();
 

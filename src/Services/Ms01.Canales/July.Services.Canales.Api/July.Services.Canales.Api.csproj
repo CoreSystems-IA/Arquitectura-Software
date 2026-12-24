@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- Host de MS-01: solo compone. -->
+  <ItemGroup>
+    <ProjectReference Include="..\July.Services.Canales\July.Services.Canales.csproj" />
+  </ItemGroup>
+</Project>

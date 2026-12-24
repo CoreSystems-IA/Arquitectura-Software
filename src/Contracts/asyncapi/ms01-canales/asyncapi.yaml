@@ -1,0 +1,92 @@
+# Propuesta para Arquitectura (SCRUM-28). Mensajes de MS-01; el teléfono viaja siempre cifrado.
+asyncapi: 3.0.0
+info:
+  title: July · mensajes de MS-01 Canales
+  version: 1.0.0
+defaultContentType: application/json
+channels:
+  MensajeRecibido:
+    address: ms01.mensaje-recibido
+    description: Formato común de ambos canales. id es igual a idMensaje.
+    messages:
+      MensajeRecibido:
+        traits:
+          - $ref: '../comun/evento.yaml#/components/messageTraits/EventoJuly'
+        payload:
+          allOf:
+            - $ref: '../comun/evento.yaml#/components/schemas/EventoBase'
+            - type: object
+              required: [idMensaje, idExterno, canal, tipo, contenido, opciones, adjuntos, fechaHora]
+              properties:
+                idMensaje: { type: string, format: uuid }
+                idExterno:
+                  type: string
+                  maxLength: 128
+                  description: >-
+                    WhatsApp: SHA-256 en hexadecimal del wamid, que lleva el teléfono. Web: huella de la sesión,
+                    «:» y el identificador que puso el widget.
+                canal: { type: string, enum: [WHATSAPP, WEB] }
+                telefonoCifrado: { type: [string, 'null'], contentEncoding: base64, description: Solo WhatsApp. }
+                huellaSesion: { type: [string, 'null'], pattern: '^[0-9a-f]{64}$', description: SHA-256 del token; solo web. }
+                tipo: { type: string, enum: [TEXTO, AUDIO, IMAGEN, PLANTILLA, AVISO] }
+                contenido: { type: string }
+                opciones: { type: array, items: { type: string } }
+                adjuntos: { type: array, items: { type: string } }
+                fechaHora: { type: string, format: date-time }
+                campanaEtiqueta: { type: [string, 'null'], maxLength: 120, description: Null es origen directo. }
+                campanaCodigo: { type: [string, 'null'], maxLength: 60, description: Solo si la campaña está vigente. }
+  EnviarMensaje:
+    address: ms01.enviar-mensaje
+    description: Comando que publica MS-02. WhatsApp exige telefonoCifrado y web, huellaSesion.
+    messages:
+      EnviarMensaje:
+        traits:
+          - $ref: '../comun/evento.yaml#/components/messageTraits/EventoJuly'
+        payload:
+          allOf:
+            - $ref: '../comun/evento.yaml#/components/schemas/EventoBase'
+            - type: object
+              required: [idMensaje, idConversacion, canal, tipo, contenido, opciones, adjuntos]
+              properties:
+                idMensaje: { type: string, format: uuid }
+                idConversacion: { type: string, format: uuid }
+                canal: { type: string, enum: [WHATSAPP, WEB] }
+                telefonoCifrado: { type: [string, 'null'], contentEncoding: base64, description: Solo WhatsApp. }
+                huellaSesion: { type: [string, 'null'], pattern: '^[0-9a-f]{64}$', description: SHA-256 del token; solo web. }
+                tipo: { type: string, enum: [TEXTO, AUDIO, IMAGEN, PLANTILLA, AVISO] }
+                contenido: { type: string }
+                opciones: { type: array, items: { type: string } }
+                adjuntos: { type: array, items: { type: string } }
+  MensajeEntregado:
+    address: ms01.mensaje-entregado
+    description: El canal aceptó el mensaje.
+    messages:
+      MensajeEntregado:
+        traits:
+          - $ref: '../comun/evento.yaml#/components/messageTraits/EventoJuly'
+        payload:
+          allOf:
+            - $ref: '../comun/evento.yaml#/components/schemas/EventoBase'
+            - type: object
+              required: [idMensaje, idConversacion, canal, fechaHora]
+              properties:
+                idMensaje: { type: string, format: uuid }
+                idConversacion: { type: string, format: uuid }
+                canal: { type: string, enum: [WHATSAPP, WEB] }
+                fechaHora: { type: string, format: date-time }
+operations:
+  publicarMensajeRecibido:
+    action: send
+    channel: { $ref: '#/channels/MensajeRecibido' }
+    traits:
+      - $ref: '../comun/evento.yaml#/components/operationTraits/ExchangeJuly'
+  recibirEnviarMensaje:
+    action: receive
+    channel: { $ref: '#/channels/EnviarMensaje' }
+    traits:
+      - $ref: '../comun/evento.yaml#/components/operationTraits/ExchangeJuly'
+  publicarMensajeEntregado:
+    action: send
+    channel: { $ref: '#/channels/MensajeEntregado' }
+    traits:
+      - $ref: '../comun/evento.yaml#/components/operationTraits/ExchangeJuly'

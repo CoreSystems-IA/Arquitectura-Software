@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- MS-01 Canales, en Vertical Slice (SAD-07, sección 5). -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Shared\July.Services.Shared\July.Services.Shared.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\July.BuildingBlocks.Core\July.BuildingBlocks.Core.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\July.BuildingBlocks.Persistence.Oracle\July.BuildingBlocks.Persistence.Oracle.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\July.BuildingBlocks.Messaging.RabbitMQ\July.BuildingBlocks.Messaging.RabbitMQ.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\July.BuildingBlocks.Security\July.BuildingBlocks.Security.csproj" />
+    <ProjectReference Include="..\..\..\Aspire\July.ServiceDefaults\July.ServiceDefaults.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="FluentValidation" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+    <PackageReference Include="StackExchange.Redis" />
+  </ItemGroup>
+</Project>

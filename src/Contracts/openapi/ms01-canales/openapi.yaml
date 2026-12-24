@@ -1,0 +1,153 @@
+# Propuesta para Arquitectura (SCRUM-28). Entradas de MS-01; todas llegan por el gateway con JWT interno.
+openapi: 3.1.0
+info:
+  title: July · MS-01 Canales
+  version: 1.0.0
+security:
+  - jwtInterno: []
+paths:
+  /v1/canales/web/sesiones:
+    post:
+      summary: Abre una sesión de chat del widget (CU-08 flujo 1, pasos 1a y 2a). Vigencia de 24 h.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [paginaOrigen]
+              properties:
+                paginaOrigen: { type: string, format: uri, maxLength: 2048 }
+      responses:
+        '200':
+          description: Token de la sesión.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [tokenSesion]
+                properties:
+                  tokenSesion: { type: string, pattern: '^[A-Za-z0-9_-]{43}$' }
+        '400': { $ref: '../comun/errores.yaml#/components/responses/Validacion' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+  /v1/canales/web/mensajes:
+    post:
+      summary: Recibe un mensaje del widget (pasos 3a a 6a). Un idExterno repetido también responde 202.
+      parameters:
+        - { name: X-Token-Sesion, in: header, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [idExterno, contenido]
+              properties:
+                idExterno: { type: string, maxLength: 63 }
+                contenido: { type: string, maxLength: 4096 }
+      responses:
+        '202': { description: Aceptado. }
+        '400': { $ref: '../comun/errores.yaml#/components/responses/Validacion' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+  /v1/canales/web/conexion:
+    get:
+      summary: WebSocket por el que el widget recibe las respuestas de July (pasos 11 y 12).
+      description: >
+        El token de sesión no va en la URL ni en un subprotocolo. El primer mensaje del cliente, de texto, en
+        5 s como máximo y hasta 4 KB, es SaludoWeb; si no es válido, si la sesión vence o si el cliente envía
+        algo más, se cierra con 1008. Al parar el servidor se cierra con 1001 y ante un fallo interno, con 1011.
+        Después el servidor solo envía mensajes EntregaWeb. Guarda los últimos 200 de cada sesión durante 24 h;
+        con «desde» se retoma a continuación de ese id. Puede repetirse un idMensaje: descartarlo por él.
+      responses:
+        '101': { description: Cambio a WebSocket. }
+        '400': { $ref: '../comun/errores.yaml#/components/responses/Validacion' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+  /v1/canales/whatsapp/webhook:
+    post:
+      summary: Webhook de Meta Cloud API (pasos 2 a 5 y 4c, 5c). Responde en cuanto queda encolado.
+      parameters:
+        - name: X-Hub-Signature-256
+          in: header
+          required: false
+          description: Firma de Meta. La verificación real es SCRUM-59; hoy se rechaza salvo en desarrollo.
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Hasta 256 KB. Solo se leen entry[].changes[].value.messages[].
+              properties:
+                entry:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      changes:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            value:
+                              type: object
+                              properties:
+                                messages:
+                                  type: array
+                                  items: { $ref: '#/components/schemas/MensajeWhatsapp' }
+      responses:
+        '200': { description: Encolado. Los statuses y los tipos no admitidos se ignoran. }
+        '400': { $ref: '../comun/errores.yaml#/components/responses/Validacion' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+components:
+  securitySchemes:
+    jwtInterno: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    SaludoWeb:
+      type: object
+      required: [tokenSesion]
+      properties:
+        tokenSesion: { type: string, pattern: '^[A-Za-z0-9_-]{43}$' }
+        desde: { type: string, pattern: '^[0-9]{1,19}(-[0-9]{1,19})?$', description: id de la última entrega recibida. }
+    EntregaWeb:
+      type: object
+      required: [id, mensaje]
+      properties:
+        id: { type: string, description: Posición en la salida de la sesión. }
+        mensaje:
+          type: object
+          required: [idMensaje, tipo, contenido, opciones, adjuntos]
+          properties:
+            idMensaje: { type: string, format: uuid }
+            tipo: { type: string, enum: [TEXTO, AUDIO, IMAGEN, PLANTILLA, AVISO] }
+            contenido: { type: string }
+            opciones: { type: array, items: { type: string } }
+            adjuntos: { type: array, items: { type: string } }
+    MensajeWhatsapp:
+      type: object
+      required: [id, from, type]
+      properties:
+        id: { type: string, maxLength: 128 }
+        from: { type: string, pattern: '^5939[0-9]{8}$' }
+        timestamp: { type: string }
+        type: { type: string, enum: [text, image, audio, interactive] }
+        text:
+          type: object
+          properties: { body: { type: string } }
+        image:
+          type: object
+          properties: { id: { type: string }, caption: { type: string } }
+        audio:
+          type: object
+          properties: { id: { type: string } }
+        interactive:
+          type: object
+          properties:
+            button_reply: { $ref: '#/components/schemas/Respuesta' }
+            list_reply: { $ref: '#/components/schemas/Respuesta' }
+        referral:
+          type: object
+          properties: { source_url: { type: string }, source_id: { type: string } }
+    Respuesta:
+      type: object
+      properties: { id: { type: string }, title: { type: string } }

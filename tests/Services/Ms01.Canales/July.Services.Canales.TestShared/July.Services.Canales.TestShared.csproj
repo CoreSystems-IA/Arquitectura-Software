@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Dobles de los puertos de MS-01 y datos ficticios. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\src\Services\Ms01.Canales\July.Services.Canales\July.Services.Canales.csproj" />
+  </ItemGroup>
+</Project>
