@@ -10,6 +10,16 @@ public sealed class RabbitMqFixture : IAsyncLifetime
 
     public string CadenaConexion => _contenedor.GetConnectionString();
 
+    /// <summary>Ejecuta <c>rabbitmqctl</c> en el contenedor (políticas de las pruebas).</summary>
+    public async Task ControlarAsync(params string[] argumentos)
+    {
+        var resultado = await _contenedor.ExecAsync(["rabbitmqctl", .. argumentos]).ConfigureAwait(false);
+        if (resultado.ExitCode != 0)
+        {
+            throw new InvalidOperationException(resultado.Stderr);
+        }
+    }
+
     public async ValueTask InitializeAsync() => await _contenedor.StartAsync().ConfigureAwait(false);
 
     public async ValueTask DisposeAsync() => await _contenedor.DisposeAsync().ConfigureAwait(false);

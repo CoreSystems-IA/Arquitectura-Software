@@ -1,3 +1,5 @@
+using System.Diagnostics;
+
 namespace July.BuildingBlocks.Core.Messaging;
 
 /// <summary>
@@ -13,7 +15,7 @@ public abstract record IntegrationEvent
     public DateTimeOffset OcurridoEn { get; init; } = DateTimeOffset.UtcNow;
 
     /// <summary>Cabecera W3C <c>traceparent</c> del paso que originó el evento (trazabilidad de MS-14).</summary>
-    public string? Traceparent { get; init; }
+    public string? Traceparent { get; init; } = Activity.Current?.Id;
 
     /// <summary>Clave de enrutamiento en RabbitMQ: <c>msNN.nombre-del-evento</c>.</summary>
     public abstract string ClaveEnrutamiento { get; }

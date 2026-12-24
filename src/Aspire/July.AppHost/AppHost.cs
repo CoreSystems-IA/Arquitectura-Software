@@ -46,6 +46,31 @@ var vault = builder
 // Los microservicios se registran aquí cuando empieza su etapa (SAD-07, sección 10; lección L-02):
 //   builder.AddDotnetProject(NombresRecursos.Servicios.Ms01Canales, "../../Services/Ms01.Canales/July.Services.Canales.Api")
 //       .WithReference(rabbitmq).WithReference(redis).WaitFor(oracle) …
-_ = (oracle, rabbitmq, redis, vault);
+// Llaves de cifrado por columna de desarrollo (32 bytes en Base64), en secretos de usuario.
+var llaveCifrado = builder.AddParameter("cifrado-llave-1", secret: true);
+var llaveIndice = builder.AddParameter("cifrado-llave-indice", secret: true);
+var oracleTcp = oracle.GetEndpoint("tcp");
+
+builder
+    .AddDotnetProject(
+        NombresRecursos.Servicios.Ms04Prospectos,
+        "../../Services/Ms04.Prospectos/July.Services.Prospectos.Api"
+    )
+    .WithEnvironment("ASPNETCORE_ENVIRONMENT", "Development")
+    .WithEnvironment(
+        $"ConnectionStrings__{NombresRecursos.Esquemas.Ms04}",
+        ReferenceExpression.Create(
+            $"User Id=ms04;Password={claveEsquemas};Data Source=//{oracleTcp.Property(EndpointProperty.HostAndPort)}/FREEPDB1"
+        )
+    )
+    .WithEnvironment("Cifrado__Llaves__1", llaveCifrado)
+    .WithEnvironment("Cifrado__LlaveIndice", llaveIndice)
+    // Aún no hay Identity Server local: las llamadas responden 401 hasta que exista.
+    .WithEnvironment("JwtInterno__Autoridad", "https://localhost:9443/oauth2/token")
+    .WithReference(rabbitmq)
+    .WaitFor(rabbitmq)
+    .WaitFor(oracle);
+
+_ = (redis, vault);
 
 builder.Build().Run();

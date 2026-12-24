@@ -66,7 +66,7 @@ public abstract class JulyDbContext(DbContextOptions opciones, string esquema) :
             e.HasKey(m => m.Id);
             e.Property(m => m.Tipo).HasMaxLength(300).IsRequired();
             e.Property(m => m.ClaveEnrutamiento).HasMaxLength(200).IsRequired();
-            e.Property(m => m.Contenido).IsRequired();
+            e.Property(m => m.Contenido).IsRequired().HasColumnType("NCLOB"); // Sin esto se corta en 2000.
             e.Property(m => m.Traceparent).HasMaxLength(55);
             e.Property(m => m.UltimoError).HasMaxLength(2000);
             e.HasIndex(m => new { m.PublicadoEn, m.OcurridoEn });

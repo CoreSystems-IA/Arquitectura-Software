@@ -1,6 +1,6 @@
 # Services · microservicios
 
-> **Estado:** carpeta de organización (etapa 0-A, [SAD-07, sección 10](../../Documentacion/Complementarios/planes/plan-organizacion-monorepositorio.md#10-plan-de-migración-por-etapas)). Cada subcarpeta indica en su README en qué etapa recibe su contenido.
+> **Estado:** en construcción para el backend según [PLA-04](../../Documentacion/Complementarios/planes/prompt-backend-por-epicas.md); construido MS-04; las demás carpetas solo tienen su README.
 
 Una carpeta por microservicio de [SAD-03](../../Documentacion/Arquitectura/3-vista-de-desarrollo/microservicios-july.md). Cada una es un desplegable propio desde su etapa: host, imagen, chart y esquema de Oracle (SAD-07, sección 6). Los servicios solo se hablan por red; ninguno referencia el código de otro.
 

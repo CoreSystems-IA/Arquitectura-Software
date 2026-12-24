@@ -1,9 +1,12 @@
+using System.Text.Json.Serialization;
+
 namespace July.Services.Shared.Enumeraciones;
 
 // Enumeraciones de CLS-01 (diccionario de datos, sección 3). Los nombres en C# van en PascalCase;
 // el valor de CLS-01 y de DAT-02 se conserva en [ValorCls] para serializar y para la base de datos.
 
 /// <summary>Canal por el que llega el prospecto.</summary>
+[JsonConverter(typeof(ValorClsJson))]
 public enum TipoCanal
 {
     [ValorCls("WHATSAPP")]
@@ -14,6 +17,7 @@ public enum TipoCanal
 }
 
 /// <summary>Quién escribe un mensaje de la conversación.</summary>
+[JsonConverter(typeof(ValorClsJson))]
 public enum Emisor
 {
     [ValorCls("PROSPECTO")]
@@ -30,6 +34,7 @@ public enum Emisor
 }
 
 /// <summary>Forma del mensaje.</summary>
+[JsonConverter(typeof(ValorClsJson))]
 public enum TipoMensaje
 {
     [ValorCls("TEXTO")]
@@ -49,6 +54,7 @@ public enum TipoMensaje
 }
 
 /// <summary>Estado de la conversación.</summary>
+[JsonConverter(typeof(ValorClsJson))]
 public enum EstadoConversacion
 {
     [ValorCls("ACTIVA")]
@@ -68,6 +74,7 @@ public enum EstadoConversacion
 }
 
 /// <summary>Si el prospecto ya es socio de la cooperativa.</summary>
+[JsonConverter(typeof(ValorClsJson))]
 public enum CondicionSocio
 {
     [ValorCls("SOCIO")]
@@ -81,6 +88,7 @@ public enum CondicionSocio
 }
 
 /// <summary>Los 8 roles del panel de la cooperativa; cada uno es un rol del JWT interno.</summary>
+[JsonConverter(typeof(ValorClsJson))]
 public enum RolColaborador
 {
     [ValorCls("MARKETING")]
@@ -109,6 +117,7 @@ public enum RolColaborador
 }
 
 /// <summary>Qué publica un colaborador desde el panel (parámetro, no se guarda).</summary>
+[JsonConverter(typeof(ValorClsJson))]
 public enum TipoPublicacion
 {
     [ValorCls("BIENVENIDA")]
@@ -134,6 +143,7 @@ public enum TipoPublicacion
 }
 
 /// <summary>Plazo que vigila el temporizador (parámetro, no se guarda).</summary>
+[JsonConverter(typeof(ValorClsJson))]
 public enum TipoPlazo
 {
     [ValorCls("RESPUESTA_PROSPECTO")]
@@ -147,6 +157,7 @@ public enum TipoPlazo
 }
 
 /// <summary>Estado del lead; las transiciones están en CLS-01, sección 3.</summary>
+[JsonConverter(typeof(ValorClsJson))]
 public enum EstadoLead
 {
     [ValorCls("NUEVO")]
@@ -172,6 +183,7 @@ public enum EstadoLead
 }
 
 /// <summary>Prioridad del lead.</summary>
+[JsonConverter(typeof(ValorClsJson))]
 public enum Prioridad
 {
     [ValorCls("CALIENTE")]
@@ -185,6 +197,7 @@ public enum Prioridad
 }
 
 /// <summary>Dato de la solicitud que July captura (parámetro de RegistrarDato).</summary>
+[JsonConverter(typeof(ValorClsJson))]
 public enum CampoSolicitud
 {
     [ValorCls("MONTO")]
@@ -216,6 +229,7 @@ public enum CampoSolicitud
 }
 
 /// <summary>Estado de la solicitud de crédito.</summary>
+[JsonConverter(typeof(ValorClsJson))]
 public enum EstadoSolicitud
 {
     [ValorCls("EN_CAPTURA")]
@@ -235,6 +249,7 @@ public enum EstadoSolicitud
 }
 
 /// <summary>Resultado de la precalificación.</summary>
+[JsonConverter(typeof(ValorClsJson))]
 public enum ResultadoPrecalificacion
 {
     [ValorCls("APTO")]
@@ -248,6 +263,7 @@ public enum ResultadoPrecalificacion
 }
 
 /// <summary>Estado de la cita en la agencia.</summary>
+[JsonConverter(typeof(ValorClsJson))]
 public enum EstadoCita
 {
     [ValorCls("RESERVADA")]
@@ -264,6 +280,7 @@ public enum EstadoCita
 }
 
 /// <summary>Tipo de plantilla de mensaje.</summary>
+[JsonConverter(typeof(ValorClsJson))]
 public enum TipoPlantilla
 {
     [ValorCls("BIENVENIDA")]
@@ -292,6 +309,7 @@ public enum TipoPlantilla
 }
 
 /// <summary>Tipo de regla de negocio.</summary>
+[JsonConverter(typeof(ValorClsJson))]
 public enum TipoRegla
 {
     [ValorCls("PRECALIFICACION")]

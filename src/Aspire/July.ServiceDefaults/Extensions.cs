@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Hosting;
@@ -25,6 +27,10 @@ public static class Extensions
         builder.ConfigureOpenTelemetry();
         builder.AddDefaultHealthChecks();
         builder.Services.AddServiceDiscovery();
+        builder.Services.AddProblemDetails();
+
+        // Un cuerpo mal formado es un 400 sin excepción, también en Development.
+        builder.Services.Configure<RouteHandlerOptions>(o => o.ThrowOnBadRequest = false);
 
         // Llamadas HTTP entre servicios con tiempo límite, reintentos y cortocircuito (SAD-07, sección 6).
         builder.Services.ConfigureHttpClientDefaults(http =>
@@ -85,6 +91,18 @@ public static class Extensions
     public static WebApplication MapDefaultEndpoints(this WebApplication app)
     {
         ArgumentNullException.ThrowIfNull(app);
+        app.UseExceptionHandler(); // Un 500 sale como problem+json sin detalles.
+
+        // JSON mal formado: el 400 sale antes del filtro y sin cuerpo; aquí se le pone el esquema Problema.
+        app.UseStatusCodePages(async pagina =>
+        {
+            var http = pagina.HttpContext;
+            var prefijo = http.GetEndpoint()?.Metadata.GetMetadata<PrefijoError>()?.Prefijo;
+            if (http.Response.StatusCode == StatusCodes.Status400BadRequest && prefijo is not null)
+            {
+                await ResultadosHttp.Problema(ValidacionExtensions.ErrorDe(prefijo)).ExecuteAsync(http);
+            }
+        });
         app.MapHealthChecks(RutaSalud);
         app.MapHealthChecks(RutaVida, new HealthCheckOptions { Predicate = r => r.Tags.Contains("vivo") });
         return app;

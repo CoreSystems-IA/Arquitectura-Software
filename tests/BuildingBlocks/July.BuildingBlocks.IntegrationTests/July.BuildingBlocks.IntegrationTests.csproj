@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\BuildingBlocks\July.BuildingBlocks.Persistence.Oracle\July.BuildingBlocks.Persistence.Oracle.csproj" />
+    <ProjectReference Include="..\..\..\src\BuildingBlocks\July.BuildingBlocks.Messaging.RabbitMQ\July.BuildingBlocks.Messaging.RabbitMQ.csproj" />
+    <ProjectReference Include="..\..\Shared\Tests.Shared\Tests.Shared.csproj" />
+  </ItemGroup>
+</Project>

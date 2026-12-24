@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Dobles de los puertos de MS-04 y constructores de datos ficticios. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\src\Services\Ms04.Prospectos\July.Services.Prospectos\July.Services.Prospectos.csproj" />
+  </ItemGroup>
+</Project>

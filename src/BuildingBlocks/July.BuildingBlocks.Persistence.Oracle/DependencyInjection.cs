@@ -1,3 +1,4 @@
+using July.BuildingBlocks.Core.Messaging;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -25,6 +26,19 @@ public static class DependencyInjection
                 oracle.MigrationsHistoryTable("__EFMigrationsHistory", esquema.ToUpperInvariant())
             )
         );
+        servicios.AddScoped<IEventPublisher, PublicadorOutbox<TContexto>>();
         return servicios;
+    }
+
+    /// <summary>Aplica las migraciones pendientes. Los hosts lo llaman solo en desarrollo.</summary>
+    public static async Task MigrarAsync<TContexto>(
+        this IServiceProvider servicios,
+        CancellationToken cancelacion = default
+    )
+        where TContexto : JulyDbContext
+    {
+        await using var alcance = servicios.CreateAsyncScope();
+        var contexto = alcance.ServiceProvider.GetRequiredService<TContexto>();
+        await contexto.Database.MigrateAsync(cancelacion).ConfigureAwait(false);
     }
 }

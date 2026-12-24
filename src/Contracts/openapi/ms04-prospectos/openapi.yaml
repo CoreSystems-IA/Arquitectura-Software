@@ -1,0 +1,149 @@
+# Propuesta para Arquitectura (SCRUM-28). Todas las operaciones son entre servicios: JWT interno con azp
+# ms02-conversacion (el GET admite además ms09-precalificacion).
+openapi: 3.1.0
+info:
+  title: July · MS-04 Prospectos y consentimiento
+  version: 1.0.0
+security:
+  - jwtInterno: []
+paths:
+  /v1/prospectos:
+    post:
+      summary: Crea el prospecto (idempotente por idProspecto; en WhatsApp reutiliza por teléfono).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [idProspecto, canal]
+              properties:
+                idProspecto: { type: string, format: uuid }
+                canal: { $ref: '#/components/schemas/TipoCanal' }
+                telefono:
+                  type: string
+                  pattern: '^09[0-9]{8}$'
+                  description: Obligatorio con WHATSAPP; no se admite con WEB.
+      responses:
+        '200': { $ref: '#/components/responses/Prospecto' }
+        '400': { $ref: '../comun/errores.yaml#/components/responses/Validacion' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+  /v1/prospectos/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      summary: Todos los datos del prospecto.
+      responses:
+        '200': { $ref: '#/components/responses/Prospecto' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+  /v1/prospectos/{id}/consentimiento:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      summary: Registra la respuesta al aviso de privacidad (CU-08 flujo 1, pasos 20, 20e y 36k).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [aceptado, versionAviso]
+              properties:
+                aceptado: { type: boolean }
+                versionAviso: { type: string, maxLength: 20 }
+      responses:
+        '200': { $ref: '#/components/responses/Prospecto' }
+        '400': { $ref: '../comun/errores.yaml#/components/responses/Validacion' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+  /v1/prospectos/{id}/identidad:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    patch:
+      summary: Identidad y contacto declarados; valida la cédula en el core (flujo 2, pasos 14 a 19c).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              properties:
+                nombres: { type: string, maxLength: 150 }
+                cedula: { type: string, pattern: '^[0-9]{10}$' }
+                correo: { type: string, format: email, maxLength: 254 }
+                telefono: { type: string, pattern: '^09[0-9]{8}$' }
+      responses:
+        '200': { $ref: '#/components/responses/Prospecto' }
+        '400': { $ref: '../comun/errores.yaml#/components/responses/Validacion' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+        '409': { $ref: '../comun/errores.yaml#/components/responses/Conflicto' }
+        '502': { $ref: '../comun/errores.yaml#/components/responses/Externo' }
+  /v1/prospectos/{id}/consulta-socio:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      summary: Condición de socio y fecha de ingreso (flujo 1, pasos 30, 31, 31i y 30j).
+      responses:
+        '200':
+          description: POR_VERIFICAR si no hay con qué preguntar o el core no responde.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [condicionSocio]
+                properties:
+                  condicionSocio: { $ref: '#/components/schemas/CondicionSocio' }
+                  fechaIngresoSocio: { type: [string, 'null'], format: date }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+        '409': { $ref: '../comun/errores.yaml#/components/responses/Conflicto' }
+components:
+  securitySchemes:
+    jwtInterno: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+  responses:
+    Prospecto:
+      description: El prospecto.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Prospecto' }
+  schemas:
+    TipoCanal: { type: string, enum: [WHATSAPP, WEB] }
+    CondicionSocio: { type: string, enum: [SOCIO, NO_SOCIO, POR_VERIFICAR] }
+    OrigenDato: { type: [string, 'null'], enum: [DECLARADO, CORE, VERIFICADO_AGENCIA, null] }
+    Prospecto:
+      type: object
+      required: [idProspecto, canal, condicionSocio, consentimientoAceptado, creadoEn]
+      properties:
+        idProspecto: { type: string, format: uuid }
+        canal: { $ref: '#/components/schemas/TipoCanal' }
+        nombres: { type: [string, 'null'] }
+        nombresOrigen: { $ref: '#/components/schemas/OrigenDato' }
+        cedula: { type: [string, 'null'] }
+        cedulaOrigen: { $ref: '#/components/schemas/OrigenDato' }
+        telefono: { type: [string, 'null'] }
+        telefonoOrigen: { $ref: '#/components/schemas/OrigenDato' }
+        correo: { type: [string, 'null'] }
+        correoOrigen: { $ref: '#/components/schemas/OrigenDato' }
+        condicionSocio: { $ref: '#/components/schemas/CondicionSocio' }
+        fechaIngresoSocio: { type: [string, 'null'], format: date }
+        edad: { type: [integer, 'null'], minimum: 0, maximum: 120 }
+        actividadRegistrada: { type: [string, 'null'] }
+        socioConsultadoEn: { type: [string, 'null'], format: date-time }
+        consentimientoAceptado: { type: boolean }
+        versionAviso: { type: [string, 'null'] }
+        fechaConsentimiento: { type: [string, 'null'], format: date-time }
+        creadoEn: { type: string, format: date-time }

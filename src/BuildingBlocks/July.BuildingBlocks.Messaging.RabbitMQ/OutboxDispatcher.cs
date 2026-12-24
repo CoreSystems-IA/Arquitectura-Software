@@ -25,24 +25,55 @@ public sealed class OutboxDispatcher<TContexto>(
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         var config = opciones.Value;
-        await using var canal = await conexion
-            .AbrirCanalAsync(confirmaciones: true, stoppingToken)
-            .ConfigureAwait(false);
+        IChannel? canal = null;
+        using var temporizador = new PeriodicTimer(config.IntervaloOutbox);
+        try
+        {
+            do
+            {
+                // Un fallo de Oracle o de RabbitMQ no puede tumbar el host ni dejar un canal cerrado para siempre.
+                try
+                {
+                    if (canal is not { IsOpen: true })
+                    {
+                        if (canal is not null)
+                        {
+                            await canal.DisposeAsync().ConfigureAwait(false);
+                        }
+
+                        canal = await AbrirCanalAsync(config, stoppingToken).ConfigureAwait(false);
+                    }
+
+                    await PublicarLoteAsync(canal, config, stoppingToken).ConfigureAwait(false);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    Registros.FalloDespacho(registro, ex);
+                }
+            } while (await temporizador.WaitForNextTickAsync(stoppingToken).ConfigureAwait(false));
+        }
+        finally
+        {
+            if (canal is not null)
+            {
+                await canal.DisposeAsync().ConfigureAwait(false);
+            }
+        }
+    }
+
+    private async Task<IChannel> AbrirCanalAsync(OpcionesRabbitMq config, CancellationToken cancelacion)
+    {
+        var canal = await conexion.AbrirCanalAsync(confirmaciones: true, cancelacion).ConfigureAwait(false);
         await canal
             .ExchangeDeclareAsync(
                 config.Exchange,
                 ExchangeType.Topic,
                 durable: true,
                 autoDelete: false,
-                cancellationToken: stoppingToken
+                cancellationToken: cancelacion
             )
             .ConfigureAwait(false);
-
-        using var temporizador = new PeriodicTimer(config.IntervaloOutbox);
-        do
-        {
-            await PublicarLoteAsync(canal, config, stoppingToken).ConfigureAwait(false);
-        } while (await temporizador.WaitForNextTickAsync(stoppingToken).ConfigureAwait(false));
+        return canal;
     }
 
     private async Task PublicarLoteAsync(IChannel canal, OpcionesRabbitMq config, CancellationToken cancelacion)

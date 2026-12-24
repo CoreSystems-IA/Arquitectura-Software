@@ -1,0 +1,86 @@
+# Propuesta para Arquitectura (SCRUM-28). Eventos que publica MS-04; ninguno lleva datos personales.
+asyncapi: 3.0.0
+info:
+  title: July · eventos de MS-04 Prospectos
+  version: 1.0.0
+defaultContentType: application/json
+channels:
+  ConsentimientoAceptado:
+    address: ms04.consentimiento-aceptado
+    messages:
+      ConsentimientoAceptado:
+        traits:
+          - $ref: '../comun/evento.yaml#/components/messageTraits/EventoJuly'
+        payload:
+          allOf:
+            - $ref: '../comun/evento.yaml#/components/schemas/EventoBase'
+            - type: object
+              required: [idProspecto, versionAviso, canal]
+              properties:
+                idProspecto: { type: string, format: uuid }
+                versionAviso: { type: string, maxLength: 20 }
+                canal: { type: string, enum: [WHATSAPP, WEB] }
+  ConsentimientoRetirado:
+    address: ms04.consentimiento-retirado
+    messages:
+      ConsentimientoRetirado:
+        traits:
+          - $ref: '../comun/evento.yaml#/components/messageTraits/EventoJuly'
+        payload:
+          allOf:
+            - $ref: '../comun/evento.yaml#/components/schemas/EventoBase'
+            - type: object
+              required: [idProspecto, versionAviso, canal]
+              properties:
+                idProspecto: { type: string, format: uuid }
+                versionAviso: { type: string, maxLength: 20 }
+                canal: { type: string, enum: [WHATSAPP, WEB] }
+  SocioReconocido:
+    address: ms04.socio-reconocido
+    messages:
+      SocioReconocido:
+        traits:
+          - $ref: '../comun/evento.yaml#/components/messageTraits/EventoJuly'
+        payload:
+          allOf:
+            - $ref: '../comun/evento.yaml#/components/schemas/EventoBase'
+            - type: object
+              required: [idProspecto, condicionSocio]
+              properties:
+                idProspecto: { type: string, format: uuid }
+                condicionSocio: { type: string, enum: [SOCIO] }
+                fechaIngresoSocio: { type: [string, 'null'], format: date }
+  IdentidadValidada:
+    address: ms04.identidad-validada
+    messages:
+      IdentidadValidada:
+        traits:
+          - $ref: '../comun/evento.yaml#/components/messageTraits/EventoJuly'
+        payload:
+          allOf:
+            - $ref: '../comun/evento.yaml#/components/schemas/EventoBase'
+            - type: object
+              required: [idProspecto]
+              properties:
+                idProspecto: { type: string, format: uuid }
+operations:
+  publicarConsentimientoAceptado:
+    action: send
+    channel: { $ref: '#/channels/ConsentimientoAceptado' }
+    traits:
+      - $ref: '../comun/evento.yaml#/components/operationTraits/ExchangeJuly'
+  publicarConsentimientoRetirado:
+    action: send
+    channel: { $ref: '#/channels/ConsentimientoRetirado' }
+    traits:
+      - $ref: '../comun/evento.yaml#/components/operationTraits/ExchangeJuly'
+  publicarSocioReconocido:
+    action: send
+    channel: { $ref: '#/channels/SocioReconocido' }
+    traits:
+      - $ref: '../comun/evento.yaml#/components/operationTraits/ExchangeJuly'
+  publicarIdentidadValidada:
+    action: send
+    channel: { $ref: '#/channels/IdentidadValidada' }
+    traits:
+      - $ref: '../comun/evento.yaml#/components/operationTraits/ExchangeJuly'

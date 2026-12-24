@@ -24,9 +24,21 @@
   <Folder Name="/src/Services/Shared/">
     <Project Path="src/Services/Shared/July.Services.Shared/July.Services.Shared.csproj" />
   </Folder>
+  <Folder Name="/src/Services/Ms04.Prospectos/">
+    <Project Path="src/Services/Ms04.Prospectos/July.Services.Prospectos/July.Services.Prospectos.csproj" />
+    <Project Path="src/Services/Ms04.Prospectos/July.Services.Prospectos.Api/July.Services.Prospectos.Api.csproj" />
+  </Folder>
   <Folder Name="/tests/" />
   <Folder Name="/tests/BuildingBlocks/">
+    <Project Path="tests/BuildingBlocks/July.BuildingBlocks.IntegrationTests/July.BuildingBlocks.IntegrationTests.csproj" />
     <Project Path="tests/BuildingBlocks/July.BuildingBlocks.UnitTests/July.BuildingBlocks.UnitTests.csproj" />
+  </Folder>
+  <Folder Name="/tests/Services/Ms04.Prospectos/">
+    <Project Path="tests/Services/Ms04.Prospectos/July.Services.Prospectos.DependencyTests/July.Services.Prospectos.DependencyTests.csproj" />
+    <Project Path="tests/Services/Ms04.Prospectos/July.Services.Prospectos.EndToEndTests/July.Services.Prospectos.EndToEndTests.csproj" />
+    <Project Path="tests/Services/Ms04.Prospectos/July.Services.Prospectos.IntegrationTests/July.Services.Prospectos.IntegrationTests.csproj" />
+    <Project Path="tests/Services/Ms04.Prospectos/July.Services.Prospectos.TestShared/July.Services.Prospectos.TestShared.csproj" />
+    <Project Path="tests/Services/Ms04.Prospectos/July.Services.Prospectos.UnitTests/July.Services.Prospectos.UnitTests.csproj" />
   </Folder>
   <Folder Name="/tests/Shared/">
     <Project Path="tests/Shared/Tests.Shared/Tests.Shared.csproj" />

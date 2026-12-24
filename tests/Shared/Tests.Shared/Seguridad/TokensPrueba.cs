@@ -30,16 +30,12 @@ public static class TokensPrueba
             claims.Add(new Claim(ClaimsJuly.Agencia, agencia));
         }
 
-        var descriptor = new SecurityTokenDescriptor
-        {
-            Issuer = Emisor,
-            Audience = audiencia,
-            Subject = new ClaimsIdentity(claims),
-            Expires = DateTime.UtcNow.AddMinutes(10),
-            SigningCredentials = new SigningCredentials(Llave, SecurityAlgorithms.HmacSha256),
-        };
-        return new JsonWebTokenHandler().CreateToken(descriptor);
+        return Firmar(claims, audiencia);
     }
+
+    /// <summary>Token de una llamada entre servicios: identifica al que llama con <c>azp</c>.</summary>
+    public static string ParaServicio(string servicio, string audiencia) =>
+        Firmar([new(JwtRegisteredClaimNames.Sub, servicio), new(ClaimsJuly.Servicio, servicio)], audiencia);
 
     /// <summary>Parámetros de validación que aceptan los tokens de esta clase.</summary>
     public static TokenValidationParameters Validacion(string audiencia) =>
@@ -50,4 +46,17 @@ public static class TokensPrueba
             IssuerSigningKey = Llave,
             RoleClaimType = ClaimsJuly.Rol,
         };
+
+    private static string Firmar(List<Claim> claims, string audiencia)
+    {
+        var descriptor = new SecurityTokenDescriptor
+        {
+            Issuer = Emisor,
+            Audience = audiencia,
+            Subject = new ClaimsIdentity(claims),
+            Expires = DateTime.UtcNow.AddMinutes(10),
+            SigningCredentials = new SigningCredentials(Llave, SecurityAlgorithms.HmacSha256),
+        };
+        return new JsonWebTokenHandler().CreateToken(descriptor);
+    }
 }

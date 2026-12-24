@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- Host de MS-04: solo compone. -->
+  <ItemGroup>
+    <ProjectReference Include="..\July.Services.Prospectos\July.Services.Prospectos.csproj" />
+  </ItemGroup>
+</Project>

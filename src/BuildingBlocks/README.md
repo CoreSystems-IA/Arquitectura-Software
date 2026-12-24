@@ -1,6 +1,6 @@
 # BuildingBlocks · bibliotecas compartidas
 
-> **Estado:** Ya tiene una primera versión, escrita y compilada antes de tiempo; queda **en pausa** hasta su etapa y se revisa entonces. Le corresponde la **etapa 0-C (base común de código)** ([SAD-07, sección 10](../../Documentacion/Complementarios/planes/plan-organizacion-monorepositorio.md#10-plan-de-migración-por-etapas)).
+> **Estado:** en construcción para el backend según [PLA-04](../../Documentacion/Complementarios/planes/prompt-backend-por-epicas.md); base común en uso desde MS-04.
 
 Bibliotecas técnicas, sin lógica de negocio y sin submódulo de Git (lección L-01):
 
