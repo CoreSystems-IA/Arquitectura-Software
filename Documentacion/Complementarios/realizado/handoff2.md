@@ -105,10 +105,7 @@ El detalle de cada servicio está en la sección «Pendiente» de su `README.md`
 
 **Pendiente de una decisión del usuario**
 
-4. **`CLAUDE.md` sigue diciendo «Por ahora solo organización (etapa 0-A)».** PLA-04 pide actualizar esa regla, pero el modo automático bloqueó la edición y no se intentó por otra vía. Texto propuesto para reemplazar ese punto:
-
-   > **Etapas abiertas solo para el backend, según PLA-04** (`Documentacion/Complementarios/planes/prompt-backend-por-epicas.md`): 0-B, 0-C y 1 a 4 de SAD-07, dentro del alcance de su sección 5. Para lo demás (UI, WSO2, Vault, Jenkins, Helm) sigue la etapa 0-A: solo organización, sin añadir ni ampliar configuración ni código. La aprobación de 0-B y 0-C (SCRUM-26 y SCRUM-27) sigue siendo de Arquitectura.
-
+4. **Resuelto: la regla de etapas de `CLAUDE.md`.** El modo automático bloqueó la primera edición; el usuario la aprobó el 2026-12-24 y está en el commit `fca4d4f`.
 5. **`StackExchange.Redis` está autorizado solo para MS-01.** SAD-05 pone la caché del catálogo de MS-08 en Redis: si SCRUM-40 lo necesita, hay que pedir permiso antes.
 
 **Bloqueos y riesgos de otros roles**
