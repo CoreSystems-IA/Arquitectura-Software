@@ -80,4 +80,4 @@ No hay control de versión. La única transición es hacia PRECALIFICADO, así q
 - `Lead` cambia a PRECALIFICADO con un método que CLS-01 atribuye a `SolicitudCredito.precalificar()`.
 - `LeadPrecalificado`, `LeadRegistrado` y `PrecalificacionEmitida` son contratos propuestos.
 - `NECESIDAD` es texto libre sin cifrar, como en DAT-02; puede llevar datos personales.
-- Solo están las columnas que usa esta historia; `LINEA_CODIGO` no se valida contra el catálogo (MS-08).
+- Solo están las columnas que usa esta historia; `LINEA_CODIGO` no se valida contra el catálogo de MS-08.

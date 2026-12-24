@@ -9,24 +9,28 @@ using July.Services.Canales.Features.PublicarEntrantes.V1;
 using July.Services.Canales.Features.RecibirMensajeWeb.V1;
 using July.Services.Canales.Features.RecibirMensajeWhatsapp.V1;
 using July.Services.Canales.Shared.Extensions;
+using July.Services.Catalogo.Features.AplicarTasa.V1;
 using July.Services.Conversaciones.Contracts;
 using July.Services.Conversaciones.Features;
+using July.Services.Conversaciones.Features.AprobarCambio.V1;
 using July.Services.Conversaciones.Features.AtenderMensaje.V1;
 using July.Services.Conversaciones.Models;
 using July.Services.Conversaciones.Shared.Extensions;
 using July.Services.Shared.Canales;
+using July.Services.Shared.Conversaciones;
 using July.Services.Shared.Enumeraciones;
 using Microsoft.Extensions.DependencyInjection;
 using PactNet;
 using PactNet.Matchers;
 using PactNet.Verifier;
 using Canales = July.Services.Canales.TestShared;
+using Catalogo = July.Services.Catalogo.TestShared;
 using Conversaciones = July.Services.Conversaciones.TestShared;
 
 namespace July.Contrato.Tests;
 
 /// <summary>
-/// Los mensajes entre MS-01 y MS-02. El consumidor los lee como <c>IdempotentConsumer</c> y los atiende su
+/// Los mensajes entre MS-01 y MS-02 y el de MS-02 a MS-08. El consumidor los lee como <c>IdempotentConsumer</c> y los atiende su
 /// manejador real; el proveedor entrega lo que su código real publica, con la forma del cable
 /// (<see cref="OutboxMessage.De"/>).
 /// </summary>
@@ -38,6 +42,8 @@ public sealed class ContratosMensajeTests
     private const string RecibidoWeb = "un mensaje recibido por la web";
     private const string EnviarWhatsapp = "un mensaje por enviar por WhatsApp";
     private const string EnviarWeb = "un mensaje por enviar por la web";
+    private const string Ms08 = "ms08-catalogo";
+    private const string TasaAprobada = "una tasa aprobada";
 
     private static readonly string Huella = new('a', 64);
 
@@ -66,6 +72,73 @@ public sealed class ContratosMensajeTests
         var web = await DichoPorMs02Async(TipoCanal.Web);
 
         Verificar(await PactoEnviarAsync(), Ms02, (EnviarWhatsapp, whatsapp), (EnviarWeb, web));
+    }
+
+    [Fact]
+    public async Task MS08_fija_lo_que_lee_de_ValorPublicado() => (await PactoValorAsync()).Exists.Should().BeTrue();
+
+    [Fact]
+    public async Task MS02_publica_ValorPublicado_como_MS08_lo_espera() =>
+        Verificar(await PactoValorAsync(), Ms02, (TasaAprobada, await AprobadoPorMs02Async()));
+
+    private static async Task<FileInfo> PactoValorAsync()
+    {
+        var config = Pactos.Configuracion();
+        var pacto = Pact.V4(Ms08, Ms02, config).WithMessageInteractions();
+        var id = Match.Type(Guid.Empty.ToString());
+        await pacto
+            .ExpectsToReceive(TasaAprobada)
+            .WithJsonContent(
+                new
+                {
+                    id,
+                    ocurridoEn = Match.Type("2026-12-24T15:00:00+00:00"),
+                    clave = Match.Regex("tasaMicro", "^tasa[A-Za-z0-9]+$"),
+                    valor = Match.Regex("15.60", "^[0-9]{1,2}(\\.[0-9]{1,2})?$"),
+                    aprobadoPor = id,
+                }
+            )
+            .VerifyAsync<JsonElement>(async cable =>
+            {
+                var repositorio = new Catalogo.RepositorioEnMemoria();
+                repositorio.Sembrar(Catalogo.Datos.Version(tasa: 0.2m));
+                var valor = Leer<ValorPublicado>(cable);
+
+                var resultado = await new AplicarTasaManejador(
+                    repositorio,
+                    new Catalogo.PublicadorEnMemoria(),
+                    TimeProvider.System
+                ).HandleAsync(new(valor), Cancelacion);
+                repositorio.Confirmar();
+
+                resultado.Valor.Should().BeTrue();
+                var vigente = repositorio.Versiones.Single(v => v.Vigente);
+                (vigente.Tasa, vigente.PublicadoPor).Should().Be((0.156m, valor.AprobadoPor));
+            });
+        return Pactos.Archivo(config, Ms08, Ms02);
+    }
+
+    /// <summary>Lo que MS-02 publica al aprobar una tasa.</summary>
+    private static async Task<ValorPublicado> AprobadoPorMs02Async()
+    {
+        var parametros = new Conversaciones.ParametrosEnMemoria();
+        var publicador = new Conversaciones.PublicadorEnMemoria();
+        var pendiente = Parametro.Proponer(
+            Guid.NewGuid(),
+            "tasaMicro",
+            "15.60",
+            "v1",
+            Guid.NewGuid(),
+            DateTimeOffset.UtcNow
+        );
+        parametros.Parametros.Add(pendiente);
+
+        await new AprobarCambioManejador(parametros, publicador).HandleAsync(
+            new(pendiente.IdParametro, Guid.NewGuid()),
+            Cancelacion
+        );
+
+        return publicador.Eventos.OfType<ValorPublicado>().Single();
     }
 
     private static void Verificar(

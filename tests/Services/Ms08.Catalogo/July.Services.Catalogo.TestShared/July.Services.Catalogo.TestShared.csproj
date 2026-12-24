@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Dobles de los puertos de MS-08 y constructores de datos ficticios. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\src\Services\Ms08.Catalogo\July.Services.Catalogo\July.Services.Catalogo.csproj" />
+  </ItemGroup>
+</Project>

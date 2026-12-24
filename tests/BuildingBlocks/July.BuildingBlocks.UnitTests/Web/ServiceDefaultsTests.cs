@@ -5,6 +5,8 @@ using System.Text.Json;
 using FluentValidation;
 using July.BuildingBlocks.Core.Results;
 using July.BuildingBlocks.Security.Jwt;
+using July.Services.Shared.Enumeraciones;
+using July.Services.Shared.Seguridad;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
@@ -108,6 +110,32 @@ public class ServiceDefaultsTests
         respuesta.StatusCode.Should().Be(esperado);
     }
 
+    [Theory]
+    [InlineData("ms02", null, HttpStatusCode.OK)]
+    [InlineData("ms05", null, HttpStatusCode.Forbidden)]
+    [InlineData(null, RolColaborador.ProductosCredito, HttpStatusCode.OK)]
+    [InlineData(null, RolColaborador.Administrador, HttpStatusCode.Forbidden)]
+    [InlineData(null, null, HttpStatusCode.Unauthorized)]
+    public async Task ServiciosORol_admite_el_servicio_o_el_rol(
+        string? servicio,
+        RolColaborador? rol,
+        HttpStatusCode esperado
+    )
+    {
+        await using var api = await IniciarAsync();
+        var token = rol is { } r ? TokensPrueba.Para(r, Audiencia) : null;
+        if (servicio is not null)
+        {
+            token = TokensPrueba.ParaServicio(servicio, Audiencia);
+        }
+
+        api.Autenticar(token);
+
+        var respuesta = await api.Cliente.GetAsync(Ruta("/mixto"), TestContext.Current.CancellationToken);
+
+        respuesta.StatusCode.Should().Be(esperado);
+    }
+
     private static Uri Ruta(string ruta) => new(ruta, UriKind.Relative);
 
     private static async Task<JsonElement> LeerAsync(HttpResponseMessage respuesta) =>
@@ -130,6 +158,8 @@ public class ServiceDefaultsTests
                 app.MapPost("/eco", (Cuerpo cuerpo) => cuerpo).Validar<Cuerpo>("MS01");
                 app.MapGet("/explota", IResult () => throw new InvalidOperationException("secreto"));
                 app.MapGet("/interno", () => 1).RequireAuthorization(PoliticasJuly.SoloServicios("ms02", "ms09"));
+                app.MapGet("/mixto", () => 1)
+                    .RequireAuthorization(PoliticasJuly.ServiciosORol(["ms02"], RolesPanel.ProductosCredito));
                 app.MapDefaultEndpoints();
             }
         );

@@ -1,14 +1,15 @@
-# Propuesta para Arquitectura (SCRUM-28). MS-08 aún no existe: solo la operación que consume MS-03.
+# Propuesta para Arquitectura (SCRUM-28).
 openapi: 3.1.0
 info:
   title: July · MS-08 Catálogo de productos
-  version: 0.1.0
+  version: 0.2.0
 security:
   - jwtInterno: []
 paths:
   /v1/lineas-credito:
     get:
-      summary: Líneas de crédito vigentes, con sus palabras clave (CU-08 flujo 1, pasos 26 y 27).
+      summary: Líneas de crédito vigentes, ordenadas por código (CU-08 flujo 1, pasos 26 y 27; flujo 2, pasos 54 a 56).
+      description: Leen ms02, ms03, ms05, ms06, ms07 y el rol PRODUCTOS_CREDITO del panel.
       responses:
         '200':
           description: Solo las vigentes.
@@ -16,15 +17,115 @@ paths:
             application/json:
               schema:
                 type: array
-                items:
-                  type: object
-                  required: [codigo, nombre, palabrasClave]
-                  properties:
-                    codigo: { type: string, maxLength: 20 }
-                    nombre: { type: string }
-                    palabrasClave: { type: array, items: { type: string } }
+                items: { $ref: '#/components/schemas/Linea' }
         '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
         '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+    post:
+      summary: Publica una versión vigente de una línea; la tasa la pone la base de conocimiento.
+      description: Rol PRODUCTOS_CREDITO. Repetir idLineaVersion con los mismos datos devuelve lo mismo.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [idLineaVersion, codigo, nombre, montoMinimo, montoMaximo, plazos, palabrasClave]
+              properties:
+                idLineaVersion: { type: string, format: uuid }
+                codigo: { type: string, pattern: '^[A-Z0-9_]{1,20}$' }
+                nombre: { type: string, maxLength: 120 }
+                montoMinimo: { type: number, exclusiveMinimum: 0, multipleOf: 0.01 }
+                montoMaximo: { type: number, multipleOf: 0.01 }
+                plazos: { type: array, minItems: 1, uniqueItems: true, items: { type: integer, minimum: 1, maximum: 32767 } }
+                palabrasClave: { type: array, minItems: 1, uniqueItems: true, items: { type: string, maxLength: 60 } }
+                requisitos: { type: array, items: { type: string, maxLength: 200 } }
+                requisitosAfiliacion: { type: array, items: { type: string, maxLength: 200 } }
+                seguroTasaMensual: { type: number, minimum: 0, exclusiveMaximum: 1, default: 0 }
+                cargosFijos: { type: number, minimum: 0, default: 0 }
+      responses:
+        '200':
+          description: La versión publicada.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Linea' }
+        '400': { $ref: '../comun/errores.yaml#/components/responses/Validacion' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '409': { $ref: '../comun/errores.yaml#/components/responses/Conflicto' }
+  /v1/lineas-credito/{codigo}:
+    get:
+      summary: La versión vigente de una línea (flujo 2, A8).
+      parameters:
+        - $ref: '#/components/parameters/Codigo'
+      responses:
+        '200':
+          description: La vigente.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Linea' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+  /v1/lineas-credito/{codigo}/condiciones:
+    get:
+      summary: validarCondiciones (flujo 2, pasos 40f y 41f).
+      parameters:
+        - $ref: '#/components/parameters/Codigo'
+        - { name: monto, in: query, required: true, schema: { type: number } }
+        - { name: plazo, in: query, required: false, schema: { type: integer } }
+      responses:
+        '200':
+          description: El motivo que July muestra, o nulo si las condiciones valen.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [motivo, linea]
+                properties:
+                  motivo: { type: [string, 'null'] }
+                  linea: { $ref: '#/components/schemas/Linea' }
+        '400': { $ref: '../comun/errores.yaml#/components/responses/Validacion' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+  /v1/lineas-credito/{codigo}/requisitos:
+    get:
+      summary: requisitosPara (flujo 2, pasos 74, 75 y 75m); quien no es SOCIO suma los de afiliación.
+      parameters:
+        - $ref: '#/components/parameters/Codigo'
+        - { name: condicion, in: query, required: true, schema: { type: string, enum: [SOCIO, NO_SOCIO, POR_VERIFICAR] } }
+      responses:
+        '200':
+          description: Documentos requeridos, en su orden.
+          content:
+            application/json:
+              schema: { type: array, items: { type: string } }
+        '400': { $ref: '../comun/errores.yaml#/components/responses/Validacion' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
 components:
   securitySchemes:
     jwtInterno: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    Codigo: { name: codigo, in: path, required: true, schema: { type: string, maxLength: 20 } }
+  schemas:
+    Linea:
+      type: object
+      required:
+        [codigo, nombre, palabrasClave, idLineaVersion, version, tasa, plazos, montoMinimo, montoMaximo,
+         seguroTasaMensual, cargosFijos, requisitos, requisitosAfiliacion]
+      properties:
+        codigo: { type: string, maxLength: 20 }
+        nombre: { type: string }
+        palabrasClave: { type: array, items: { type: string } }
+        idLineaVersion: { type: string, format: uuid }
+        version: { type: string }
+        tasa: { type: number, description: 'Fracción anual: 0.156 es 15,60 %.' }
+        plazos: { type: array, items: { type: integer } }
+        montoMinimo: { type: number }
+        montoMaximo: { type: number }
+        seguroTasaMensual: { type: number }
+        cargosFijos: { type: number }
+        requisitos: { type: array, items: { type: string } }
+        requisitosAfiliacion: { type: array, items: { type: string } }

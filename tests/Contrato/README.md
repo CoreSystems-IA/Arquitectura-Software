@@ -9,7 +9,10 @@
 | MS-02 → MS-03 | `POST /v1/intenciones`, con y sin línea |
 | MS-02 → MS-04 | `POST /v1/prospectos` (WhatsApp y web), `GET /v1/prospectos/{id}`, `POST …/consentimiento`, `POST …/consulta-socio` |
 | MS-02 → MS-05 | `POST /v1/leads` |
+| MS-02 → MS-08 | `GET /v1/lineas-credito` |
+| MS-03 → MS-08 | `GET /v1/lineas-credito`, con palabras clave |
+| MS-08 ← MS-02 | `ValorPublicado` de una tasa |
 | MS-02 ← MS-01 | `MensajeRecibido` (WhatsApp y web) |
 | MS-01 ← MS-02 | `EnviarMensaje` (WhatsApp y web) |
 
-No están las relaciones con servicios que aún no existen: MS-08 (catálogo, lo leen MS-02 y MS-03), MS-09 (`PrecalificacionEmitida`), MS-12 (`AsignacionAceptada`), MS-13 (`EnviarAviso`) y los consumidores de los demás eventos. Se añaden cuando se construya cada uno.
+No están las relaciones con servicios que aún no existen: MS-09 (`PrecalificacionEmitida`), MS-12 (`AsignacionAceptada`), MS-13 (`EnviarAviso`) y los consumidores de los demás eventos. Se añaden cuando se construya cada uno.

@@ -1,6 +1,6 @@
 # MS-03 · Comprensión del lenguaje
 
-> **Estado:** **construido** para el flujo 1 (SCRUM-34) según [PLA-04](../../../Documentacion/Complementarios/planes/prompt-backend-por-epicas.md), **con un modelo simulado**: el proveedor real de LLM no está conectado y MS-08 aún no existe.
+> **Estado:** **construido** para el flujo 1 (SCRUM-34) según [PLA-04](../../../Documentacion/Complementarios/planes/prompt-backend-por-epicas.md), **con un modelo simulado**: el proveedor real de LLM no está conectado.
 
 Servicio sin estado: recibe un texto de MS-02 y devuelve la intención y los valores extraídos (monto, plazo, destino), validados contra las palabras clave de MS-08. Es el único que habla con el proveedor de LLM; no calcula ni decide.
 

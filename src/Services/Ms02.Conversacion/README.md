@@ -1,6 +1,6 @@
 # MS-02 · Conversación (orquestador)
 
-> **Estado:** construido para el flujo 1 (SCRUM-33, etapa 1) según [PLA-04](../../../Documentacion/Complementarios/planes/prompt-backend-por-epicas.md). Los parámetros con doble aprobación (SCRUM-94) están construidos. Abandono, retoma, cola (`EN_COLA`) y la orquestación del flujo 2 son de otras historias. MS-08 y MS-12 aún no existen: sus contratos son propuestas y en local las líneas de crédito no responden.
+> **Estado:** construido para el flujo 1 (SCRUM-33, etapa 1) según [PLA-04](../../../Documentacion/Complementarios/planes/prompt-backend-por-epicas.md). Los parámetros con doble aprobación (SCRUM-94) están construidos. Abandono, retoma, cola (`EN_COLA`) y la orquestación del flujo 2 son de otras historias. MS-12 aún no existe: su contrato es una propuesta. MS-08 ya existe (SCRUM-40).
 
 Orquesta la conversación: con cada `MensajeRecibido` pide la intención a MS-03 y, según el paso, llama a MS-04, MS-05 y MS-08. Guarda el historial y el avance y deriva al asesor con el contexto.
 

@@ -1,5 +1,7 @@
 using System.Net;
 using July.BuildingBlocks.Core.Messaging;
+using July.Services.Catalogo.Contracts;
+using July.Services.Catalogo.Shared.Extensions;
 using July.Services.Comprension.Shared.Extensions;
 using July.Services.Conversaciones.Contracts;
 using July.Services.Conversaciones.Shared.Clients;
@@ -18,6 +20,7 @@ using PactNet.Matchers;
 using PactNet.Verifier;
 using Tests.Shared.Api;
 using Tests.Shared.Seguridad;
+using Catalogo = July.Services.Catalogo.TestShared;
 using Comprension = July.Services.Comprension.TestShared;
 using Leads = July.Services.Leads.TestShared;
 using Prospectos = July.Services.Prospectos.TestShared;
@@ -25,7 +28,7 @@ using Prospectos = July.Services.Prospectos.TestShared;
 namespace July.Contrato.Tests;
 
 /// <summary>
-/// Las llamadas HTTP de MS-02. El consumidor es su cliente real; el proveedor, la API del servicio en Kestrel con
+/// Las llamadas HTTP de MS-02 y la de MS-03 a MS-08. El consumidor es su cliente real; el proveedor, la API del servicio en Kestrel con
 /// dobles en sus puertos.
 /// </summary>
 public sealed class ContratosHttpTests
@@ -34,6 +37,7 @@ public sealed class ContratosHttpTests
     private const string Comprension_ = "ms03-comprension";
     private const string Prospectos_ = "ms04-prospectos";
     private const string Leads_ = "ms05-leads";
+    private const string Catalogo_ = "ms08-catalogo";
     private const string Necesidad = "Necesito un crédito para mi negocio";
     private const string Version = "v1";
     private const string TelefonoNuevo = "0990000001";
@@ -120,6 +124,98 @@ public sealed class ContratosHttpTests
         );
 
         repositorio.Leads.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task MS02_fija_lo_que_espera_de_MS08() =>
+        (await PactoCatalogoDeConversacionAsync()).Exists.Should().BeTrue();
+
+    [Fact]
+    public async Task MS03_fija_lo_que_espera_de_MS08() =>
+        (await PactoCatalogoDeComprensionAsync()).Exists.Should().BeTrue();
+
+    [Fact]
+    public async Task MS08_cumple_el_pacto_con_MS02() =>
+        await VerificarCatalogoAsync(await PactoCatalogoDeConversacionAsync(), Consumidor);
+
+    [Fact]
+    public async Task MS08_cumple_el_pacto_con_MS03() =>
+        await VerificarCatalogoAsync(await PactoCatalogoDeComprensionAsync(), Comprension_);
+
+    private static async Task VerificarCatalogoAsync(FileInfo pacto, string consumidor)
+    {
+        var repositorio = new Catalogo.RepositorioEnMemoria();
+        repositorio.Sembrar(Catalogo.Datos.Version());
+
+        await VerificarAsync(
+            pacto,
+            Catalogo_,
+            builder =>
+            {
+                builder.Services.AddCatalogoCasosDeUso();
+                builder.Services.AddSingleton<ILineaRepositorio>(repositorio);
+                builder.Services.AddSingleton<IEventPublisher>(new Catalogo.PublicadorEnMemoria());
+            },
+            app => app.MapCatalogoEndpoints(),
+            consumidor
+        );
+    }
+
+    private static async Task<FileInfo> PactoCatalogoDeConversacionAsync()
+    {
+        var config = Pactos.Configuracion();
+        var pacto = Pact.V4(Consumidor, Catalogo_, config).WithHttpInteractions();
+        pacto
+            .UponReceiving("las líneas vigentes")
+            .WithRequest(HttpMethod.Get, "/v1/lineas-credito")
+            .WillRespond()
+            .WithStatus(HttpStatusCode.OK)
+            .WithJsonBody(Match.MinType(new { codigo = "MICRO", nombre = "Microcrédito" }, 1));
+
+        await pacto.VerifyAsync(async servidor =>
+        {
+            using var http = new HttpClient { BaseAddress = servidor.MockServerUri };
+            (await new CatalogoLineasHttp(http).VigentesAsync(Cancelacion))
+                .Should()
+                .Equal(new LineaOferta("MICRO", "Microcrédito"));
+        });
+        return Pactos.Archivo(config, Consumidor, Catalogo_);
+    }
+
+    private static async Task<FileInfo> PactoCatalogoDeComprensionAsync()
+    {
+        var config = Pactos.Configuracion();
+        var pacto = Pact.V4(Comprension_, Catalogo_, config).WithHttpInteractions();
+        pacto
+            .UponReceiving("las líneas vigentes con sus palabras clave")
+            .WithRequest(HttpMethod.Get, "/v1/lineas-credito")
+            .WillRespond()
+            .WithStatus(HttpStatusCode.OK)
+            .WithJsonBody(
+                Match.MinType(
+                    new
+                    {
+                        codigo = "MICRO",
+                        nombre = "Microcrédito",
+                        palabrasClave = Match.MinType("negocio", 1),
+                    },
+                    1
+                )
+            );
+
+        await pacto.VerifyAsync(async servidor =>
+        {
+            using var http = new HttpClient { BaseAddress = servidor.MockServerUri };
+            var linea = (
+                await new July.Services.Comprension.Shared.Clients.CatalogoLineasHttp(http).VigentesAsync(Cancelacion)
+            )
+                .Should()
+                .ContainSingle()
+                .Which;
+            (linea.Codigo, linea.Nombre).Should().Be(("MICRO", "Microcrédito"));
+            linea.PalabrasClave.Should().Equal("negocio");
+        });
+        return Pactos.Archivo(config, Comprension_, Catalogo_);
     }
 
     private static async Task<FileInfo> PactoComprensionAsync()
@@ -259,7 +355,8 @@ public sealed class ContratosHttpTests
         FileInfo pacto,
         string proveedor,
         Action<WebApplicationBuilder> registrar,
-        Action<WebApplication> mapear
+        Action<WebApplication> mapear,
+        string consumidor = Consumidor
     )
     {
         await using var api = await ApiEnMemoria.IniciarAsync(
@@ -279,7 +376,7 @@ public sealed class ContratosHttpTests
         verificador
             .WithHttpEndpoint(api.Cliente.BaseAddress!)
             .WithFileSource(pacto)
-            .WithCustomHeader("Authorization", "Bearer " + TokensPrueba.ParaServicio(Consumidor, proveedor))
+            .WithCustomHeader("Authorization", "Bearer " + TokensPrueba.ParaServicio(consumidor, proveedor))
             .Verify();
     }
 }

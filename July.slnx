@@ -44,6 +44,10 @@
     <Project Path="src/Services/Ms05.Leads/July.Services.Leads/July.Services.Leads.csproj" />
     <Project Path="src/Services/Ms05.Leads/July.Services.Leads.Api/July.Services.Leads.Api.csproj" />
   </Folder>
+  <Folder Name="/src/Services/Ms08.Catalogo/">
+    <Project Path="src/Services/Ms08.Catalogo/July.Services.Catalogo/July.Services.Catalogo.csproj" />
+    <Project Path="src/Services/Ms08.Catalogo/July.Services.Catalogo.Api/July.Services.Catalogo.Api.csproj" />
+  </Folder>
   <Folder Name="/tests/" />
   <Folder Name="/tests/BuildingBlocks/">
     <Project Path="tests/BuildingBlocks/July.BuildingBlocks.IntegrationTests/July.BuildingBlocks.IntegrationTests.csproj" />
@@ -89,6 +93,13 @@
     <Project Path="tests/Services/Ms05.Leads/July.Services.Leads.IntegrationTests/July.Services.Leads.IntegrationTests.csproj" />
     <Project Path="tests/Services/Ms05.Leads/July.Services.Leads.TestShared/July.Services.Leads.TestShared.csproj" />
     <Project Path="tests/Services/Ms05.Leads/July.Services.Leads.UnitTests/July.Services.Leads.UnitTests.csproj" />
+  </Folder>
+  <Folder Name="/tests/Services/Ms08.Catalogo/">
+    <Project Path="tests/Services/Ms08.Catalogo/July.Services.Catalogo.DependencyTests/July.Services.Catalogo.DependencyTests.csproj" />
+    <Project Path="tests/Services/Ms08.Catalogo/July.Services.Catalogo.EndToEndTests/July.Services.Catalogo.EndToEndTests.csproj" />
+    <Project Path="tests/Services/Ms08.Catalogo/July.Services.Catalogo.IntegrationTests/July.Services.Catalogo.IntegrationTests.csproj" />
+    <Project Path="tests/Services/Ms08.Catalogo/July.Services.Catalogo.TestShared/July.Services.Catalogo.TestShared.csproj" />
+    <Project Path="tests/Services/Ms08.Catalogo/July.Services.Catalogo.UnitTests/July.Services.Catalogo.UnitTests.csproj" />
   </Folder>
   <Folder Name="/tests/Shared/">
     <Project Path="tests/Shared/Tests.Shared/Tests.Shared.csproj" />

@@ -63,11 +63,18 @@ var ms05 = Servicio(
     NombresRecursos.Esquemas.Ms05
 );
 
+var ms08 = Servicio(
+    NombresRecursos.Servicios.Ms08Catalogo,
+    "../../Services/Ms08.Catalogo/July.Services.Catalogo.Api",
+    NombresRecursos.Esquemas.Ms08
+);
+
 // MS-03 no tiene estado: sin esquema de Oracle.
 var ms03 = Servicio(
     NombresRecursos.Servicios.Ms03Comprension,
     "../../Services/Ms03.Comprension/July.Services.Comprension.Api"
 );
+ms03.WithReference(ms08);
 
 // Sin la firma real (SCRUM-59) el webhook se rechaza; solo aquí, en desarrollo, se omite.
 Servicio(
@@ -81,7 +88,7 @@ Servicio(
     .WithReference(redis)
     .WaitFor(redis);
 
-// MS-02 orquesta: llama a MS-03, MS-04 y MS-05 (MS-08 aún no existe) y comparte las llaves de MS-04.
+// MS-02 orquesta: llama a MS-03, MS-04, MS-05 y MS-08 y comparte las llaves de MS-04.
 Servicio(
         NombresRecursos.Servicios.Ms02Conversacion,
         "../../Services/Ms02.Conversacion/July.Services.Conversacion.Api",
@@ -91,7 +98,8 @@ Servicio(
     .WithEnvironment("Cifrado__LlaveIndice", llaveIndice)
     .WithReference(ms03)
     .WithReference(ms04)
-    .WithReference(ms05);
+    .WithReference(ms05)
+    .WithReference(ms08);
 
 _ = vault;
 

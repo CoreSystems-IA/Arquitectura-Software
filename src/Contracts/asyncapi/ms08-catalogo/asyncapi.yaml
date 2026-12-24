@@ -1,0 +1,50 @@
+# Propuesta para Arquitectura (SCRUM-28). Eventos de MS-08.
+asyncapi: 3.0.0
+info:
+  title: July · eventos de MS-08 Catálogo de productos
+  version: 1.0.0
+defaultContentType: application/json
+channels:
+  CatalogoPublicado:
+    address: ms08.catalogo-publicado
+    messages:
+      CatalogoPublicado:
+        traits:
+          - $ref: '../comun/evento.yaml#/components/messageTraits/EventoJuly'
+        payload:
+          allOf:
+            - $ref: '../comun/evento.yaml#/components/schemas/EventoBase'
+            - type: object
+              required: [codigo, idLineaVersion, version, tasa]
+              properties:
+                codigo: { type: string, maxLength: 20 }
+                idLineaVersion: { type: string, format: uuid }
+                version: { type: string }
+                tasa: { type: number }
+  ValorPublicado:
+    address: ms02.valor-publicado
+    description: Lo publica MS-02 (contrato en ms02-conversacion). MS-08 solo usa las claves tasa<Línea>.
+    messages:
+      ValorPublicado:
+        traits:
+          - $ref: '../comun/evento.yaml#/components/messageTraits/EventoJuly'
+        payload:
+          allOf:
+            - $ref: '../comun/evento.yaml#/components/schemas/EventoBase'
+            - type: object
+              required: [clave, valor, aprobadoPor]
+              properties:
+                clave: { type: string }
+                valor: { type: string, description: 'Porcentaje anual con punto decimal.' }
+                aprobadoPor: { type: string, format: uuid }
+operations:
+  publicarCatalogoPublicado:
+    action: send
+    channel: { $ref: '#/channels/CatalogoPublicado' }
+    traits:
+      - $ref: '../comun/evento.yaml#/components/operationTraits/ExchangeJuly'
+  recibirValorPublicado:
+    action: receive
+    channel: { $ref: '#/channels/ValorPublicado' }
+    traits:
+      - $ref: '../comun/evento.yaml#/components/operationTraits/ExchangeJuly'
