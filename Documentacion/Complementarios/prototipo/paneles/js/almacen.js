@@ -26,6 +26,40 @@ function aplicarEvento(sesion, evento) {
   }
 }
 
+// --- Seguimiento del caso: qué cambió y cuándo, para el panel comercial ---
+
+const HITOS_DE_FASE = {
+  RECORDATORIO: 'Se envió el recordatorio de la cita', CITA_CONFIRMADA: 'La persona confirmó su asistencia', SIN_RESPUESTA: 'La persona no respondió los recordatorios',
+  CITA_ATENDIDA: 'La agencia atendió la cita', EN_COMITE: 'Documentos registrados y enviados al Comité', ASESOR_LIBRE: 'El asesor tomó la conversación',
+};
+
+// Una marca por cada situación del caso. Cuando una marca es nueva o cambia, se anota un hito.
+function situacionDe({ july, conversacion, prospecto }) {
+  const { lead, solicitud: s, cita: reserva, fase } = july;
+  const asesor = (lead && lead.asesor) || july.asesorDerivacion;
+  return {
+    inicio: conversacion.estado && `Empezó a conversar por ${conversacion.canal === 'WEB' ? 'la web' : 'WhatsApp'}`,
+    consentimiento: prospecto.consentimientoAceptado && 'Aceptó el aviso de privacidad',
+    interes: lead && `Le interesa: ${lead.lineaCredito.nombre}`,
+    solicitud: s && s.estado !== 'EN_CAPTURA' && 'Completó su solicitud',
+    resultado: s && s.resultado && `Precalificación: ${{ APTO: 'Apto', A_REVISAR: 'A revisar', NO_APTO: 'No apto' }[s.resultado]}`,
+    cita: reserva && 'Reservó una cita',
+    asesor: asesor && `${fase === 'DERIVACION_PENDIENTE' ? 'Pidió un asesor: se avisó a' : 'Se asignó a'} ${asesor.nombre}`,
+    aceptado: lead && lead.asesor && fase && !['ASIGNADO', 'DERIVACION_PENDIENTE'].includes(fase) && 'El asesor aceptó el lead',
+    fase: HITOS_DE_FASE[fase],
+    resolucion: s && { APROBADA: 'El Comité aprobó el crédito', NEGADA: 'El Comité negó el crédito' }[s.estado],
+    cierre: fase === 'CERRADO' && lead && `Caso cerrado: ${lead.estado === 'DESEMBOLSADO' ? 'desembolsado' : 'perdido'}`,
+  };
+}
+
+function anotarHitos(sesion, t) {
+  const ahora = situacionDe(sesion);
+  Object.entries(ahora).forEach(([marca, texto]) => {
+    if (texto && texto !== sesion.situacion[marca]) sesion.hitos.push({ t, texto });
+  });
+  sesion.situacion = { ...sesion.situacion, ...Object.fromEntries(Object.entries(ahora).filter(([, texto]) => texto)) };
+}
+
 // Todas las conversaciones comparten los asesores y se ejecutan en orden de hora, para que la carga de cada uno sea la real.
 function reproducir(guardadas) {
   const original = { ...reloj };
@@ -33,7 +67,7 @@ function reproducir(guardadas) {
   try {
     const sesiones = new Map(guardadas.map((guardada) => {
       reloj.ahora = () => guardada.inicio;
-      return [guardada.id, new Sesion(guardada.escenario, () => {}, asesores)];
+      return [guardada.id, Object.assign(new Sesion(guardada.escenario, () => {}, asesores), { hitos: [], situacion: {} })];
     }));
     guardadas
       .flatMap(({ id, eventos }) => eventos.map((evento, i) => ({ ...evento, id, i })))
@@ -43,6 +77,7 @@ function reproducir(guardadas) {
         reloj.azar = azarDesde(`${evento.id}-${evento.i}`);
         try {
           aplicarEvento(sesiones.get(evento.id), evento);
+          anotarHitos(sesiones.get(evento.id), evento.t);
         } catch (error) {
           console.error(`No se pudo aplicar el evento ${evento.i} de ${evento.id}`, error);
         }

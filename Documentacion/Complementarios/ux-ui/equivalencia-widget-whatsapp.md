@@ -60,7 +60,7 @@ Filas de lista que pasan de 24 caracteres:
 
 | Nombre | Título de la fila | Descripción |
 |---|---|---|
-| Crédito con depósito a plazo fijo | Con plazo fijo | Crédito con depósito a plazo fijo |
+| Crédito con depósito a plazo fijo (PRO-01) o Crédito garantizado con DPF (PRO-02) | Con plazo fijo | Crédito garantizado con tu depósito a plazo fijo |
 | Crédito bajo convenio institucional | Por convenio | Crédito bajo convenio institucional |
 | Nombres de agencia largos | El nombre sin la palabra «Agencia» | Dirección de la agencia |
 

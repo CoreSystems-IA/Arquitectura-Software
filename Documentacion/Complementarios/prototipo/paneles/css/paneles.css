@@ -92,6 +92,12 @@ h3 { margin: 14px 0 4px; font-size: .9rem; color: var(--azul-oscuro); }
 .conversacion { display: flex; flex-direction: column; gap: 8px; height: 420px; padding: 12px; overflow-y: auto; border-radius: 12px; background: var(--fondo); font-size: .92rem; }
 .conversacion .burbuja { flex: none; animation: none; }
 
+.seguimiento { margin: 0; padding: 0; list-style: none; }
+.seguimiento li { position: relative; display: grid; padding: 0 0 14px 24px; border-left: 2px solid var(--linea); margin-left: 6px; }
+.seguimiento li:last-child { border-left-color: transparent; padding-bottom: 0; }
+.seguimiento li::before { content: ''; position: absolute; top: 5px; left: -7px; width: 12px; height: 12px; border: 2px solid var(--azul); border-radius: 50%; background: var(--blanco); }
+.seguimiento li:first-child::before { background: var(--azul); }
+
 /* Tablero del jefe comercial */
 
 #tablero { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: max-content; gap: 20px; padding: 24px max(24px, calc((100% - 1240px) / 2)) 32px; background: var(--fondo); }

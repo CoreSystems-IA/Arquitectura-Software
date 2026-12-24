@@ -194,6 +194,20 @@ function crearConversacion(sesion) {
   return bloque;
 }
 
+function crearSeguimiento({ hitos }) {
+  const bloque = crear('section', 'bloque');
+  const lista = crear('ol', 'seguimiento');
+  lista.append(...[...hitos].reverse().map(({ t, texto }) => {
+    const fila = crear('li');
+    const hora = crear('time', 'lead__detalle', new Date(t).toLocaleString('es-EC', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }));
+    hora.dateTime = new Date(t).toISOString();
+    fila.append(crear('span', '', texto), hora);
+    return fila;
+  }));
+  bloque.append(crear('h2', '', 'Seguimiento'), crear('p', 'nota', 'Lo más reciente va primero.'), lista);
+  return bloque;
+}
+
 function pintarDetalle(sesion) {
   const escribiendo = document.activeElement && document.activeElement.closest('.responder');
   const anterior = $('.conversacion');
@@ -215,7 +229,9 @@ function pintarDetalle(sesion) {
   const asesor = asesorDe(sesion);
   if (asesor) cabecera.append(crear('p', 'detalle__asesor', `${sesion.conversacion.asesorAsignado ? 'Conversa con' : 'Asignado a'} ${asesor.nombre}, ${agenciaDe(asesor.agencia).nombre}`));
   const columnas = crear('div', 'detalle__columnas');
-  columnas.append(crearFicha(sesion), crearConversacion(sesion));
+  const derecha = crear('div');
+  derecha.append(crearConversacion(sesion), crearSeguimiento(sesion));
+  columnas.append(crearFicha(sesion), derecha);
   $('#detalle').replaceChildren(cabecera, ...crearDeUnVistazo(sesion), crearQueSigue(sesion), columnas);
 
   const clave = `${vista.id}-${sesion.conversacion.historial.length}`;

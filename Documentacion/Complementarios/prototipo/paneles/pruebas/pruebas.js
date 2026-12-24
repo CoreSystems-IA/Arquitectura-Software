@@ -108,6 +108,18 @@ prueba('El asesor ve solo lo suyo y el jefe comercial, todo', () => {
   DATOS.asesores.forEach(({ nombre }) => visiblesPara(nombre, sesiones).forEach(([, sesion]) => assert.equal(asesorDe(sesion).nombre, nombre)));
   assert.ok(visiblesPara('Sofía Ledesma', sesiones).length > 0);
 });
+prueba('El seguimiento anota cada cambio del caso una vez y en orden', () => {
+  const { sesiones } = demo();
+  const textos = (id) => sesiones.get(`demo-${id}`).hitos.map(({ texto }) => texto);
+  const jorge = textos('jorge');
+  assert.equal(new Set(jorge).size, jorge.length);
+  assert.match(jorge[0], /^Empezó a conversar/);
+  assert.equal(jorge.at(-1), 'Caso cerrado: desembolsado');
+  assert.ok(jorge.indexOf('Completó su solicitud') < jorge.indexOf('El asesor aceptó el lead'));
+  assert.ok(textos('teresa').includes('La persona no respondió los recordatorios'));
+  assert.match(textos('lucia').at(-1), /^Pidió un asesor: se avisó a /);
+  sesiones.forEach(({ hitos }) => assert.deepEqual(hitos.map(({ t }) => t), hitos.map(({ t }) => t).sort((a, b) => a - b)));
+});
 prueba('El embudo nunca crece de una etapa a la siguiente', () => {
   const valores = embudo(visiblesPara('JEFE_COMERCIAL', demo().sesiones)).map(([, valor]) => valor);
   assert.deepEqual(valores, [...valores].sort((a, b) => b - a));
