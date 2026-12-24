@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Dobles de los puertos de MS-10 y constructores de datos ficticios. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\src\Services\Ms10.Agenda\July.Services.Agenda\July.Services.Agenda.csproj" />
+  </ItemGroup>
+</Project>

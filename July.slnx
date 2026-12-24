@@ -60,6 +60,10 @@
     <Project Path="src/Services/Ms09.Precalificacion/July.Services.Precalificacion/July.Services.Precalificacion.csproj" />
     <Project Path="src/Services/Ms09.Precalificacion/July.Services.Precalificacion.Api/July.Services.Precalificacion.Api.csproj" />
   </Folder>
+  <Folder Name="/src/Services/Ms10.Agenda/">
+    <Project Path="src/Services/Ms10.Agenda/July.Services.Agenda/July.Services.Agenda.csproj" />
+    <Project Path="src/Services/Ms10.Agenda/July.Services.Agenda.Api/July.Services.Agenda.Api.csproj" />
+  </Folder>
   <Folder Name="/tests/" />
   <Folder Name="/tests/BuildingBlocks/">
     <Project Path="tests/BuildingBlocks/July.BuildingBlocks.IntegrationTests/July.BuildingBlocks.IntegrationTests.csproj" />
@@ -133,6 +137,13 @@
     <Project Path="tests/Services/Ms09.Precalificacion/July.Services.Precalificacion.IntegrationTests/July.Services.Precalificacion.IntegrationTests.csproj" />
     <Project Path="tests/Services/Ms09.Precalificacion/July.Services.Precalificacion.TestShared/July.Services.Precalificacion.TestShared.csproj" />
     <Project Path="tests/Services/Ms09.Precalificacion/July.Services.Precalificacion.UnitTests/July.Services.Precalificacion.UnitTests.csproj" />
+  </Folder>
+  <Folder Name="/tests/Services/Ms10.Agenda/">
+    <Project Path="tests/Services/Ms10.Agenda/July.Services.Agenda.DependencyTests/July.Services.Agenda.DependencyTests.csproj" />
+    <Project Path="tests/Services/Ms10.Agenda/July.Services.Agenda.EndToEndTests/July.Services.Agenda.EndToEndTests.csproj" />
+    <Project Path="tests/Services/Ms10.Agenda/July.Services.Agenda.IntegrationTests/July.Services.Agenda.IntegrationTests.csproj" />
+    <Project Path="tests/Services/Ms10.Agenda/July.Services.Agenda.TestShared/July.Services.Agenda.TestShared.csproj" />
+    <Project Path="tests/Services/Ms10.Agenda/July.Services.Agenda.UnitTests/July.Services.Agenda.UnitTests.csproj" />
   </Folder>
   <Folder Name="/tests/Shared/">
     <Project Path="tests/Shared/Tests.Shared/Tests.Shared.csproj" />

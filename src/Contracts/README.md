@@ -1,6 +1,6 @@
 # Contracts · contratos entre componentes
 
-> **Estado:** en construcción para el backend según [PLA-04](../../Documentacion/Complementarios/planes/prompt-backend-por-epicas.md); contratos propuestos de MS-01 (con el WebSocket del widget), MS-02, MS-03, MS-04, MS-05, el evento de MS-12, MS-08 (API y eventos), MS-09 (API y eventos), MS-06 (API y eventos), MS-07 (API y eventos) y el comando hacia MS-13, pendientes de Arquitectura.
+> **Estado:** en construcción para el backend según [PLA-04](../../Documentacion/Complementarios/planes/prompt-backend-por-epicas.md); contratos propuestos de MS-01 (con el WebSocket del widget), MS-02, MS-03, MS-04, MS-05, el evento de MS-12, MS-08 (API y eventos), MS-09 (API y eventos), MS-06 (API y eventos), MS-07 (API y eventos), MS-10 (API y eventos) y el comando hacia MS-13, pendientes de Arquitectura.
 
 - `openapi/`: un `openapi.yaml` por servicio (OpenAPI 3.1). El gateway WSO2 los importa y el panel y el widget generan sus clientes desde ellos (regla L1).
 - `asyncapi/`: eventos y comandos de RabbitMQ (AsyncAPI 3).

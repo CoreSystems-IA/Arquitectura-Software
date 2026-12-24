@@ -1,0 +1,72 @@
+# Propuesta para Arquitectura (SCRUM-28). Aún sin consumidores (SCRUM-38 y MS-13).
+# EnviarAviso, el aviso a la agencia, está en asyncapi/ms13-notificaciones.
+asyncapi: 3.0.0
+info:
+  title: July · eventos de MS-10 Agenda y citas
+  version: 1.0.0
+defaultContentType: application/json
+channels:
+  CitaReservada:
+    address: ms10.cita-reservada
+    messages:
+      CitaReservada:
+        traits:
+          - $ref: '../comun/evento.yaml#/components/messageTraits/EventoJuly'
+        payload:
+          allOf:
+            - $ref: '../comun/evento.yaml#/components/schemas/EventoBase'
+            - type: object
+              required: [idCita, idLead, agencia, fechaHora]
+              properties:
+                idCita: { type: string, format: uuid }
+                idLead: { type: string, format: uuid }
+                agencia: { type: string, maxLength: 10 }
+                fechaHora: { type: string, format: date-time }
+  CitaReprogramada:
+    address: ms10.cita-reprogramada
+    messages:
+      CitaReprogramada:
+        traits:
+          - $ref: '../comun/evento.yaml#/components/messageTraits/EventoJuly'
+        payload:
+          allOf:
+            - $ref: '../comun/evento.yaml#/components/schemas/EventoBase'
+            - type: object
+              required: [idCita, idLead, agencia, fechaHora]
+              properties:
+                idCita: { type: string, format: uuid }
+                idLead: { type: string, format: uuid }
+                agencia: { type: string, maxLength: 10 }
+                fechaHora: { type: string, format: date-time }
+  CitaConfirmada:
+    address: ms10.cita-confirmada
+    messages:
+      CitaConfirmada:
+        traits:
+          - $ref: '../comun/evento.yaml#/components/messageTraits/EventoJuly'
+        payload:
+          allOf:
+            - $ref: '../comun/evento.yaml#/components/schemas/EventoBase'
+            - type: object
+              required: [idCita, idLead, agencia, fechaHora]
+              properties:
+                idCita: { type: string, format: uuid }
+                idLead: { type: string, format: uuid }
+                agencia: { type: string, maxLength: 10 }
+                fechaHora: { type: string, format: date-time }
+operations:
+  publicarCitaReservada:
+    action: send
+    channel: { $ref: '#/channels/CitaReservada' }
+    traits:
+      - $ref: '../comun/evento.yaml#/components/operationTraits/ExchangeJuly'
+  publicarCitaReprogramada:
+    action: send
+    channel: { $ref: '#/channels/CitaReprogramada' }
+    traits:
+      - $ref: '../comun/evento.yaml#/components/operationTraits/ExchangeJuly'
+  publicarCitaConfirmada:
+    action: send
+    channel: { $ref: '#/channels/CitaConfirmada' }
+    traits:
+      - $ref: '../comun/evento.yaml#/components/operationTraits/ExchangeJuly'

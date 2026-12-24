@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\src\Services\Ms10.Agenda\July.Services.Agenda\July.Services.Agenda.csproj" />
+    <ProjectReference Include="..\July.Services.Agenda.TestShared\July.Services.Agenda.TestShared.csproj" />
+  </ItemGroup>
+</Project>

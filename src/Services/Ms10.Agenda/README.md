@@ -1,31 +1,69 @@
 # MS-10 · Agenda y citas
 
-> **Estado:** solo organización. El código se crea en la **etapa 2** (flujo 2 de CU-08: captura, simulación y precalificación), según [SAD-07, sección 10](../../../Documentacion/Complementarios/planes/plan-organizacion-monorepositorio.md#10-plan-de-migración-por-etapas).
+> **Estado:** API construida para el flujo 2 de CU-08 (SCRUM-42), según [PLA-04](../../../Documentacion/Complementarios/planes/prompt-backend-por-epicas.md).
 
-Reserva, confirma y reprograma la cita en la agencia con los horarios que publica el Personal de agencia. MS-02 lo llama durante la conversación y MS-13 envía los avisos de la cita.
+El Personal de agencia publica sus horarios; MS-02 los consulta y reserva, reprograma o confirma la cita. Ficha en [SAD-03, sección 2](../../../Documentacion/Arquitectura/3-vista-de-desarrollo/microservicios-july.md#2-tabla-resumen-de-microservicios).
 
 | Campo | Valor |
 |---|---|
-| Ficha completa | [SAD-03, sección 2](../../../Documentacion/Arquitectura/3-vista-de-desarrollo/microservicios-july.md#2-tabla-resumen-de-microservicios) |
-| Tipo | Soporte |
-| Capacidad | 2.3 Precalificación · 3.2 Asignación y seguimiento |
-| Datos propios | `cita`, `agencia` |
-| Esquema de Oracle | `ms10` |
-| Sistemas externos | — (horarios que publica el Personal de agencia) |
-| Eventos que publica | `CitaReservada`, `CitaConfirmada`, `CitaReprogramada`, `CitaAtendida` |
-| Desplegable | imagen `ms10-agenda`, host `July.Services.Agenda.Api` ([SAD-07, sección 6](../../../Documentacion/Complementarios/planes/plan-organizacion-monorepositorio.md#6-un-desplegable-por-microservicio)) |
-| Responsable | Backend ([SAD-06, sección 11](../../../Documentacion/Arquitectura/3-vista-de-desarrollo/vista-de-desarrollo-july.md#11-reparto-del-trabajo)) |
+| Esquema de Oracle | `ms10`: `AGENCIA`, `HORARIO_AGENCIA`, `CITA`, `OUTBOX`, `INBOX` |
+| Eventos | `CitaReservada`, `CitaReprogramada`, `CitaConfirmada` (`ms10.cita-…`) y `EnviarAviso` al rol AGENCIA al reservar y reprogramar |
+| Contratos | [openapi](../../Contracts/openapi/ms10-agenda/openapi.yaml), [asyncapi](../../Contracts/asyncapi/ms10-agenda/asyncapi.yaml) |
+| Desplegable | imagen `ms10-agenda`, host `July.Services.Agenda.Api` |
+| Responsable | Backend |
 
-## Qué va en esta carpeta
+## Endpoints
 
-```text
-Ms10.Agenda/
-├── July.Services.Agenda/          proyecto del servicio en Vertical Slice (SAD-07, sección 5)
-│   ├── <Clase de CLS-01>/        Models, ValueObjects, Features/<CasoDeUso>/v1, Contracts, Data, Dtos, Exceptions
-│   └── Shared/                   Data (DbContext del esquema, outbox), Clients, Extensions
-├── July.Services.Agenda.Api/      host ASP.NET Core: solo compone
-├── Dockerfile
-└── Dockerfile.dev
-```
+| Endpoint | Quién | Qué devuelve |
+|---|---|---|
+| `PUT /v1/agencias/{codigo}` {`nombre`, `activa`} | ADMINISTRADOR | La agencia. Código: hasta 10 de `A-Z0-9_-` |
+| `GET /v1/agencias` | MS-02, ADMINISTRADOR, AGENCIA | Las activas |
+| `POST /v1/agencias/{codigo}/horarios` {`horarios`} | AGENCIA, solo la de su claim `agencia` | Entre 1 y 200, futuros, con zona y sin repetir el instante; los ya publicados no cambian |
+| `GET /v1/agencias/{codigo}/horarios?desde=&hasta=` | MS-02 | Libres y futuros, por fecha, hasta 20; `hasta` es opcional (A14) |
+| `POST /v1/citas` {`idCita`, `idLead`, `agencia`, `fechaHora`} | MS-02 | RESERVADA; repetir devuelve la cita |
+| `GET /v1/citas/{id}` | MS-02 | La cita |
+| `POST /v1/citas/{id}/reprogramacion` {`fechaHora`} | MS-02 | REPROGRAMADA; libera el horario anterior |
+| `POST /v1/citas/{id}/confirmacion` | MS-02 | CONFIRMADA |
 
-Sus pruebas van en `tests/Services/Ms10.Agenda/`, su contrato en `src/Contracts/` y su chart en `deployments/helm/ms10-agenda/`.
+Errores: 400 `MS10.VALIDACION`; 403 `MS10.SIN_COLABORADOR`, `MS10.OTRA_AGENCIA`; 404 `MS10.AGENCIA_NO_ENCONTRADA` (desconocida o inactiva), `MS10.CITA_NO_ENCONTRADA`; 409 `MS10.CITA_EXISTENTE`, `MS10.HORARIO_NO_PUBLICADO`, `MS10.HORARIO_PASADO`, `MS10.HORARIO_OCUPADO`, `MS10.CAMBIO`.
+
+Un horario publicado admite una sola cita: lo garantizan la clave foránea de `CITA` a `HORARIO_AGENCIA` y el índice único (agencia, fecha y hora). Las fechas se guardan en UTC; el aviso muestra la hora de Ecuador (`America/Guayaquil`).
+
+## Configuración
+
+| Clave | Qué es |
+|---|---|
+| `ConnectionStrings:ms10`, `ConnectionStrings:rabbitmq` | Oracle y RabbitMQ |
+| `JwtInterno:Autoridad`, `JwtInterno:Audiencia` | JWT interno |
+
+En `Development` el servicio aplica sus migraciones al arrancar.
+
+## Función, prueba y criterio
+
+C1: usa los horarios que publica el Personal de agencia. C2: se puede reservar, confirmar y reprogramar. C3: se publican `CitaReservada` y `CitaReprogramada`.
+
+Clases de prueba: `CitaTests`, `ManejadoresTests` (unitarias), `AgendaIntegracionTests` (integración), `AgendaApiTests` (extremo a extremo), `DependenciasTests`. Sin pactos: aún no hay consumidores.
+
+| Función | Prueba | Criterio |
+|---|---|---|
+| `Cita.Reservar`, `Reprogramar`, `ActualizarEstado` | `C2_se_reserva…`, `No_se_reserva…`, `C2_reprogramar_y_confirmar…`, `Aqui_solo_se_confirma` | C2 |
+| `FechaConZona.Leer`, `Agencia`, `HorarioAgencia` | `Las_zonas…`, `Sin_zona…`, `La_agencia_y_el_horario…` | C1 |
+| `PublicarAgenciaManejador`, `ListarAgenciasManejador` | `El_catalogo_de_agencias…` | C1 |
+| `PublicarHorariosManejador` y validador | `C1_publicar_horarios…`, `No_publica_horarios…`, `C1_solo_publica_en_la_agencia…`, `Publicar_en_otra_agencia…`, `Los_horarios_publicados…`, `Se_publican_de_1_a_200…`, `Dos_publicaciones_simultaneas…` | C1 |
+| `ConsultarAgendaManejador` | `C1_la_agenda_da_los_libres…` | C1 |
+| `ReservarCitaManejador` | `C2_y_C3_reservar…`, `Repetir_el_identificador…`, `C1_no_reserva…`, `Un_horario_ocupado…`, `Si_otra_peticion…`, `Ante_choques…`, `Dos_reservas_simultaneas…`, `La_misma_reserva…` | C1, C2, C3 |
+| `ReprogramarCitaManejador`, `ConfirmarCitaManejador`, `ObtenerCitaManejador` | `C2_y_C3_reprogramar…`, `No_reprograma…`, `Reprogramar_y_confirmar_releen…`, `Dos_reprogramaciones_simultaneas…`, `La_misma_reprogramacion_o_confirmacion…` | C2, C3 |
+| Endpoints, permisos y validadores | `C1_a_C3_el_recorrido_completo…`, `Un_cuerpo_no_valido…`, `Consultar_con_un_rango…`, `Lo_que_no_existe…`, `Sin_token…`, `Los_endpoints_coinciden…`, `Los_demas_validadores…` | — |
+| `AgenciaRepositorio`, `CitaRepositorio`, migración | `C1_a_C3_la_agenda_va_y_vuelve…`, `La_base_no_admite…`, `La_migracion…` | C1, C2, C3 |
+
+`Program.cs` no tiene prueba automática.
+
+## Pendiente para Arquitectura
+
+- `HORARIO_AGENCIA` no está en DAT-02. `CITA` añade `VERSION` (concurrencia) y no crea `fecha_recordatorio`: el recordatorio (`programarRecordatorio`) y ATENDIDA son del flujo 3 (SCRUM-46), igual que el evento `CitaAtendida`.
+- El claim `agencia` debe traer el código de la agencia (lo emite Identity Server, SCRUM-62). Sigue sin haber operación para retirar un horario.
+- El paso 84 avisa «fecha, hora y prospecto»: el contrato de `EnviarAviso` prohíbe datos personales, así que el aviso lleva agencia, fecha y hora.
+- `idLead` no se comprueba contra MS-05 y nada limita cuántas citas tiene un lead.
+- Desactivar una agencia no cancela sus citas, pero ya no se pueden reprogramar.
+- `Cita.reservar()` de CLS-01 recibe aquí además el `idCita` (lo elige quien llama) y la hora actual.
+- La API y los eventos son contratos propuestos.

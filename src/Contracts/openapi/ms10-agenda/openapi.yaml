@@ -1,0 +1,197 @@
+# Propuesta para Arquitectura (SCRUM-28).
+openapi: 3.1.0
+info:
+  title: July · MS-10 Agenda y citas
+  version: 0.1.0
+security:
+  - jwtInterno: []
+paths:
+  /v1/agencias:
+    get:
+      summary: Las agencias activas. ms02, ADMINISTRADOR o AGENCIA.
+      responses:
+        '200':
+          description: Las activas, por código.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Agencia' } }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+  /v1/agencias/{codigo}:
+    put:
+      summary: Crea o cambia una agencia (rol ADMINISTRADOR).
+      parameters:
+        - { name: codigo, in: path, required: true, schema: { type: string, pattern: '^[A-Z0-9_-]{1,10}$' } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nombre, activa]
+              properties:
+                nombre: { type: string, maxLength: 120 }
+                activa: { type: boolean }
+      responses:
+        '200':
+          description: La agencia.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Agencia' }
+        '400': { $ref: '../comun/errores.yaml#/components/responses/Validacion' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '409': { $ref: '../comun/errores.yaml#/components/responses/Conflicto' }
+  /v1/agencias/{codigo}/horarios:
+    post:
+      summary: Publica horarios (rol AGENCIA). Los que ya existen no cambian.
+      description: >-
+        El claim agencia del token debe ser el código de la ruta; si falta o es otro, 403 MS10.OTRA_AGENCIA.
+      parameters:
+        - { name: codigo, in: path, required: true, schema: { type: string, pattern: '^[A-Z0-9_-]{1,10}$' } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [horarios]
+              properties:
+                horarios: { type: array, minItems: 1, maxItems: 200, uniqueItems: true, items: { type: string, format: date-time, description: Con zona (Z o ±hh:mm). } }
+      responses:
+        '200':
+          description: Los horarios pedidos, en UTC.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Horarios' }
+        '400': { $ref: '../comun/errores.yaml#/components/responses/Validacion' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+        '409': { $ref: '../comun/errores.yaml#/components/responses/Conflicto' }
+    get:
+      summary: consultarAgenda (flujo 2, pasos 78 a 80 y A14). Solo ms02.
+      description: Libres y futuros, por fecha, hasta 20. Sin hasta, los más cercanos.
+      parameters:
+        - { name: codigo, in: path, required: true, schema: { type: string } }
+        - { name: desde, in: query, required: true, schema: { type: string, format: date-time } }
+        - { name: hasta, in: query, required: false, schema: { type: string, format: date-time } }
+      responses:
+        '200':
+          description: Los horarios libres.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Horarios' }
+        '400': { $ref: '../comun/errores.yaml#/components/responses/Validacion' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+  /v1/citas:
+    post:
+      summary: Cita.reservar (flujo 2, pasos 82 a 86). Solo ms02.
+      description: >-
+        Repetir idCita con los mismos datos devuelve la cita; con otros, 409 MS10.CITA_EXISTENTE. 409
+        MS10.HORARIO_NO_PUBLICADO, MS10.HORARIO_PASADO o MS10.HORARIO_OCUPADO.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [idCita, idLead, agencia, fechaHora]
+              properties:
+                idCita: { type: string, format: uuid }
+                idLead: { type: string, format: uuid }
+                agencia: { type: string, maxLength: 10 }
+                fechaHora: { type: string, format: date-time, description: Con zona (Z o ±hh:mm). }
+      responses:
+        '200':
+          description: La cita reservada.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Cita' }
+        '400': { $ref: '../comun/errores.yaml#/components/responses/Validacion' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+        '409': { $ref: '../comun/errores.yaml#/components/responses/Conflicto' }
+  /v1/citas/{id}:
+    get:
+      summary: La cita. Solo ms02.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: La cita.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Cita' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+  /v1/citas/{id}/reprogramacion:
+    post:
+      summary: Cita.reprogramar; libera el horario anterior. El mismo horario no cambia nada. Solo ms02.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fechaHora]
+              properties:
+                fechaHora: { type: string, format: date-time, description: Con zona (Z o ±hh:mm). }
+      responses:
+        '200':
+          description: La cita.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Cita' }
+        '400': { $ref: '../comun/errores.yaml#/components/responses/Validacion' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+        '409': { $ref: '../comun/errores.yaml#/components/responses/Conflicto' }
+  /v1/citas/{id}/confirmacion:
+    post:
+      summary: Cita.actualizarEstado(CONFIRMADA); repetir no cambia nada. Solo ms02.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: La cita confirmada.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Cita' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+        '409': { $ref: '../comun/errores.yaml#/components/responses/Conflicto' }
+components:
+  securitySchemes:
+    jwtInterno: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    Agencia:
+      type: object
+      required: [codigo, nombre, activa]
+      properties:
+        codigo: { type: string }
+        nombre: { type: string }
+        activa: { type: boolean }
+    Horarios:
+      type: object
+      required: [agencia, horarios]
+      properties:
+        agencia: { type: string }
+        horarios: { type: array, items: { type: string, format: date-time } }
+    Cita:
+      type: object
+      required: [idCita, idLead, agencia, fechaHora, estado]
+      properties:
+        idCita: { type: string, format: uuid }
+        idLead: { type: string, format: uuid }
+        agencia: { type: string }
+        fechaHora: { type: string, format: date-time }
+        estado: { type: string, enum: [RESERVADA, CONFIRMADA, REPROGRAMADA] }

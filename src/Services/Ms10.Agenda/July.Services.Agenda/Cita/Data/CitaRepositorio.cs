@@ -1,0 +1,18 @@
+using July.Services.Agenda.Contracts;
+using July.Services.Agenda.Shared.Data;
+using Microsoft.EntityFrameworkCore;
+
+namespace July.Services.Agenda.Data;
+
+public sealed class CitaRepositorio(AgendaDbContext contexto) : ICitaRepositorio
+{
+    public Task<Models.Cita?> ObtenerAsync(Guid idCita, CancellationToken cancelacion) =>
+        contexto.Citas.SingleOrDefaultAsync(c => c.IdCita == idCita, cancelacion);
+
+    public Task<Models.Cita?> EnHorarioAsync(string agencia, DateTimeOffset fechaHora, CancellationToken cancelacion) =>
+        contexto.Citas.SingleOrDefaultAsync(c => c.Agencia == agencia && c.FechaHora == fechaHora, cancelacion);
+
+    public void Agregar(Models.Cita cita) => contexto.Citas.Add(cita);
+
+    public Task<bool> GuardarAsync(CancellationToken cancelacion) => contexto.GuardarSinChoqueAsync(cancelacion);
+}
