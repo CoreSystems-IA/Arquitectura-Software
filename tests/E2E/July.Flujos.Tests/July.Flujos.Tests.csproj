@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Los cinco servicios del flujo 1 en un proceso, con Oracle, RabbitMQ y Redis reales. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\Aspire\July.ServiceDefaults\July.ServiceDefaults.csproj" />
+    <ProjectReference Include="..\..\..\src\Services\Ms01.Canales\July.Services.Canales\July.Services.Canales.csproj" />
+    <ProjectReference Include="..\..\..\src\Services\Ms02.Conversacion\July.Services.Conversacion\July.Services.Conversacion.csproj" />
+    <ProjectReference Include="..\..\..\src\Services\Ms03.Comprension\July.Services.Comprension\July.Services.Comprension.csproj" />
+    <ProjectReference Include="..\..\..\src\Services\Ms04.Prospectos\July.Services.Prospectos\July.Services.Prospectos.csproj" />
+    <ProjectReference Include="..\..\..\src\Services\Ms05.Leads\July.Services.Leads\July.Services.Leads.csproj" />
+    <ProjectReference Include="..\..\Services\Ms01.Canales\July.Services.Canales.TestShared\July.Services.Canales.TestShared.csproj" />
+    <ProjectReference Include="..\..\Shared\Tests.Shared\Tests.Shared.csproj" />
+  </ItemGroup>
+</Project>

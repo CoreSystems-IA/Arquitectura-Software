@@ -49,6 +49,12 @@
     <Project Path="tests/BuildingBlocks/July.BuildingBlocks.IntegrationTests/July.BuildingBlocks.IntegrationTests.csproj" />
     <Project Path="tests/BuildingBlocks/July.BuildingBlocks.UnitTests/July.BuildingBlocks.UnitTests.csproj" />
   </Folder>
+  <Folder Name="/tests/Contrato/">
+    <Project Path="tests/Contrato/July.Contrato.Tests/July.Contrato.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tests/E2E/">
+    <Project Path="tests/E2E/July.Flujos.Tests/July.Flujos.Tests.csproj" />
+  </Folder>
   <Folder Name="/tests/Services/Ms01.Canales/">
     <Project Path="tests/Services/Ms01.Canales/July.Services.Canales.DependencyTests/July.Services.Canales.DependencyTests.csproj" />
     <Project Path="tests/Services/Ms01.Canales/July.Services.Canales.EndToEndTests/July.Services.Canales.EndToEndTests.csproj" />

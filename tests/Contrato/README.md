@@ -1,5 +1,15 @@
 # tests/Contrato · pruebas de contrato
 
-> **Estado:** organización hecha; el contenido llega en la **etapa 1** ([SAD-07, sección 10](../../Documentacion/Complementarios/planes/plan-organizacion-monorepositorio.md#10-plan-de-migración-por-etapas)).
+> **Estado:** etapa 1, con las relaciones entre los servicios del flujo 1 ([SAD-07, sección 10](../../Documentacion/Complementarios/planes/plan-organizacion-monorepositorio.md#10-plan-de-migración-por-etapas)). Responsable: Arquitectura de software, con Backend.
 
-PactNet entre consumidor y proveedor: una prueba por flecha de las dependencias de SAD-06, sección 6. Responsable: Arquitectura de software, con Backend.
+`July.Contrato.Tests`: PactNet entre consumidor y proveedor. El consumidor fija el pacto con su cliente o manejador real; el proveedor lo verifica con su API en Kestrel o con el mensaje que su código publica, con la forma del cable (`OutboxMessage.De`). Cada prueba genera su propio pacto en la salida de compilación: no se versionan, no hay Pact Broker y no dependen del orden. La telemetría de Pact queda desactivada desde el propio ejecutable.
+
+| Consumidor → proveedor | Qué cubre |
+|---|---|
+| MS-02 → MS-03 | `POST /v1/intenciones`, con y sin línea |
+| MS-02 → MS-04 | `POST /v1/prospectos` (WhatsApp y web), `GET /v1/prospectos/{id}`, `POST …/consentimiento`, `POST …/consulta-socio` |
+| MS-02 → MS-05 | `POST /v1/leads` |
+| MS-02 ← MS-01 | `MensajeRecibido` (WhatsApp y web) |
+| MS-01 ← MS-02 | `EnviarMensaje` (WhatsApp y web) |
+
+No están las relaciones con servicios que aún no existen: MS-08 (catálogo, lo leen MS-02 y MS-03), MS-09 (`PrecalificacionEmitida`), MS-12 (`AsignacionAceptada`), MS-13 (`EnviarAviso`) y los consumidores de los demás eventos. Se añaden cuando se construya cada uno.
