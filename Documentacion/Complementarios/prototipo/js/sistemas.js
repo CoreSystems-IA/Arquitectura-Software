@@ -26,7 +26,7 @@ class Canal {
   }
 
   abrirSesion(paginaOrigen) {
-    this.token = `web-${paginaOrigen.length}-${Date.now()}`;
+    this.token = `web-${paginaOrigen.length}-${reloj.ahora()}`;
     return this.token;
   }
 }

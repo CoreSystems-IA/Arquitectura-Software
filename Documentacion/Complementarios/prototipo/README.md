@@ -1,9 +1,11 @@
 # Prototipo conversacional de July
 
-**ID:** PRO-01 · **Versión:** 0.2 · **Fecha:** 2026-12-01 · **Estado:** Borrador  
+**ID:** PRO-01 · **Versión:** 0.3 · **Fecha:** 2026-12-23 · **Estado:** Borrador  
 **Deriva de:** [CU-08](../../Arquitectura/0-escenarios/03-especificacion-casos-de-uso/especificaciones-casos-de-uso.md), [CU-09](../../Arquitectura/0-escenarios/03-especificacion-casos-de-uso/especificacion-casos-de-uso-solo-pasos.md), [CLS-01](../../Arquitectura/1-vista-logica/05-diccionario-de-datos/diccionario-de-datos-etapa3.md), CLS-02, [NEG-01](../negocio/guia-negocio-cooperativa-y-captacion.md) y [REV-01](../revisiones/revision-consistencia-etapa3.md)
 
 Primer prototipo funcional del chatbot: un prospecto conversa con July mientras un panel muestra, en vivo, qué paso de CU-08 se ejecuta, qué método de CLS-02 lo realiza y qué le toca hacer a cada colaborador de la cooperativa.
+
+Para ver por separado lo que ve el cliente y lo que ve el equipo comercial, con los datos del informe de la cooperativa, usa [PRO-02](paneles/README.md).
 
 ## Cómo abrirlo
 
@@ -80,7 +82,9 @@ prototipo/
 │   ├── sistemas.js         clases «interfaz»: Canal, SistemaCore, CRMCooperativa
 │   ├── july.js             clase «control» July y armado de la sesión
 │   ├── guiones.js          recorridos: se reproducen en pantalla y son las pruebas
+│   ├── tarjetas.js         tarjetas del chat, compartidas con paneles/
 │   └── interfaz.js         chat y panel
+├── paneles/                PRO-02: panel del cliente y panel comercial
 ├── pruebas/pruebas.js      guiones, matemática de NEG-01 y cobertura de CU-08
 └── herramientas/generar-pasos.py
 ```

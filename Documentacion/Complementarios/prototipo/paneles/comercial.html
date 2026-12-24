@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Panel comercial · July</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%230069b2'/%3E%3Ctext x='16' y='23' text-anchor='middle' font-family='Georgia,serif' font-size='20' font-weight='700' fill='%23fff'%3EJ%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/estilos.css">
+  <link rel="stylesheet" href="css/paneles.css">
+</head>
+<body class="comercial" data-seccion="bandeja">
+  <header class="cabecera">
+    <div class="marca">
+      <span class="marca__nombre">Panel comercial</span>
+      <span class="marca__detalle">Cooperativa Padre Julián Lorente · uso interno</span>
+    </div>
+    <div class="cabecera__acciones">
+      <label class="rol">Ver como <select id="rol"></select></label>
+    </div>
+  </header>
+
+  <main class="comercial__area">
+    <nav class="pestanas" role="tablist" aria-label="Secciones">
+      <button type="button" role="tab" id="tab-tablero" aria-controls="tablero" aria-selected="false" tabindex="-1">Tablero</button>
+      <button type="button" role="tab" id="tab-bandeja" aria-controls="bandeja" aria-selected="true">Leads <span class="insignia" id="pendientes" hidden></span></button>
+    </nav>
+    <div class="hoja" id="tablero" role="tabpanel" aria-labelledby="tab-tablero" hidden></div>
+    <div class="bandeja" id="bandeja" role="tabpanel" aria-labelledby="tab-bandeja">
+      <div class="bandeja__lista">
+        <p class="respuesta" id="respuesta">Tiempo de respuesta del bot (July) <strong id="respuesta-valor"></strong> <span>Promedio, dato simulado</span></p>
+        <div id="lista"></div>
+      </div>
+      <div class="bandeja__detalle" id="detalle"></div>
+    </div>
+  </main>
+
+  <footer class="pie">Prototipo académico. Personas y conversaciones ficticias; tasas y requisitos según el informe de la cooperativa. No es un canal oficial.</footer>
+
+  <script src="../js/pasos.js"></script>
+  <script src="../js/datos.js"></script>
+  <script src="../js/dominio.js"></script>
+  <script src="../js/sistemas.js"></script>
+  <script src="../js/july.js"></script>
+  <script src="../js/tarjetas.js"></script>
+  <script src="js/datos-cooperativa.js"></script>
+  <script src="js/almacen.js"></script>
+  <script src="js/comun.js"></script>
+  <script src="js/comercial.js"></script>
+</body>
+</html>

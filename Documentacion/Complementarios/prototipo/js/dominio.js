@@ -1,6 +1,9 @@
 // Clases «entidad» de CLS-01 y CLS-02, con los mismos nombres de clase, método y parámetro.
 // Los atributos que no están en CLS-01 (ficha, tasaEfectiva, fueraDeEdad, agenda…) son auxiliares de la simulación (README, «Diferencias con el modelo»).
 
+// Fuente de la hora y del azar: paneles/ la fija para repetir una conversación guardada con el mismo resultado.
+const reloj = { ahora: () => Date.now(), azar: () => Math.random() };
+
 let ultimoId = 0;
 const nuevoId = (prefijo) => `${prefijo}-${String(++ultimoId).padStart(5, '0')}`;
 const redondear = (valor) => Math.round((valor + Number.EPSILON) * 100) / 100;
@@ -34,7 +37,7 @@ class Mensaje {
     this.opciones = opciones;
     this.adjuntos = adjuntos;
     this.firma = firma;
-    this.fechaHora = new Date();
+    this.fechaHora = new Date(reloj.ahora());
     this.tarjeta = tarjeta;
   }
 }
@@ -63,7 +66,7 @@ class Prospecto {
   registrarConsentimiento(aceptado, versionAviso) {
     this.consentimientoAceptado = aceptado;
     this.versionAviso = versionAviso;
-    this.fechaConsentimiento = new Date();
+    this.fechaConsentimiento = new Date(reloj.ahora());
   }
 }
 
@@ -241,7 +244,7 @@ class ReglaNegocio extends Configuracion {
 class Lead {
   constructor({ prospecto, conversacion, linea, necesidad }) {
     this.idLead = nuevoId('LEAD');
-    this.numeroSeguimiento = `PJL-${String(Math.floor(Math.random() * 900000) + 100000)}`;
+    this.numeroSeguimiento = `PJL-${String(Math.floor(reloj.azar() * 900000) + 100000)}`;
     this.prospecto = prospecto;
     this.conversacion = conversacion;
     this.lineaCredito = linea;
@@ -255,7 +258,7 @@ class Lead {
     this.intentosReactivacion = 0;
     this.idCRM = null;
     this.motivoCierre = null;
-    this.fechaRegistro = new Date();
+    this.fechaRegistro = new Date(reloj.ahora());
     this.ficha = '';
   }
 
@@ -292,7 +295,7 @@ class Lead {
     this.asesor = elegido;
     elegido.leads.push(this);
     this.estado = 'ASIGNADO';
-    this.fechaAsignacion = new Date();
+    this.fechaAsignacion = new Date(reloj.ahora());
     return elegido;
   }
 
@@ -488,7 +491,7 @@ class SolicitudCredito {
   }
 
   derivarARevision() {
-    this.numeroCasoRevision = `REV-${new Date().getFullYear()}-${String(Math.floor(Math.random() * 9000) + 1000)}`;
+    this.numeroCasoRevision = `REV-${new Date(reloj.ahora()).getFullYear()}-${String(Math.floor(reloj.azar() * 9000) + 1000)}`;
     return this.numeroCasoRevision;
   }
 

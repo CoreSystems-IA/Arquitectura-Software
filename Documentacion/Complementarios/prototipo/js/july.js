@@ -187,7 +187,7 @@ class July {
       if (this.fase !== 'ASESOR_LIBRE') this._t(3, 24);
       conv.asesorAsignado.recibir(mensaje);
     } else if (this.etapa === 'ESPERA_ASESOR') {
-      this._decir('Sigo buscando un asesor disponible, gracias por esperar.');
+      this._decir(`${this.asesorDerivacion.nombre} ya recibió tu caso y te escribirá por este chat. Gracias por esperar.`);
     } else if (this.etapa !== 'AVISO' && PIDE_ASESOR.test(n)) {
       this._derivar();
     } else {
@@ -263,7 +263,7 @@ class July {
     this._t(1, 23, 24);
     this._decir(menu.componer({}), { opciones: menu.opciones });
     this.etapa = 'NECESIDAD';
-    if (LineaCredito.buscar(this.primerMensaje)) this._enNECESIDAD(this.primerMensaje);
+    if (LineaCredito.buscar(this.primerMensaje) || PlantillaMensaje.buscarRespuesta(this.primerMensaje)) this._enNECESIDAD(this.primerMensaje);
   }
 
   _rechazarAviso() {
@@ -291,7 +291,7 @@ class July {
 
   _enNECESIDAD(texto, n = normalizar(texto)) {
     if (n === 'preguntas frecuentes') {
-      this._decir('¿Qué quieres saber?', { opciones: ['Agencias y contacto', 'Cómo hacerme socio', 'Seguro de mis ahorros'] });
+      this._decir('¿Qué quieres saber?', { opciones: DATOS.temasFrecuentes });
       return;
     }
     this._t(1, 25);
@@ -360,7 +360,8 @@ class July {
     this._avisar(this.asesorDerivacion, 'Derivación con el historial de la conversación');
     this.fase = 'DERIVACION_PENDIENTE';
     this.etapa = 'ESPERA_ASESOR';
-    this._decir('Te comunico con un asesor. Le paso todo lo que hemos conversado para que no tengas que repetirlo.');
+    const agencia = DATOS.agencias.find((opcion) => opcion.codigo === this.asesorDerivacion.agencia);
+    this._decir(`Te comunico con **${this.asesorDerivacion.nombre}**, del equipo comercial de ${agencia.nombre}. Le paso todo lo que hemos conversado para que no tengas que repetirlo. Te escribirá por este chat.`);
   }
 
   _retirarConsentimiento() {
@@ -634,7 +635,9 @@ class July {
   _enCOSTO_MOSTRADO(texto, n) {
     if (/compar|otro/.test(n)) {
       this._t(2, 45);
-      const otros = this.lead.lineaCredito.plazos.filter((plazo) => plazo !== this.simulacion.plazo).slice(-3);
+      const actual = this.simulacion.plazo;
+      const otros = this.lead.lineaCredito.plazos.filter((plazo) => plazo !== actual)
+        .sort((a, b) => Math.abs(a - actual) - Math.abs(b - actual)).slice(0, 3).sort((a, b) => a - b);
       this._decir('¿Con qué plazo o monto quieres comparar?', { opciones: otros.map((plazo) => `${plazo} meses`) });
       this.etapa = 'COMPARAR';
     } else if (/seguir|esta|\bsi\b|acept/.test(n)) {
@@ -708,7 +711,7 @@ class July {
         tarjeta: {
           tipo: 'filas',
           titulo: 'Catálogo de líneas',
-          filas: LineaCredito.vigentes().map((linea) => [linea.nombre, `${linea.tasa} % anual`]),
+          filas: LineaCredito.vigentes().map((linea) => [linea.nombre, `${linea.tasa.toLocaleString('es-EC')} % anual`]),
         },
       });
       this.etapa = 'ELEGIR_LINEA_CATALOGO';
@@ -743,7 +746,7 @@ class July {
     this._t(2, 59, 60);
     const cambio = this.simulacion.lineaCredito !== linea;
     const opciones = cambio ? ['Simular con esta línea', 'Ver requisitos'] : OPCIONES_SIMULADA;
-    this._decir(`El **${linea.nombre}** tiene una tasa de ${linea.tasa} % anual y plazos de ${linea.plazos.join(', ')} meses.`, { opciones });
+    this._decir(`El **${linea.nombre}** tiene una tasa de ${linea.tasa.toLocaleString('es-EC')} % anual y plazos de ${linea.plazos.join(', ')} meses.`, { opciones });
     this.etapa = 'ESCENARIO_ELEGIDO';
   }
 
@@ -856,7 +859,7 @@ class July {
     this.agenciaElegida = agencia;
     this._t(2, 77, 78);
     const dia = 86400000;
-    const ahora = Date.now();
+    const ahora = reloj.ahora();
     this.horarios = this.col.agencia.consultarAgenda(agencia.codigo, new Date(ahora + dia), new Date(ahora + 3 * dia));
     if (this.horarios.length) {
       this._t(2, 79, 80);
@@ -1163,7 +1166,7 @@ class July {
 
 // Arma July con su configuración, sus canales y sus sistemas simulados.
 class Sesion {
-  constructor(escenario = {}, oyente = () => {}) {
+  constructor(escenario = {}, oyente = () => {}, asesores = DATOS.asesores.map((datos) => new AsesorComercial(datos))) {
     this.escenario = { ...ESCENARIO_BASE, ...escenario };
     const rol = (nombre) => this.colaboradores.find((colaborador) => colaborador.rol === nombre);
     const meta = (publicadoPor) => ({ version: DATOS.version, publicadoPor });
@@ -1197,7 +1200,7 @@ class Sesion {
     this.prospecto = new Prospecto({ telefono: web ? null : this.escenario.telefono });
     this.prospecto.alRecibir = (mensaje) => oyente('mensaje', mensaje);
     this.conversacion = new Conversacion({ prospecto: this.prospecto, canal: this.escenario.canal });
-    this.asesores = DATOS.asesores.map((datos) => new AsesorComercial(datos));
+    this.asesores = asesores;
     this.canal = new Canal({ tipo: this.escenario.canal, credencial: 'clave-simulada' });
     this.crm = new CRMCooperativa({ escenario: this.escenario });
     this.july = new July({

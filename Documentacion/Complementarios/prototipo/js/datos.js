@@ -155,6 +155,8 @@ const DATOS = {
     },
   ],
 
+  temasFrecuentes: ['Agencias y contacto', 'Cómo hacerme socio', 'Seguro de mis ahorros'],
+
   reglas: {
     // CU-08 y CLS-01 solo capturan los ingresos, no los gastos. El 15 % reproduce los 210 USD del caso de María
     // en NEG-01 (1 400 USD de ingresos). umbralRevision define «justo en el límite» y no está en CLS-01.
