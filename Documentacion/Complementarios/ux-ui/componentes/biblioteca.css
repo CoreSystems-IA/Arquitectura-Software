@@ -1,0 +1,50 @@
+/* Solo lo que el prototipo aún no tiene. Lo demás viene de prototipo/css/estilos.css. */
+html, body { height: auto; }
+body { display: block; background: var(--july-color-blanco); }
+main { max-width: 1100px; margin: 0 auto; padding: var(--july-espacio-6) var(--july-espacio-5); }
+h1 { font-size: var(--july-tamano-cifra); color: var(--july-color-azul); }
+.entrada { max-width: 70ch; margin: var(--july-espacio-2) 0 var(--july-espacio-6); color: var(--july-color-texto-suave); }
+.entrada a { color: var(--july-color-azul); }
+.componente { margin-bottom: 40px; }
+.componente > h2 { margin-bottom: var(--july-espacio-3); font-size: var(--july-tamano-subtitulo); color: var(--july-color-azul-oscuro); }
+.estados { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--july-espacio-4); margin: 0; }
+.muestra { display: flex; flex-direction: column; gap: var(--july-espacio-2); margin: 0; padding: var(--july-espacio-4); border-radius: var(--july-radio-tarjeta); background: var(--july-color-fondo); }
+.muestra figcaption { order: -1; font-size: 0.86rem; color: var(--july-color-texto-suave); }
+.muestra .burbuja, .muestra .tarjeta { animation: none; }
+
+/* Respuestas rápidas: alto cómodo para tocar */
+.opcion, .boton { min-height: var(--july-control-alto-minimo); }
+.opcion.es-cursor { background: var(--july-color-azul); color: var(--july-color-blanco); }
+.opcion.es-foco { outline: 3px solid var(--july-color-azul); outline-offset: 2px; }
+.opcion:disabled { border-color: var(--july-color-borde-campo); background: var(--july-color-neutro-claro); color: var(--july-color-texto-suave); cursor: not-allowed; }
+.opcion.es-elegida { border-color: var(--july-color-azul-oscuro); background: var(--july-color-azul-claro); color: var(--july-color-azul-oscuro); }
+
+/* Estado de envío bajo la burbuja del prospecto */
+.envio { align-self: flex-end; margin: 0; font-size: var(--july-tamano-ayuda); color: var(--july-color-texto-suave); }
+.envio--falla { color: var(--july-color-alerta); }
+.envio button { min-height: 24px; padding: 0 4px; border: 0; background: none; color: var(--july-color-azul); font-weight: 700; text-decoration: underline; }
+
+/* Indicador de avance */
+.progreso { display: grid; gap: 6px; font-size: 0.9rem; }
+.progreso p { margin: 0; }
+.progreso progress { width: 100%; height: 8px; border: 0; border-radius: var(--july-radio-pastilla); overflow: hidden; background: var(--july-color-neutro-claro); accent-color: var(--july-color-azul); }
+.progreso progress::-webkit-progress-bar { background: var(--july-color-neutro-claro); }
+.progreso progress::-webkit-progress-value { background: var(--july-color-azul); }
+.progreso progress::-moz-progress-bar { background: var(--july-color-azul); }
+
+/* Campo con ayuda y error */
+.campo { display: grid; gap: 4px; }
+.campo label { font-weight: 700; }
+.campo input { min-height: var(--july-control-alto-minimo); padding: 8px 12px; border: 1px solid var(--july-color-borde-campo); border-radius: var(--july-radio-campo); background: var(--july-color-blanco); }
+.campo input[aria-invalid='true'] { border: 2px solid var(--july-color-alerta); }
+.campo p { margin: 0; font-size: 0.86rem; color: var(--july-color-texto-suave); }
+.campo .campo__error { color: var(--july-color-alerta); font-weight: 700; }
+
+/* Resumen editable */
+.resumen { width: min(100%, 340px); margin: 0; border: 1px solid var(--july-color-linea); border-radius: 12px; background: var(--july-color-blanco); font-size: 0.92rem; }
+.resumen div { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; align-items: center; padding: 6px 13px; border-bottom: 1px solid var(--july-color-linea); }
+.resumen div:last-child { border-bottom: 0; }
+.resumen dt { grid-column: 1; font-size: 0.82rem; color: var(--july-color-texto-suave); }
+.resumen dd { grid-column: 1; margin: 0; overflow-wrap: anywhere; }
+.resumen dd.resumen__accion { grid-column: 2; grid-row: 1 / span 2; }
+.resumen button { min-width: 44px; min-height: 44px; border: 0; background: none; color: var(--july-color-azul); font-weight: 700; text-decoration: underline; }
