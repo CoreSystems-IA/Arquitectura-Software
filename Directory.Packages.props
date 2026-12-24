@@ -20,6 +20,8 @@
     <PackageVersion Include="Aspire.Hosting.Dotnet" Version="17.0.0" />
     <PackageVersion Include="Aspire.Hosting.RabbitMQ" Version="17.0.0" />
     <PackageVersion Include="Aspire.Hosting.Redis" Version="17.0.0" />
+    <!-- Transitiva: 18.1.0 tiene vulnerabilidades conocidas (NU1903). -->
+    <PackageVersion Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>
 
   <ItemGroup Label="ServiceDefaults">
@@ -43,6 +45,8 @@
     <PackageVersion Include="Oracle.EntityFrameworkCore" Version="10.23.26400" />
     <!-- Transitiva de Oracle.ManagedDataAccess: 8.0.1 tiene vulnerabilidades conocidas (GHSA-846f-f764-76mx). -->
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.15" />
+    <!-- Transitiva: hasta 10.0.15 tiene vulnerabilidades conocidas (GHSA-jhxf-6qff-p2jg). -->
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <PackageVersion Include="RabbitMQ.Client" Version="7.3.0" />
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.15" />
   </ItemGroup>
