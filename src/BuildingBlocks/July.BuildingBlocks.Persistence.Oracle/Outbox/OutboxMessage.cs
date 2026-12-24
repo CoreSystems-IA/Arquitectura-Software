@@ -1,3 +1,6 @@
+using System.Text.Json;
+using July.BuildingBlocks.Core.Messaging;
+
 namespace July.BuildingBlocks.Persistence.Oracle.Outbox;
 
 /// <summary>
@@ -6,6 +9,8 @@ namespace July.BuildingBlocks.Persistence.Oracle.Outbox;
 /// </summary>
 public sealed class OutboxMessage
 {
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
     public Guid Id { get; init; }
 
     public required string Tipo { get; init; }
@@ -23,4 +28,19 @@ public sealed class OutboxMessage
     public int Intentos { get; set; }
 
     public string? UltimoError { get; set; }
+
+    /// <summary>La forma en el cable de un evento, con o sin outbox.</summary>
+    public static OutboxMessage De(IntegrationEvent evento)
+    {
+        ArgumentNullException.ThrowIfNull(evento);
+        return new OutboxMessage
+        {
+            Id = evento.Id,
+            Tipo = evento.GetType().FullName!,
+            ClaveEnrutamiento = evento.ClaveEnrutamiento,
+            Contenido = JsonSerializer.Serialize(evento, evento.GetType(), Json),
+            Traceparent = evento.Traceparent,
+            OcurridoEn = evento.OcurridoEn,
+        };
+    }
 }

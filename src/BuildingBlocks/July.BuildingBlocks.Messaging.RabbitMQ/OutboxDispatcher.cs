@@ -1,4 +1,3 @@
-using System.Text;
 using July.BuildingBlocks.Persistence.Oracle;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -41,7 +40,7 @@ public sealed class OutboxDispatcher<TContexto>(
                             await canal.DisposeAsync().ConfigureAwait(false);
                         }
 
-                        canal = await AbrirCanalAsync(config, stoppingToken).ConfigureAwait(false);
+                        canal = await conexion.AbrirPublicadorAsync(config, stoppingToken).ConfigureAwait(false);
                     }
 
                     await PublicarLoteAsync(canal, config, stoppingToken).ConfigureAwait(false);
@@ -61,21 +60,6 @@ public sealed class OutboxDispatcher<TContexto>(
         }
     }
 
-    private async Task<IChannel> AbrirCanalAsync(OpcionesRabbitMq config, CancellationToken cancelacion)
-    {
-        var canal = await conexion.AbrirCanalAsync(confirmaciones: true, cancelacion).ConfigureAwait(false);
-        await canal
-            .ExchangeDeclareAsync(
-                config.Exchange,
-                ExchangeType.Topic,
-                durable: true,
-                autoDelete: false,
-                cancellationToken: cancelacion
-            )
-            .ConfigureAwait(false);
-        return canal;
-    }
-
     private async Task PublicarLoteAsync(IChannel canal, OpcionesRabbitMq config, CancellationToken cancelacion)
     {
         await using var alcance = alcances.CreateAsyncScope();
@@ -92,26 +76,7 @@ public sealed class OutboxDispatcher<TContexto>(
         {
             try
             {
-                var propiedades = new BasicProperties
-                {
-                    MessageId = mensaje.Id.ToString(),
-                    Type = mensaje.Tipo,
-                    ContentType = "application/json",
-                    DeliveryMode = DeliveryModes.Persistent,
-                    Timestamp = new AmqpTimestamp(mensaje.OcurridoEn.ToUnixTimeSeconds()),
-                    AppId = config.Servicio,
-                    Headers = new Dictionary<string, object?> { ["traceparent"] = mensaje.Traceparent },
-                };
-                await canal
-                    .BasicPublishAsync(
-                        config.Exchange,
-                        mensaje.ClaveEnrutamiento,
-                        mandatory: false,
-                        propiedades,
-                        Encoding.UTF8.GetBytes(mensaje.Contenido),
-                        cancelacion
-                    )
-                    .ConfigureAwait(false);
+                await canal.PublicarAsync(config, mensaje, cancelacion).ConfigureAwait(false);
                 mensaje.PublicadoEn = DateTimeOffset.UtcNow;
             }
             catch (Exception ex) when (ex is not OperationCanceledException)

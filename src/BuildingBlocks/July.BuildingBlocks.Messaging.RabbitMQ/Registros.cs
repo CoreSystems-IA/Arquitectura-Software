@@ -13,4 +13,19 @@ internal static partial class Registros
 
     [LoggerMessage(Level = LogLevel.Error, Message = "{Consumidor} no pudo procesar el evento {EventoId}.")]
     public static partial void FalloConsumo(ILogger registro, string consumidor, string? eventoId, Exception ex);
+
+    [LoggerMessage(
+        Level = LogLevel.Warning,
+        Message = "{Consumidor} falló en el intento {Intento} del evento {EventoId}."
+    )]
+    public static partial void ReintentoConsumo(
+        ILogger registro,
+        string consumidor,
+        int intento,
+        string? eventoId,
+        Exception ex
+    );
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "{Consumidor} perdió la suscripción; volverá a intentarlo.")]
+    public static partial void SuscripcionPerdida(ILogger registro, string consumidor, Exception? ex);
 }

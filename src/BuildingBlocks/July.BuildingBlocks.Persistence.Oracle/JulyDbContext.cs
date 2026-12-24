@@ -1,4 +1,3 @@
-using System.Text.Json;
 using July.BuildingBlocks.Core.Messaging;
 using July.BuildingBlocks.Persistence.Oracle.Inbox;
 using July.BuildingBlocks.Persistence.Oracle.Outbox;
@@ -12,8 +11,6 @@ namespace July.BuildingBlocks.Persistence.Oracle;
 /// </summary>
 public abstract class JulyDbContext(DbContextOptions opciones, string esquema) : DbContext(opciones)
 {
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
-
     public string Esquema { get; } = esquema;
 
     public DbSet<OutboxMessage> Outbox => Set<OutboxMessage>();
@@ -26,18 +23,7 @@ public abstract class JulyDbContext(DbContextOptions opciones, string esquema) :
     /// </summary>
     public void AgregarAlOutbox(IntegrationEvent evento)
     {
-        ArgumentNullException.ThrowIfNull(evento);
-        Outbox.Add(
-            new OutboxMessage
-            {
-                Id = evento.Id,
-                Tipo = evento.GetType().FullName!,
-                ClaveEnrutamiento = evento.ClaveEnrutamiento,
-                Contenido = JsonSerializer.Serialize(evento, evento.GetType(), Json),
-                Traceparent = evento.Traceparent,
-                OcurridoEn = evento.OcurridoEn,
-            }
-        );
+        Outbox.Add(OutboxMessage.De(evento));
     }
 
     /// <summary>Indica si el consumidor ya procesó el evento.</summary>

@@ -1,4 +1,8 @@
 using System.Collections.Concurrent;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+using System.Text.Json;
 using July.BuildingBlocks.Core.Messaging;
 using July.BuildingBlocks.Messaging.RabbitMQ;
 using July.BuildingBlocks.Persistence.Oracle;
@@ -9,7 +13,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using RabbitMQ.Client;
 using Tests.Shared.Fixtures;
@@ -25,6 +28,8 @@ public sealed class MensajeriaTests(OracleFixture oracle, RabbitMqFixture rabbit
     private static string? _cadena;
 
     private readonly ConcurrentQueue<string> _recibidos = new();
+    private readonly ConcurrentQueue<string> _intentos = new();
+    private readonly ConcurrentQueue<string> _registro = new();
     private IHost _host = null!;
 
     private static CancellationToken Cancelacion => TestContext.Current.CancellationToken;
@@ -43,12 +48,13 @@ public sealed class MensajeriaTests(OracleFixture oracle, RabbitMqFixture rabbit
                 ["ConnectionStrings:rabbitmq"] = rabbitmq.CadenaConexion,
                 ["RabbitMq:Servicio"] = "bloques",
                 ["RabbitMq:IntervaloOutbox"] = "00:00:00.200",
+                ["RabbitMq:EsperaReintento"] = "00:00:00.100",
+                ["RabbitMq:EsperaReconexion"] = "00:00:00.200",
             }
         );
         builder.Services.AddJulyOracle<ContextoPrueba>(builder.Configuration, "bloques");
         builder.Services.AddJulyMensajeria<ContextoPrueba>(builder.Configuration);
-        builder.Services.AddSingleton(_recibidos);
-        builder.Services.AddHostedService<ConsumidorPrueba>();
+        AgregarConsumidor(builder.Services);
         _host = builder.Build();
 
         await using (var alcance = _host.Services.CreateAsyncScope())
@@ -125,16 +131,106 @@ public sealed class MensajeriaTests(OracleFixture oracle, RabbitMqFixture rabbit
 
         await PublicarAsync(evento);
 
-        string? fallido = null;
-        await EsperarAsync(async () =>
-        {
-            await ConCanalAsync(async canal =>
-                fallido = (await canal.BasicGetAsync("fallidos", autoAck: true))?.BasicProperties.MessageId
-            );
-            return fallido is not null;
-        });
-        fallido.Should().Be(evento.Id.ToString());
+        await EsperarFallidoAsync(evento.Id.ToString());
+        _intentos.Count(t => t == "falla").Should().Be(3);
         (await ConsultarAsync(c => c.Inbox.AnyAsync(m => m.EventoId == evento.Id, Cancelacion))).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Un_fallo_pasajero_se_recupera_al_segundo_intento_y_se_procesa_una_vez()
+    {
+        var evento = new EventoPrueba("pasajero");
+
+        await PublicarAsync(evento);
+
+        await EsperarAsync(async () =>
+            await ConsultarAsync(c => c.Inbox.AnyAsync(m => m.EventoId == evento.Id, Cancelacion))
+        );
+        _intentos.Count(t => t == "pasajero").Should().Be(2);
+        _recibidos.Count(t => t == "pasajero").Should().Be(1);
+    }
+
+    [Theory]
+    [InlineData("{ esto no es JSON")]
+    [InlineData("null")]
+    public async Task Un_JSON_ilegible_o_vacio_va_a_fallidos_sin_reintentar(string cuerpo)
+    {
+        var id = Guid.NewGuid().ToString();
+
+        await ConCanalAsync(async canal =>
+            await canal.BasicPublishAsync(
+                "july.eventos",
+                "prueba.evento",
+                mandatory: true,
+                new BasicProperties { MessageId = id },
+                Encoding.UTF8.GetBytes(cuerpo),
+                Cancelacion
+            )
+        );
+
+        await EsperarFallidoAsync(id);
+        _intentos.Should().BeEmpty();
+        _registro.Count(m => m.Contains(id, StringComparison.Ordinal)).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Si_el_broker_cierra_la_conexion_el_consumidor_vuelve_a_suscribirse()
+    {
+        await rabbitmq.ControlarAsync("close_all_connections", "prueba");
+
+        await EsperarAsync(ConsumidorListoAsync);
+        await PublicarAsync(new EventoPrueba("tras el corte"));
+        await EsperarAsync(() => Task.FromResult(_recibidos.Contains("tras el corte")));
+    }
+
+    [Fact]
+    public async Task Sin_RabbitMQ_al_arrancar_el_host_sigue_vivo_y_consume_cuando_aparece()
+    {
+        // Un puerto sin nadie escuchando hace de broker caído; luego se reenvía al contenedor.
+        var escucha = new TcpListener(IPAddress.Loopback, 0);
+        escucha.Start();
+        var puerto = ((IPEndPoint)escucha.LocalEndpoint).Port;
+        escucha.Stop();
+        var destino = new Uri(rabbitmq.CadenaConexion);
+        var caido = new UriBuilder(destino) { Host = "127.0.0.1", Port = puerto }.Uri;
+
+        // El host de la clase comparte la cola: se detiene para que el evento solo lo pueda tomar este.
+        await _host.StopAsync(Cancelacion);
+        var builder = Host.CreateApplicationBuilder();
+        builder.Logging.ClearProviders();
+        builder.Configuration.AddConfiguration(_host.Services.GetRequiredService<IConfiguration>());
+        builder.Configuration["ConnectionStrings:rabbitmq"] = caido.ToString();
+        builder.Services.AddJulyOracle<ContextoPrueba>(builder.Configuration, "bloques");
+        builder.Services.AddJulyMensajeria<ContextoPrueba>(builder.Configuration);
+        AgregarConsumidor(builder.Services);
+        using var host = builder.Build();
+        await host.StartAsync(Cancelacion);
+        await Task.Delay(TimeSpan.FromSeconds(1), Cancelacion);
+        host.Services.GetRequiredService<IHostApplicationLifetime>()
+            .ApplicationStopping.IsCancellationRequested.Should()
+            .BeFalse();
+
+        using var fin = CancellationTokenSource.CreateLinkedTokenSource(Cancelacion);
+        var reenvio = new TcpListener(IPAddress.Loopback, puerto);
+        reenvio.Start();
+        var tarea = ReenviarAsync(reenvio, destino, fin.Token);
+        await EsperarAsync(ConsumidorListoAsync);
+        await ConCanalAsync(async canal =>
+            await canal.BasicPublishAsync(
+                "july.eventos",
+                "prueba.evento",
+                Encoding.UTF8.GetBytes(
+                    JsonSerializer.Serialize(new EventoPrueba("al volver"), JsonSerializerOptions.Web)
+                ),
+                Cancelacion
+            )
+        );
+        await EsperarAsync(() => Task.FromResult(_recibidos.Contains("al volver")));
+
+        await host.StopAsync(Cancelacion);
+        await fin.CancelAsync();
+        reenvio.Stop();
+        await tarea;
     }
 
     [Fact]
@@ -168,6 +264,41 @@ public sealed class MensajeriaTests(OracleFixture oracle, RabbitMqFixture rabbit
         _recibidos.Where(t => t is "primero" or "segundo").Distinct().Should().Equal("primero", "segundo");
     }
 
+    private static async Task ReenviarAsync(TcpListener escucha, Uri destino, CancellationToken cancelacion)
+    {
+        var conexiones = new List<Task>();
+        try
+        {
+            while (true)
+            {
+                var entrante = await escucha.AcceptTcpClientAsync(cancelacion);
+                conexiones.Add(UnirAsync(entrante, destino, cancelacion));
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            await Task.WhenAll(conexiones);
+        }
+    }
+
+    private static async Task UnirAsync(TcpClient entrante, Uri destino, CancellationToken cancelacion)
+    {
+        using var origen = entrante;
+        using var salida = new TcpClient();
+        try
+        {
+            await salida.ConnectAsync(destino.Host, destino.Port, cancelacion);
+            await Task.WhenAny(
+                origen.GetStream().CopyToAsync(salida.GetStream(), cancelacion),
+                salida.GetStream().CopyToAsync(origen.GetStream(), cancelacion)
+            );
+        }
+        catch (Exception ex) when (ex is IOException or SocketException or OperationCanceledException)
+        {
+            // Cierre de cualquiera de los dos extremos.
+        }
+    }
+
     private static async Task EsperarAsync(Func<Task<bool>> condicion)
     {
         var limite = DateTime.UtcNow.AddSeconds(30);
@@ -176,6 +307,25 @@ public sealed class MensajeriaTests(OracleFixture oracle, RabbitMqFixture rabbit
             DateTime.UtcNow.Should().BeBefore(limite, "la condición esperada no se cumplió a tiempo");
             await Task.Delay(100, Cancelacion);
         }
+    }
+
+    private void AgregarConsumidor(IServiceCollection servicios)
+    {
+        servicios.AddSingleton(new Testigos(_recibidos, _intentos));
+        servicios.AddSingleton<ILogger>(new RegistroEnMemoria(_registro));
+        servicios.AddHostedService<ConsumidorPrueba>();
+    }
+
+    private async Task EsperarFallidoAsync(string id)
+    {
+        string? fallido = null;
+        await EsperarAsync(async () =>
+        {
+            await ConCanalAsync(async canal =>
+                fallido = (await canal.BasicGetAsync("fallidos", autoAck: true))?.BasicProperties.MessageId
+            );
+            return fallido == id;
+        });
     }
 
     private async Task PublicarAsync(params EventoPrueba[] eventos)
@@ -228,12 +378,31 @@ public sealed class MensajeriaTests(OracleFixture oracle, RabbitMqFixture rabbit
 
     public sealed class ContextoPrueba(DbContextOptions<ContextoPrueba> opciones) : JulyDbContext(opciones, "bloques");
 
+    private sealed record Testigos(ConcurrentQueue<string> Recibidos, ConcurrentQueue<string> Intentos);
+
+    private sealed class RegistroEnMemoria(ConcurrentQueue<string> mensajes) : ILogger
+    {
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(
+            LogLevel logLevel,
+            EventId eventId,
+            TState state,
+            Exception? exception,
+            Func<TState, Exception?, string> formatter
+        ) => mensajes.Enqueue(formatter(state, exception));
+    }
+
     private sealed class ConsumidorPrueba(
         IServiceScopeFactory alcances,
         ConexionRabbitMq conexion,
         IOptions<OpcionesRabbitMq> opciones,
-        ConcurrentQueue<string> recibidos
-    ) : IdempotentConsumer<EventoPrueba, ContextoPrueba>(alcances, conexion, opciones, NullLogger.Instance)
+        Testigos testigos,
+        ILogger registro
+    ) : IdempotentConsumer<EventoPrueba, ContextoPrueba>(alcances, conexion, opciones, registro)
     {
         protected override string ClaveEnrutamiento => "prueba.evento";
 
@@ -244,12 +413,16 @@ public sealed class MensajeriaTests(OracleFixture oracle, RabbitMqFixture rabbit
             CancellationToken cancelacion
         )
         {
-            if (evento.Texto == "falla")
+            testigos.Intentos.Enqueue(evento.Texto);
+            if (
+                evento.Texto == "falla"
+                || (evento.Texto == "pasajero" && testigos.Intentos.Count(t => t == "pasajero") == 1)
+            )
             {
                 throw new InvalidOperationException("Fallo de prueba.");
             }
 
-            recibidos.Enqueue(evento.Texto);
+            testigos.Recibidos.Enqueue(evento.Texto);
             return Task.CompletedTask;
         }
     }

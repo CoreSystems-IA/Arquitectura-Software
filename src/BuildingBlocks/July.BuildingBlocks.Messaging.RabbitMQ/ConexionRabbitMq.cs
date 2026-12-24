@@ -52,8 +52,15 @@ public sealed class ConexionRabbitMq(IConfiguration configuracion, IOptions<Opci
             {
                 Uri = new Uri(cadena),
                 ClientProvidedName = opciones.Value.Servicio,
-                AutomaticRecoveryEnabled = true,
+                // Publicador y consumidores reabren sus canales; la recuperación del cliente los duplicaría.
+                AutomaticRecoveryEnabled = false,
             };
+            if (_conexion is { } anterior)
+            {
+                _conexion = null;
+                await anterior.DisposeAsync().ConfigureAwait(false);
+            }
+
             _conexion = await fabrica.CreateConnectionAsync(cancelacion).ConfigureAwait(false);
             return _conexion;
         }
