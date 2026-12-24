@@ -128,6 +128,11 @@ namespace July.Services.Solicitudes.Shared.Data.Migrations
                         .HasColumnType("RAW(16)")
                         .HasColumnName("ID_PROSPECTO");
 
+                    b.Property<Guid?>("IdSimulacionElegida")
+                        .IsConcurrencyToken()
+                        .HasColumnType("RAW(16)")
+                        .HasColumnName("ID_SIMULACION_ELEGIDA");
+
                     b.Property<decimal?>("IngresosMensuales")
                         .IsConcurrencyToken()
                         .HasPrecision(14, 2)

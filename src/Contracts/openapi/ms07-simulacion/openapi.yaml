@@ -1,0 +1,149 @@
+# Propuesta para Arquitectura (SCRUM-28).
+openapi: 3.1.0
+info:
+  title: July · MS-07 Simulación financiera
+  version: 0.1.0
+security:
+  - jwtInterno: []
+paths:
+  /v1/simulaciones:
+    get:
+      summary: Las simulaciones de una solicitud, por fecha, para compararlas (flujo 2, paso 48). Solo ms02.
+      parameters:
+        - { name: solicitud, in: query, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Las simulaciones.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Simulacion' } }
+        '400': { $ref: '../comun/errores.yaml#/components/responses/Validacion' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+    post:
+      summary: calcular (flujo 2, pasos 38, 39, 46 y 47). Solo ms02.
+      description: >-
+        Copia la tasa y la versión vigentes de MS-08. Repetir idSimulacion con los mismos datos devuelve la
+        guardada, aunque la tasa haya cambiado.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [idSimulacion, idSolicitud, linea, monto, plazo]
+              properties:
+                idSimulacion: { type: string, format: uuid }
+                idSolicitud: { type: string, format: uuid }
+                linea: { type: string, pattern: '^[A-Z0-9_]{1,20}$' }
+                monto: { type: number, exclusiveMinimum: 0, multipleOf: 0.01 }
+                plazo: { type: integer, minimum: 1, maximum: 32767 }
+      responses:
+        '200':
+          description: La simulación guardada.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Simulacion' }
+        '400': { $ref: '../comun/errores.yaml#/components/responses/Validacion' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '409': { $ref: '../comun/errores.yaml#/components/responses/Conflicto' }
+        '503': { $ref: '../comun/errores.yaml#/components/responses/NoDisponible' }
+  /v1/simulaciones/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      summary: Una simulación. La leen ms02, ms06 y ms09.
+      responses:
+        '200':
+          description: La simulación.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Simulacion' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+  /v1/simulaciones/{id}/amortizacion:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      summary: generarTablaAmortizacion (flujo 2, pasos 40 y 41); se recalcula con lo guardado. Solo ms02.
+      responses:
+        '200':
+          description: Una fila por cuota.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Cuota' } }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+  /v1/simulaciones/{id}/alternativa:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      summary: sugerirAlternativa (flujo 2, paso 72l). Solo ms02.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [idSimulacion, capacidadPago]
+              properties:
+                idSimulacion: { type: string, format: uuid }
+                capacidadPago: { type: number, exclusiveMinimum: 0 }
+      responses:
+        '200':
+          description: La alternativa guardada, o nula si ninguna cabe.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [simulacion]
+                properties:
+                  simulacion:
+                    oneOf:
+                      - $ref: '#/components/schemas/Simulacion'
+                      - type: 'null'
+        '400': { $ref: '../comun/errores.yaml#/components/responses/Validacion' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+        '409': { $ref: '../comun/errores.yaml#/components/responses/Conflicto' }
+        '503': { $ref: '../comun/errores.yaml#/components/responses/NoDisponible' }
+components:
+  securitySchemes:
+    jwtInterno: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    Id: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+  schemas:
+    Simulacion:
+      type: object
+      required:
+        [idSimulacion, idSolicitud, idLineaVersion, linea, versionLinea, origen, monto, plazo, tasa, cuotaMensual,
+         intereses, seguros, cargos, totalPagar, calculadaEn]
+      properties:
+        idSimulacion: { type: string, format: uuid }
+        idSolicitud: { type: string, format: uuid }
+        idLineaVersion: { type: string, format: uuid }
+        linea: { type: string }
+        versionLinea: { type: string }
+        origen: { type: string, enum: [SOLICITADA, COMPARADA, SUGERIDA] }
+        monto: { type: number }
+        plazo: { type: integer }
+        tasa: { type: number, description: 'Fracción anual: 0.156 es 15,60 %.' }
+        cuotaMensual: { type: number }
+        intereses: { type: number }
+        seguros: { type: number }
+        cargos: { type: number }
+        totalPagar: { type: number }
+        calculadaEn: { type: string, format: date-time }
+    Cuota:
+      type: object
+      required: [numero, cuota, capital, interes, saldo]
+      properties:
+        numero: { type: integer }
+        cuota: { type: number }
+        capital: { type: number }
+        interes: { type: number }
+        saldo: { type: number }

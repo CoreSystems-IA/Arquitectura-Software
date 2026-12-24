@@ -2,7 +2,7 @@
 
 > **Estado:** **construido** para el flujo 2 (SCRUM-37) según [PLA-04](../../../Documentacion/Complementarios/planes/prompt-backend-por-epicas.md). La orquestación que lo usa desde la conversación es de MS-02 (SCRUM-38).
 
-Guarda lo que declara el prospecto (monto, plazo, destino, ingresos y actividad) y lo valida con las reglas de la línea de MS-08. La identidad no se guarda aquí: se lee de MS-04. El escenario elegido en MS-07 (SCRUM-39), el resultado de MS-09 (SCRUM-41) y los documentos y la resolución (flujo 3) aún no están.
+Guarda lo que declara el prospecto (monto, plazo, destino, ingresos y actividad) y lo valida con las reglas de la línea de MS-08. La identidad no se guarda aquí: se lee de MS-04. Guarda también el escenario elegido entre los de MS-07 (SCRUM-39). El resultado de MS-09 (SCRUM-41) y los documentos y la resolución (flujo 3) aún no están.
 
 | Campo | Valor |
 |---|---|
@@ -11,8 +11,8 @@ Guarda lo que declara el prospecto (monto, plazo, destino, ingresos y actividad)
 | Capacidad | 2.1 Perfilamiento |
 | Datos propios | `solicitud_credito` (`solicitud_factor` y `solicitud_documento`, en historias posteriores) |
 | Esquema de Oracle | `ms06` |
-| Sistemas externos | — (lee MS-04 y MS-08) |
-| Eventos que publica | `SolicitudConfirmada` (`EscenarioElegido` y `DocumentosRecibidos`, en historias posteriores) |
+| Sistemas externos | — (lee MS-04, MS-07 y MS-08) |
+| Eventos que publica | `SolicitudConfirmada`, `EscenarioElegido` (`DocumentosRecibidos`, en una historia posterior) |
 | Desplegable | imagen `ms06-solicitud`, host `July.Services.Solicitud.Api` ([SAD-07, sección 6](../../../Documentacion/Complementarios/planes/plan-organizacion-monorepositorio.md#6-un-desplegable-por-microservicio)) |
 | Responsable | Backend ([SAD-06, sección 11](../../../Documentacion/Arquitectura/3-vista-de-desarrollo/vista-de-desarrollo-july.md#11-reparto-del-trabajo)) |
 
@@ -22,7 +22,7 @@ Guarda lo que declara el prospecto (monto, plazo, destino, ingresos y actividad)
 Ms06.Solicitud/
 ├── July.Services.Solicitud/
 │   ├── SolicitudCredito/  Models, ValueObjects, Features/<Caso>/v1, Contracts, Data, Dtos/v1
-│   └── Shared/            Clients (MS-04, MS-08), Data (DbContext, migraciones), Extensions
+│   └── Shared/            Clients (MS-04, MS-07, MS-08), Data (DbContext, migraciones), Extensions
 ├── July.Services.Solicitud.Api/   host: solo compone
 └── Dockerfile             docker build -f src/Services/Ms06.Solicitud/Dockerfile .
 ```
@@ -40,8 +40,9 @@ Los espacios de nombres son `July.Services.Solicitudes.*`, sin el segmento `Soli
 | `GET …/{id}/resumen` | MS-02 | `resumen`; 409 `MS06.CAPTURA_INCOMPLETA` con el campo que falta |
 | `POST …/{id}/confirmacion` | MS-02 | La solicitud CONFIRMADA; publica `SolicitudConfirmada` una vez |
 | `PUT …/{id}/linea` {`linea`} | MS-02 | `solicitud` y `motivo` (solo si está confirmada y algo no cabe) |
+| `PUT …/{id}/simulacion-elegida` {`idSimulacion`} | MS-02 | La solicitud; publica `EscenarioElegido` una vez por elección. 409 `MS06.SOLICITUD_SIN_CONFIRMAR`, `MS06.SIMULACION_NO_VALIDA` (no es de la solicitud y su línea); cambiar de línea la borra |
 
-Si MS-04 o MS-08 no responden: 503 `MS06.PROSPECTOS_NO_DISPONIBLE` o `MS06.CATALOGO_NO_DISPONIBLE`, sin guardar nada. 409 `MS06.SOLICITUD_CAMBIO` si tres escrituras seguidas chocan.
+Si MS-07 no responde: 503 `MS06.SIMULACIONES_NO_DISPONIBLE`. Si MS-04 o MS-08 no responden: 503 `MS06.PROSPECTOS_NO_DISPONIBLE` o `MS06.CATALOGO_NO_DISPONIBLE`, sin guardar nada. 409 `MS06.SOLICITUD_CAMBIO` si tres escrituras seguidas chocan.
 
 - A MS-04 solo se le pregunta cuando monto, plazo y destino ya están.
 - El dinero admite «5000», «$5.000», «5,000.50», «1.400,50», «5000 dólares» y «5 mil»; el plazo, «24», «24 meses» y «2 años». Lo dudoso no se adivina: se devuelve el motivo.
@@ -54,7 +55,7 @@ Si MS-04 o MS-08 no responden: 503 `MS06.PROSPECTOS_NO_DISPONIBLE` o `MS06.CATAL
 | `ConnectionStrings:ms06`, `ConnectionStrings:rabbitmq` | Oracle y RabbitMQ |
 | `JwtInterno:Autoridad`, `JwtInterno:Audiencia` | JWT interno |
 
-MS-04 y MS-08 se resuelven por descubrimiento de servicios (`https+http://ms04-prospectos`, `…ms08-catalogo`). En `Development` el servicio aplica sus migraciones al arrancar.
+MS-04, MS-07 y MS-08 se resuelven por descubrimiento de servicios (`https+http://ms04-prospectos`, `…ms07-simulacion`, `…ms08-catalogo`). En `Development` el servicio aplica sus migraciones al arrancar.
 
 ## Función, prueba y criterio
 
@@ -71,6 +72,9 @@ Clases de prueba: `LecturaValoresTests`, `SolicitudCreditoTests`, `ManejadoresTe
 | `SolicitudCredito.Resumir` | `Paso_28_resume…`, `No_resume_una_captura…` | — |
 | `SolicitudCredito.ActualizarEstado` | `Paso_32_confirma…`, `No_confirma_incompleta…` | C3 |
 | `SolicitudCredito.CambiarLinea` | `A9_en_captura…`, `A9_confirmada…` | C1 |
+| `SolicitudCredito.Elegir` | `Elegir_exige_confirmada…` | — |
+| `ElegirSimulacionManejador`, validador y endpoint | `ElegirSimulacionTests`, `Elegir_responde_404_409_y_503`, `El_recorrido_completo…` | SCRUM-39 (paso 50) |
+| `SimulacionesHttp` | `Lee_la_simulacion_de_MS07_o_nada`; `MS07_cumple_el_pacto_con_MS06` | — |
 | `IniciarSolicitudManejador` y validador | `Paso_2_inicia…`, `El_mismo_identificador…`, `No_inicia…`, `Iniciar_relee…`, `El_validador_de_inicio` | C1 |
 | Consultas (solicitud, campo pendiente, resumen) | `Las_consultas…404`, `Obtener_no_llama…`, `Paso_4_…`, `Paso_28_…`, `No_resume_incompleta…` | C2 |
 | `RegistrarDatosManejador` y validador | `Paso_8_…`, `Paso_32d_…`, `Sin_linea_vigente…`, `Si_MS04_o_MS08…`, `Registrar_relee…`, `El_validador_de_datos…`, `Registrar_datos_guarda_contra_Oracle` | C1 |
@@ -88,6 +92,7 @@ Clases de prueba: `LecturaValoresTests`, `SolicitudCreditoTests`, `ManejadoresTe
 ## Pendiente para Arquitectura
 
 - `ID_PROSPECTO` y `LINEA_CODIGO` no están en DAT-02; CLS-01 guarda la línea en el Lead. `solicitud_credito` no tiene claves foráneas a otros esquemas y todavía solo las columnas de esta historia.
+- `elegir()` es de `Simulacion` en CLS-01; aquí es `SolicitudCredito.Elegir` con `ID_SIMULACION_ELEGIDA` (SAD-06), sin clave foránea a MS-07. `EscenarioElegido` es un contrato propuesto.
 - MS-06 no guarda identidad (DAT-02 la pone en el prospecto): `campoPendiente()` y `resumir()` la leen de MS-04, y `registrarDato()` no admite esos campos.
 - `iniciar(lead)` de CLS-01 recibe aquí los identificadores, y **no pasa el lead a EN_CAPTURA**: lo coordina MS-02 (SCRUM-38).
 - `actualizarEstado()` solo admite CONFIRMADA; los demás estados son del flujo 3.

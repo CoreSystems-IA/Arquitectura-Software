@@ -37,6 +37,14 @@ public interface ICatalogoLineas
     Task<Condiciones?> CondicionesAsync(string codigo, decimal monto, int? plazo, CancellationToken cancelacion);
 }
 
+public sealed record SimulacionLeida(Guid IdSolicitud, string Linea);
+
+/// <summary>Lectura de MS-07. <c>null</c> si no existe.</summary>
+public interface ISimulaciones
+{
+    Task<SimulacionLeida?> ObtenerAsync(Guid idSimulacion, CancellationToken cancelacion);
+}
+
 /// <summary>Otro servicio no respondió: es un 503 y no se guarda nada.</summary>
 public sealed class DependenciaNoDisponibleException(Error error) : Exception(error?.Mensaje)
 {

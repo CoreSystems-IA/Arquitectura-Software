@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\src\Services\Ms07.Simulacion\July.Services.Simulacion\July.Services.Simulacion.csproj" />
+    <ProjectReference Include="..\July.Services.Simulacion.TestShared\July.Services.Simulacion.TestShared.csproj" />
+    <ProjectReference Include="..\..\..\Shared\Tests.Shared\Tests.Shared.csproj" />
+  </ItemGroup>
+</Project>

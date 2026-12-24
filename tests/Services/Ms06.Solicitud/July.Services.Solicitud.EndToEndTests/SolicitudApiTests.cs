@@ -25,6 +25,7 @@ public sealed class SolicitudApiTests : IAsyncLifetime
     private readonly PublicadorEnMemoria _publicador = new();
     private readonly ProspectosFalso _prospectos = new();
     private readonly CatalogoFalso _lineas = new();
+    private readonly SimulacionesFalso _simulaciones = new();
     private RepositorioEnMemoria _repositorio = null!;
     private ApiEnMemoria _api = null!;
 
@@ -42,6 +43,7 @@ public sealed class SolicitudApiTests : IAsyncLifetime
                 builder.Services.AddSingleton<ISolicitudRepositorio>(_repositorio);
                 builder.Services.AddSingleton<IProspectos>(_prospectos);
                 builder.Services.AddSingleton<ICatalogoLineas>(_lineas);
+                builder.Services.AddSingleton<ISimulaciones>(_simulaciones);
                 builder.Services.AddSingleton<IEventPublisher>(_publicador);
             },
             app =>
@@ -85,6 +87,11 @@ public sealed class SolicitudApiTests : IAsyncLifetime
         var resumen = await LeerAsync(await EnviarAsync(HttpMethod.Get, $"{Ruta}/{id}/resumen"));
         var confirmada = await LeerAsync(await EnviarAsync(HttpMethod.Post, $"{Ruta}/{id}/confirmacion"));
         await LeerAsync(await EnviarAsync(HttpMethod.Post, $"{Ruta}/{id}/confirmacion"));
+        var simulacion = Guid.NewGuid();
+        _simulaciones.Filas[simulacion] = new(id, "MICRO");
+        var elegida = await LeerAsync(
+            await EnviarAsync(HttpMethod.Put, $"{Ruta}/{id}/simulacion-elegida", new { idSimulacion = simulacion })
+        );
         var cambio = await LeerAsync(
             await EnviarAsync(HttpMethod.Put, $"{Ruta}/{id}/linea", new { linea = "VIVIENDA" })
         );
@@ -100,6 +107,8 @@ public sealed class SolicitudApiTests : IAsyncLifetime
         resumen.GetProperty("resumen").GetString().Should().Contain("Monto: 5.000,00 USD");
         confirmada.GetProperty("estado").GetString().Should().Be("CONFIRMADA");
         cambio.GetProperty("motivo").GetString().Should().Be("Monto fuera de Vivienda.");
+        elegida.GetProperty("idSimulacionElegida").GetGuid().Should().Be(simulacion);
+        leida.GetProperty("idSimulacionElegida").ValueKind.Should().Be(JsonValueKind.Null);
         leida.GetRawText().Should().Be(cambio.GetProperty("solicitud").GetRawText());
         leida
             .EnumerateObject()
@@ -118,10 +127,11 @@ public sealed class SolicitudApiTests : IAsyncLifetime
                 "actividadEconomica",
                 "actividadOrigen",
                 "estado",
-                "creadaEn"
+                "creadaEn",
+                "idSimulacionElegida"
             );
         leida.GetProperty("ingresosOrigen").GetString().Should().Be("DECLARADO");
-        _publicador.Eventos.Should().ContainSingle();
+        _publicador.Eventos.Should().HaveCount(2);
     }
 
     [Theory]
@@ -139,6 +149,8 @@ public sealed class SolicitudApiTests : IAsyncLifetime
     )]
     [InlineData("PUT", "/linea", "{}")]
     [InlineData("PUT", "/linea", "null")]
+    [InlineData("PUT", "/simulacion-elegida", "{}")]
+    [InlineData("PUT", "/simulacion-elegida", "null")]
     public async Task Un_cuerpo_no_valido_es_400_Problema(string metodo, string resto, string cuerpo)
     {
         var ruta = resto.Length == 0 ? Ruta : $"{Ruta}/{Guid.NewGuid()}{resto}";
@@ -213,6 +225,7 @@ public sealed class SolicitudApiTests : IAsyncLifetime
     [InlineData("PUT", "/{id}/datos")]
     [InlineData("POST", "/{id}/confirmacion")]
     [InlineData("PUT", "/{id}/linea")]
+    [InlineData("PUT", "/{id}/simulacion-elegida")]
     public async Task Sin_token_es_401_y_otro_servicio_o_rol_es_403(string metodo, string resto)
     {
         var ruta = Ruta + resto.Replace("{id}", Guid.NewGuid().ToString(), StringComparison.Ordinal);
@@ -229,6 +242,43 @@ public sealed class SolicitudApiTests : IAsyncLifetime
             _api.Autenticar(token);
             (await EnviarAsync(new HttpMethod(metodo), ruta, new { })).StatusCode.Should().Be(esperado);
         }
+    }
+
+    [Fact]
+    public async Task Elegir_responde_404_409_y_503()
+    {
+        var confirmada = await Datos.CompletaAsync();
+        confirmada.ActualizarEstado(EstadoSolicitud.Confirmada);
+        var id = Sembrar(confirmada);
+        var abierta = Sembrar(Datos.Solicitud());
+        Task<HttpResponseMessage> Elegir(Guid solicitud) =>
+            EnviarAsync(
+                HttpMethod.Put,
+                $"{Ruta}/{solicitud}/simulacion-elegida",
+                new { idSimulacion = Guid.NewGuid() }
+            );
+
+        await (await Elegir(Guid.NewGuid())).DebeSerProblemaAsync(
+            HttpStatusCode.NotFound,
+            "MS06.SOLICITUD_NO_ENCONTRADA",
+            Cancelacion
+        );
+        await (await Elegir(abierta)).DebeSerProblemaAsync(
+            HttpStatusCode.Conflict,
+            "MS06.SOLICITUD_SIN_CONFIRMAR",
+            Cancelacion
+        );
+        await (await Elegir(id)).DebeSerProblemaAsync(
+            HttpStatusCode.Conflict,
+            "MS06.SIMULACION_NO_VALIDA",
+            Cancelacion
+        );
+        _simulaciones.Caido = true;
+        await (await Elegir(id)).DebeSerProblemaAsync(
+            HttpStatusCode.ServiceUnavailable,
+            "MS06.SIMULACIONES_NO_DISPONIBLE",
+            Cancelacion
+        );
     }
 
     [Fact]

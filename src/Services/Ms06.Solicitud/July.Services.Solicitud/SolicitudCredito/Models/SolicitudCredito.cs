@@ -50,6 +50,8 @@ public sealed class SolicitudCredito
 
     public EstadoSolicitud Estado { get; private set; }
 
+    public Guid? IdSimulacionElegida { get; private set; }
+
     public DateTimeOffset CreadaEn { get; private set; }
 
     public static SolicitudCredito Iniciar(
@@ -211,12 +213,25 @@ public sealed class SolicitudCredito
     /// <summary>A9: en captura se vuelve a pedir lo que no cabe; confirmada, se conserva.</summary>
     public void CambiarLinea(string linea, bool montoVale, bool plazoVale)
     {
+        // La elegida se calculó con la línea anterior.
+        IdSimulacionElegida = linea == LineaCodigo ? IdSimulacionElegida : null;
         LineaCodigo = linea;
         if (Estado == EstadoSolicitud.EnCaptura)
         {
             Monto = montoVale ? Monto : null;
             Plazo = plazoVale ? Plazo : null;
         }
+    }
+
+    /// <summary>CLS-01 <c>Simulacion.elegir</c>, guardado aquí (SAD-06): paso 50, ya confirmada.</summary>
+    public void Elegir(Guid idSimulacion)
+    {
+        if (Estado != EstadoSolicitud.Confirmada)
+        {
+            throw new InvalidOperationException("La solicitud no está confirmada.");
+        }
+
+        IdSimulacionElegida = idSimulacion;
     }
 
     private static string Dinero(decimal valor) => valor.ToString("N2", FormatoDinero) + " USD";

@@ -88,6 +88,7 @@ public sealed class SolicitudConfiguracion : IEntityTypeConfiguration<SolicitudC
             .IsUnicode(false)
             .IsConcurrencyToken();
         builder.Property(s => s.CreadaEn).HasColumnName("CREADA_EN");
+        builder.Property(s => s.IdSimulacionElegida).HasColumnName("ID_SIMULACION_ELEGIDA").IsConcurrencyToken();
 
         builder.HasIndex(s => s.IdLead).IsUnique().HasDatabaseName("UQ_SOLICITUD_LEAD");
     }

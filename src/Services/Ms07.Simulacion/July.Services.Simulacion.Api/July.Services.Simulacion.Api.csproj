@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- Host de MS-07: solo compone. -->
+  <ItemGroup>
+    <ProjectReference Include="..\July.Services.Simulacion\July.Services.Simulacion.csproj" />
+  </ItemGroup>
+</Project>

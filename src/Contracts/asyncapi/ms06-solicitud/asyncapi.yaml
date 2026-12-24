@@ -22,7 +22,28 @@ channels:
                 idLead: { type: string, format: uuid }
                 idProspecto: { type: string, format: uuid }
                 linea: { type: string, maxLength: 20 }
+  EscenarioElegido:
+    address: ms06.escenario-elegido
+    description: El prospecto eligió un escenario simulado.
+    messages:
+      EscenarioElegido:
+        traits:
+          - $ref: '../comun/evento.yaml#/components/messageTraits/EventoJuly'
+        payload:
+          allOf:
+            - $ref: '../comun/evento.yaml#/components/schemas/EventoBase'
+            - type: object
+              required: [idSolicitud, idLead, idSimulacion]
+              properties:
+                idSolicitud: { type: string, format: uuid }
+                idLead: { type: string, format: uuid }
+                idSimulacion: { type: string, format: uuid }
 operations:
+  publicarEscenarioElegido:
+    action: send
+    channel: { $ref: '#/channels/EscenarioElegido' }
+    traits:
+      - $ref: '../comun/evento.yaml#/components/operationTraits/ExchangeJuly'
   publicarSolicitudConfirmada:
     action: send
     channel: { $ref: '#/channels/SolicitudConfirmada' }

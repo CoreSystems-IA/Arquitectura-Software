@@ -81,12 +81,13 @@ public sealed class SolicitudIntegracionTests(OracleFixture oracle, RabbitMqFixt
     }
 
     [Fact]
-    public void AddSolicitud_registra_los_clientes_de_MS04_y_MS08()
+    public void AddSolicitud_registra_los_clientes_de_MS04_MS07_y_MS08()
     {
         using var alcance = _host.Services.CreateScope();
 
         alcance.ServiceProvider.GetRequiredService<IProspectos>().Should().BeOfType<ProspectosHttp>();
         alcance.ServiceProvider.GetRequiredService<ICatalogoLineas>().Should().BeOfType<CatalogoLineasHttp>();
+        alcance.ServiceProvider.GetRequiredService<ISimulaciones>().Should().BeOfType<SimulacionesHttp>();
     }
 
     [Fact]
@@ -103,6 +104,7 @@ public sealed class SolicitudIntegracionTests(OracleFixture oracle, RabbitMqFixt
         await solicitud.RegistrarDatoAsync(CampoSolicitud.Monto, "999999999999,99", Vale);
         await solicitud.RegistrarDatoAsync(CampoSolicitud.Plazo, "32767", Vale);
         solicitud.ActualizarEstado(EstadoSolicitud.Confirmada);
+        solicitud.Elegir(Guid.NewGuid());
         await CrearAsync(solicitud);
 
         var leida = await ConRepositorioAsync(r => r.ObtenerAsync(solicitud.IdSolicitud, Cancelacion));
@@ -205,6 +207,7 @@ public sealed class SolicitudIntegracionTests(OracleFixture oracle, RabbitMqFixt
     [InlineData("ActividadEconomica")]
     [InlineData("LineaCodigo")]
     [InlineData("Estado")]
+    [InlineData("IdSimulacionElegida")]
     public async Task Nadie_escribe_sobre_lo_que_no_leyo(string propiedad)
     {
         var solicitud = await Datos.CompletaAsync();
@@ -220,6 +223,7 @@ public sealed class SolicitudIntegracionTests(OracleFixture oracle, RabbitMqFixt
             {
                 "Monto" or "IngresosMensuales" => 7000m,
                 "Plazo" => 12,
+                "IdSimulacionElegida" => Guid.NewGuid(),
                 "Estado" => EstadoSolicitud.Confirmada,
                 _ => "OTRO",
             };

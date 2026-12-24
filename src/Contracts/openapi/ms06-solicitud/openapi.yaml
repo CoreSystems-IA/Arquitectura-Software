@@ -175,6 +175,31 @@ paths:
         '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
         '409': { $ref: '../comun/errores.yaml#/components/responses/Conflicto' }
         '503': { $ref: '../comun/errores.yaml#/components/responses/NoDisponible' }
+  /v1/solicitudes/{id}/simulacion-elegida:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      summary: elegir (flujo 2, pasos 50 y 51). Solo una solicitud confirmada.
+      description: >-
+        Lee la simulación de MS-07 y comprueba que es de la solicitud y de su línea actual. Repetir la misma no
+        publica otro evento.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [idSimulacion]
+              properties:
+                idSimulacion: { type: string, format: uuid }
+      responses:
+        '200': { $ref: '#/components/responses/Solicitud' }
+        '400': { $ref: '../comun/errores.yaml#/components/responses/Validacion' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+        '409': { $ref: '../comun/errores.yaml#/components/responses/Conflicto' }
+        '503': { $ref: '../comun/errores.yaml#/components/responses/NoDisponible' }
 components:
   securitySchemes:
     jwtInterno:
@@ -214,3 +239,4 @@ components:
         actividadOrigen: { type: [string, 'null'], enum: [DECLARADO, null] }
         estado: { type: string, enum: [EN_CAPTURA, CONFIRMADA, EN_RESOLUCION, APROBADA, NEGADA] }
         creadaEn: { type: string, format: date-time }
+        idSimulacionElegida: { type: [string, 'null'], format: uuid }

@@ -8,3 +8,9 @@ public sealed record SolicitudConfirmada(Guid IdSolicitud, Guid IdLead, Guid IdP
 {
     public override string ClaveEnrutamiento => "ms06.solicitud-confirmada";
 }
+
+/// <summary>El prospecto eligió un escenario de MS-07 (src/Contracts/asyncapi/ms06-solicitud).</summary>
+public sealed record EscenarioElegido(Guid IdSolicitud, Guid IdLead, Guid IdSimulacion) : IntegrationEvent
+{
+    public override string ClaveEnrutamiento => "ms06.escenario-elegido";
+}

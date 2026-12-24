@@ -27,6 +27,16 @@ internal static class Errores
         "La solicitud cambió mientras se guardaba; vuelva a intentarlo."
     );
 
+    public static readonly Error SinConfirmar = Error.Conflicto(
+        "MS06.SOLICITUD_SIN_CONFIRMAR",
+        "Primero hay que confirmar la solicitud."
+    );
+
+    public static readonly Error SimulacionAjena = Error.Conflicto(
+        "MS06.SIMULACION_NO_VALIDA",
+        "La simulación no es de esta solicitud y su línea actual."
+    );
+
     public static Error Incompleta(CampoSolicitud campo) =>
         Error.Conflicto("MS06.CAPTURA_INCOMPLETA", $"Falta el dato {ValorCls.De(campo)}.");
 }

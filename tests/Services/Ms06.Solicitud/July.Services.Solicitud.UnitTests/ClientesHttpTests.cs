@@ -49,6 +49,27 @@ public class ClientesHttpTests
     }
 
     [Fact]
+    public async Task Lee_la_simulacion_de_MS07_o_nada()
+    {
+        var rutas = new List<string>();
+        var solicitud = Guid.NewGuid();
+        using var http = Cliente(HttpStatusCode.OK, $$"""{"idSolicitud":"{{solicitud}}","linea":"MICRO"}""", rutas);
+        using var sin = Cliente(HttpStatusCode.NotFound, "{}");
+        using var caido = Cliente(HttpStatusCode.InternalServerError, "{}");
+        var id = Guid.NewGuid();
+
+        (await new SimulacionesHttp(http).ObtenerAsync(id, Cancelacion))
+            .Should()
+            .Be(new SimulacionLeida(solicitud, "MICRO"));
+        (await new SimulacionesHttp(sin).ObtenerAsync(id, Cancelacion)).Should().BeNull();
+        var leer = () => new SimulacionesHttp(caido).ObtenerAsync(id, Cancelacion);
+        (await leer.Should().ThrowAsync<DependenciaNoDisponibleException>())
+            .Which.Error.Codigo.Should()
+            .Be("MS06.SIMULACIONES_NO_DISPONIBLE");
+        rutas.Should().Equal($"/v1/simulaciones/{id}");
+    }
+
+    [Fact]
     public async Task Un_404_es_que_no_existe()
     {
         using var http = Cliente(HttpStatusCode.NotFound, "{}");

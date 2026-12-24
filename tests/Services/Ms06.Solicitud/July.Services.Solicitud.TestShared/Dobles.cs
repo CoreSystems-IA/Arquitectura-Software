@@ -142,6 +142,24 @@ public sealed class ProspectosFalso : IProspectos
     }
 }
 
+public sealed class SimulacionesFalso : ISimulaciones
+{
+    public Dictionary<Guid, SimulacionLeida> Filas { get; } = [];
+
+    public bool Caido { get; set; }
+
+    public int Llamadas { get; private set; }
+
+    public Task<SimulacionLeida?> ObtenerAsync(Guid idSimulacion, CancellationToken cancelacion)
+    {
+        Llamadas++;
+        var error = Error.NoDisponible("MS06.SIMULACIONES_NO_DISPONIBLE", "Caído.");
+        return Caido
+            ? throw new DependenciaNoDisponibleException(error)
+            : Task.FromResult(Filas.GetValueOrDefault(idSimulacion));
+    }
+}
+
 /// <summary>MICRO: 500 a 20000 a 6, 12 o 24 meses. VIVIENDA: desde 10000 a 120 meses.</summary>
 public sealed class CatalogoFalso : ICatalogoLineas
 {

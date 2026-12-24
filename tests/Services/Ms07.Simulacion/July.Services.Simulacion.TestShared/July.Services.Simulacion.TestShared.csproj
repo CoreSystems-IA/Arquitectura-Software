@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Dobles de los puertos de MS-07 y constructores de datos ficticios. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\src\Services\Ms07.Simulacion\July.Services.Simulacion\July.Services.Simulacion.csproj" />
+  </ItemGroup>
+</Project>

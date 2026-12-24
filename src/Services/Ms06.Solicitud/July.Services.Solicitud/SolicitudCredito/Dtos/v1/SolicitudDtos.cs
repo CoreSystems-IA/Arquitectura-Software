@@ -16,7 +16,8 @@ public sealed record SolicitudDto(
     string? ActividadEconomica,
     OrigenDato? ActividadOrigen,
     EstadoSolicitud Estado,
-    DateTimeOffset CreadaEn
+    DateTimeOffset CreadaEn,
+    Guid? IdSimulacionElegida
 )
 {
     public static SolicitudDto De(SolicitudCredito s)
@@ -35,7 +36,8 @@ public sealed record SolicitudDto(
             s.ActividadEconomica,
             s.ActividadOrigen,
             s.Estado,
-            s.CreadaEn
+            s.CreadaEn,
+            s.IdSimulacionElegida
         );
     }
 }

@@ -49,6 +49,18 @@ public sealed class CatalogoLineasHttp(HttpClient cliente) : ICatalogoLineas
     private static string Ruta(string codigo) => $"v1/lineas-credito/{Uri.EscapeDataString(codigo)}";
 }
 
+/// <summary>MS-07.</summary>
+public sealed class SimulacionesHttp(HttpClient cliente) : ISimulaciones
+{
+    private static readonly Error NoDisponible = Error.NoDisponible(
+        "MS06.SIMULACIONES_NO_DISPONIBLE",
+        "El servicio de simulaciones no respondió."
+    );
+
+    public Task<SimulacionLeida?> ObtenerAsync(Guid idSimulacion, CancellationToken cancelacion) =>
+        cliente.LeerAsync<SimulacionLeida>($"v1/simulaciones/{idSimulacion}", NoDisponible, cancelacion);
+}
+
 internal static class Lecturas
 {
     /// <summary><c>null</c> si es 404; cualquier otro fallo es «no disponible».</summary>

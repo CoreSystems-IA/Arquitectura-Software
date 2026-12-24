@@ -1,0 +1,34 @@
+# Propuesta para Arquitectura (SCRUM-28). Eventos de MS-07.
+asyncapi: 3.0.0
+info:
+  title: July · eventos de MS-07 Simulación financiera
+  version: 1.0.0
+defaultContentType: application/json
+channels:
+  SimulacionCalculada:
+    address: ms07.simulacion-calculada
+    description: Se calculó y guardó un escenario. Sin datos personales.
+    messages:
+      SimulacionCalculada:
+        traits:
+          - $ref: '../comun/evento.yaml#/components/messageTraits/EventoJuly'
+        payload:
+          allOf:
+            - $ref: '../comun/evento.yaml#/components/schemas/EventoBase'
+            - type: object
+              required: [idSimulacion, idSolicitud, linea, versionLinea, monto, plazo, cuotaMensual, totalPagar]
+              properties:
+                idSimulacion: { type: string, format: uuid }
+                idSolicitud: { type: string, format: uuid }
+                linea: { type: string, maxLength: 20 }
+                versionLinea: { type: string }
+                monto: { type: number }
+                plazo: { type: integer }
+                cuotaMensual: { type: number }
+                totalPagar: { type: number }
+operations:
+  publicarSimulacionCalculada:
+    action: send
+    channel: { $ref: '#/channels/SimulacionCalculada' }
+    traits:
+      - $ref: '../comun/evento.yaml#/components/operationTraits/ExchangeJuly'

@@ -48,6 +48,10 @@
     <Project Path="src/Services/Ms06.Solicitud/July.Services.Solicitud/July.Services.Solicitud.csproj" />
     <Project Path="src/Services/Ms06.Solicitud/July.Services.Solicitud.Api/July.Services.Solicitud.Api.csproj" />
   </Folder>
+  <Folder Name="/src/Services/Ms07.Simulacion/">
+    <Project Path="src/Services/Ms07.Simulacion/July.Services.Simulacion/July.Services.Simulacion.csproj" />
+    <Project Path="src/Services/Ms07.Simulacion/July.Services.Simulacion.Api/July.Services.Simulacion.Api.csproj" />
+  </Folder>
   <Folder Name="/src/Services/Ms08.Catalogo/">
     <Project Path="src/Services/Ms08.Catalogo/July.Services.Catalogo/July.Services.Catalogo.csproj" />
     <Project Path="src/Services/Ms08.Catalogo/July.Services.Catalogo.Api/July.Services.Catalogo.Api.csproj" />
@@ -104,6 +108,13 @@
     <Project Path="tests/Services/Ms06.Solicitud/July.Services.Solicitud.IntegrationTests/July.Services.Solicitud.IntegrationTests.csproj" />
     <Project Path="tests/Services/Ms06.Solicitud/July.Services.Solicitud.TestShared/July.Services.Solicitud.TestShared.csproj" />
     <Project Path="tests/Services/Ms06.Solicitud/July.Services.Solicitud.UnitTests/July.Services.Solicitud.UnitTests.csproj" />
+  </Folder>
+  <Folder Name="/tests/Services/Ms07.Simulacion/">
+    <Project Path="tests/Services/Ms07.Simulacion/July.Services.Simulacion.DependencyTests/July.Services.Simulacion.DependencyTests.csproj" />
+    <Project Path="tests/Services/Ms07.Simulacion/July.Services.Simulacion.EndToEndTests/July.Services.Simulacion.EndToEndTests.csproj" />
+    <Project Path="tests/Services/Ms07.Simulacion/July.Services.Simulacion.IntegrationTests/July.Services.Simulacion.IntegrationTests.csproj" />
+    <Project Path="tests/Services/Ms07.Simulacion/July.Services.Simulacion.TestShared/July.Services.Simulacion.TestShared.csproj" />
+    <Project Path="tests/Services/Ms07.Simulacion/July.Services.Simulacion.UnitTests/July.Services.Simulacion.UnitTests.csproj" />
   </Folder>
   <Folder Name="/tests/Services/Ms08.Catalogo/">
     <Project Path="tests/Services/Ms08.Catalogo/July.Services.Catalogo.DependencyTests/July.Services.Catalogo.DependencyTests.csproj" />

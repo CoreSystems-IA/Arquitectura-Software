@@ -10,6 +10,7 @@ using July.Services.Solicitudes.Dtos.V1;
 using July.Services.Solicitudes.Features.CambiarLinea.V1;
 using July.Services.Solicitudes.Features.ConfirmarSolicitud.V1;
 using July.Services.Solicitudes.Features.ConsultarSolicitud.V1;
+using July.Services.Solicitudes.Features.ElegirSimulacion.V1;
 using July.Services.Solicitudes.Features.IniciarSolicitud.V1;
 using July.Services.Solicitudes.Features.RegistrarDatos.V1;
 using July.Services.Solicitudes.Shared.Clients;
@@ -25,7 +26,7 @@ namespace July.Services.Solicitudes.Shared.Extensions;
 
 public static class SolicitudExtensions
 {
-    /// <summary>Todo MS-06: casos de uso, Oracle, clientes de MS-04 y MS-08, mensajería y JWT interno.</summary>
+    /// <summary>Todo MS-06: casos de uso, Oracle, clientes de MS-04, MS-07 y MS-08, mensajería y JWT interno.</summary>
     public static IHostApplicationBuilder AddSolicitud(this IHostApplicationBuilder builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
@@ -38,6 +39,9 @@ public static class SolicitudExtensions
         );
         builder.Services.AddHttpClient<ICatalogoLineas, CatalogoLineasHttp>(c =>
             Configurar(c, NombresRecursos.Servicios.Ms08Catalogo, 5)
+        );
+        builder.Services.AddHttpClient<ISimulaciones, SimulacionesHttp>(c =>
+            Configurar(c, NombresRecursos.Servicios.Ms07Simulacion, 5)
         );
         builder.Services.AddJulyMensajeria<SolicitudDbContext>(configuracion);
         builder.Services.AddJulyJwtInterno(configuracion);
@@ -58,6 +62,8 @@ public static class SolicitudExtensions
         servicios.AddScoped<ICommandHandler<RegistrarDatosComando, RegistroDto>, RegistrarDatosManejador>();
         servicios.AddScoped<ICommandHandler<ConfirmarSolicitudComando, SolicitudDto>, ConfirmarSolicitudManejador>();
         servicios.AddScoped<ICommandHandler<CambiarLineaComando, CambioLineaDto>, CambiarLineaManejador>();
+        servicios.AddScoped<ICommandHandler<ElegirSimulacionComando, SolicitudDto>, ElegirSimulacionManejador>();
+        servicios.AddSingleton<IValidator<ElegirSimulacionPeticion>, ElegirSimulacionValidador>();
         servicios.AddSingleton<IValidator<IniciarSolicitudComando>, IniciarSolicitudValidador>();
         servicios.AddSingleton<IValidator<RegistrarDatosPeticion>, RegistrarDatosValidador>();
         servicios.AddSingleton<IValidator<CambiarLineaPeticion>, CambiarLineaValidador>();
@@ -87,6 +93,7 @@ public static class SolicitudExtensions
         grupo.MapRegistrarDatos().RequireAuthorization(conversacion);
         grupo.MapConfirmarSolicitud().RequireAuthorization(conversacion);
         grupo.MapCambiarLinea().RequireAuthorization(conversacion);
+        grupo.MapElegirSimulacion().RequireAuthorization(conversacion);
         grupo
             .MapObtenerSolicitud()
             .RequireAuthorization(
