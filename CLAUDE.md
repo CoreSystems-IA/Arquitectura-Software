@@ -14,7 +14,7 @@ Proyecto de arquitectura de software y empresarial: mapa de capacidades de negoc
 
 ## Código
 
-- **Por ahora solo organización (etapa 0-A de SAD-07).** No se añade ni se amplía configuración ni código; la primera versión de la configuración (0-B) y de la base de código (0-C) que ya está en el repositorio queda en pausa hasta que se retomen esas etapas.
+- **Etapas abiertas solo para el backend, según PLA-04** (`Documentacion/Complementarios/planes/prompt-backend-por-epicas.md`): 0-B, 0-C y 1 a 4 de SAD-07, dentro del alcance de su sección 5. Para lo demás (UI, WSO2, Vault, Jenkins, Helm) sigue la etapa 0-A: solo organización, sin añadir ni ampliar configuración ni código. La aprobación de 0-B y 0-C (SCRUM-26 y SCRUM-27) sigue siendo de Arquitectura.
 - El árbol, los nombres y las etapas de construcción salen de SAD-07; las capas y reglas de dependencia, de SAD-06; el stack, de SAD-05, vigente desde la decisión D-01 de REV-04 (.NET 10: los paquetes de la plataforma `Microsoft.AspNetCore.*`, `Microsoft.Extensions.*` y `Microsoft.EntityFrameworkCore.*` se quedan en 10.x; los que tienen numeración propia, como `Microsoft.Testing.*`, siguen la suya).
 - Versiones de paquetes solo en `Directory.Packages.props`; herramientas solo en `.config/dotnet-tools.json`, y cada una con un uso en el `Makefile`, un hook o el `Jenkinsfile`.
 - Cada carpeta del árbol de la etapa 0-A lleva su `README.md`; los proyectos de .NET de 0-B y 0-C no llevan uno propio (los describe el `README.md` de su carpeta). La carpeta de cada microservicio existe desde la etapa 0-A solo con su `README.md`; sus proyectos se crean cuando empieza su etapa, con sus pruebas y su contrato: no hay proyectos esqueleto (lección L-02 de SAD-07).
