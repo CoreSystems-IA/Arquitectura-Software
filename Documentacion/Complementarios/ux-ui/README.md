@@ -20,7 +20,7 @@ Entregas de las épicas SCRUM-19, SCRUM-20 y SCRUM-21, según [PLA-05](../planes
 | SCRUM-85 | [Arquitectura de información por rol](arquitectura-informacion-por-rol.md) | Validación de Frontend |
 | SCRUM-86 | [Ficha del lead](ficha-del-lead.md) | Aprobación del prototipo |
 | SCRUM-87 | [Prueba con colaboradores](pruebas-con-colaboradores.md) | Prueba con 3 colaboradores |
-| SCRUM-88 | [Tokens de diseño](tokens/README.md) | Nada |
+| SCRUM-88 | [Tokens de diseño](tokens/README.md) | Que la cooperativa confirme el verde |
 | SCRUM-89 | [Biblioteca de componentes](componentes/biblioteca.md) | Que Frontend la reciba y confirme |
 | SCRUM-90 | [Auditoría de accesibilidad](auditoria-wcag.md) | Prueba con lector de pantalla; repetir con el producto |
 
