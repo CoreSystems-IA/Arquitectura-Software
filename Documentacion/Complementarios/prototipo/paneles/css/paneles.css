@@ -23,6 +23,11 @@ h3 { margin: 14px 0 4px; font-size: .9rem; color: var(--azul-oscuro); }
 .prioridad--CALIENTE { background: var(--verde); color: var(--blanco); }
 .prioridad--FRIO { background: var(--neutro-claro); color: var(--neutro); }
 
+/* Alto cómodo para tocar */
+.boton, .opcion, .pestanas button, .responder input, .chat__redactor input { min-height: 44px; }
+.enviar { width: 44px; height: 44px; }
+.sigue h2:focus, #mensajes:focus { outline: 0; } /* reciben el foco por código, no son controles */
+
 /* Cliente */
 
 .cliente__area { display: grid; grid-template-columns: minmax(360px, 5fr) 6fr; gap: 20px; min-height: 0; width: 100%; max-width: 1240px; margin: 0 auto; padding: 20px 24px; }
@@ -52,8 +57,9 @@ h3 { margin: 14px 0 4px; font-size: .9rem; color: var(--azul-oscuro); }
 
 .comercial .cabecera { background: var(--azul-oscuro); }
 .comercial .marca__nombre, .comercial .marca__detalle, .rol { color: var(--blanco); }
+.comercial .cabecera :focus-visible { outline-color: var(--blanco); }
 .rol { display: flex; align-items: center; gap: 8px; font-size: .9rem; }
-.rol select { padding: 7px 10px; border: 0; border-radius: 8px; background: var(--blanco); color: var(--texto); }
+.rol select { min-height: 44px; padding: 7px 10px; border: 0; border-radius: 8px; background: var(--blanco); color: var(--texto); }
 .comercial__area { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; background: var(--blanco); }
 .comercial__area > .pestanas { padding: 6px 24px 0; }
 

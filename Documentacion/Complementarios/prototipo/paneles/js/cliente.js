@@ -50,7 +50,10 @@ function alChat(nodo) {
 
 function opciones(textos) {
   const grupo = crear('div', 'opciones');
-  grupo.append(...textos.map((texto) => boton(texto, 'opcion', () => enviar(texto))));
+  grupo.append(...textos.map((texto) => boton(texto, 'opcion', () => {
+    enviar(texto);
+    $('#mensajes').focus({ preventScroll: true }); // la opción desaparece al elegirla
+  })));
   return grupo;
 }
 

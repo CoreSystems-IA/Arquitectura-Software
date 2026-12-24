@@ -18,6 +18,10 @@ const nombreDe = (sesion) => (retiroConsentimiento(sesion) ? 'Datos retirados' :
 function registrar(evento) {
   agregarEvento(vista.id, evento);
   actualizar();
+  if (!evento.accion) return;
+  // El botón pulsado desaparece: el foco pasa a «Qué sigue» y el lector de pantalla oye qué cambió.
+  $('#detalle .sigue h2')?.focus();
+  $('#aviso').textContent = $('.seguimiento li span')?.textContent || '';
 }
 
 function actualizar() {
@@ -74,7 +78,9 @@ function crearQueSigue(sesion) {
   const bloque = crear('section', 'bloque sigue');
   const asesor = asesorDe(sesion);
   const acciones = sesion.july.acciones();
-  bloque.append(crear('h2', '', 'Qué sigue'));
+  const titulo = crear('h2', '', 'Qué sigue');
+  titulo.tabIndex = -1;
+  bloque.append(titulo);
   if (!acciones.length) {
     const { lead } = sesion.july;
     bloque.append(crear('p', '', sesion.july.fase === 'CERRADO' ? `Caso cerrado: ${ESTADOS[lead.estado]}${lead.motivoCierre ? `. ${lead.motivoCierre}` : ''}.`
@@ -210,6 +216,8 @@ function crearSeguimiento({ hitos }) {
 
 function pintarDetalle(sesion) {
   const escribiendo = document.activeElement && document.activeElement.closest('.responder');
+  const enfocables = () => [...$('#detalle').querySelectorAll('button, [tabindex]')];
+  const enfocado = enfocables().indexOf(document.activeElement); // se repinta cada minuto: el foco no debe perderse
   const anterior = $('.conversacion');
   const desplazado = anterior && anterior.scrollTop;
   if (!sesion) {
@@ -239,6 +247,7 @@ function pintarDetalle(sesion) {
   historial.scrollTop = clave === vista.mensajes ? desplazado : historial.scrollHeight;
   vista.mensajes = clave;
   if (escribiendo) $('.responder input')?.focus();
+  else if (enfocado >= 0) enfocables()[enfocado]?.focus({ preventScroll: true });
 }
 
 // --- Tablero del jefe comercial ---

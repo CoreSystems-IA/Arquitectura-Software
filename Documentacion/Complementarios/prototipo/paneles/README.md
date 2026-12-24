@@ -1,6 +1,6 @@
 # Prototipo de los dos paneles de July
 
-**ID:** PRO-02 · **Versión:** 0.6 · **Fecha:** 2026-12-24 · **Estado:** Borrador  
+**ID:** PRO-02 · **Versión:** 0.7 · **Fecha:** 2026-12-24 · **Estado:** Borrador  
 **Deriva de:** [PRO-01](../README.md), «Informe Call Center: productos y servicios» (cooperativa), [CU-08](../../../Arquitectura/0-escenarios/03-especificacion-casos-de-uso/especificaciones-casos-de-uso.md) y [PLA-02](../../planes/backlog-epicas-historias-por-rol.md)
 
 Separa lo que ve el cliente de lo que ven el jefe comercial y el asesor, con los datos del informe de la cooperativa. Reutiliza el motor de July de PRO-01, que sigue siendo el prototipo técnico (pasos, métodos y casos de falla).

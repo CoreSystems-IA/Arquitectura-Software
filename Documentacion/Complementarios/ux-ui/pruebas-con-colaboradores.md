@@ -60,6 +60,7 @@ Sin nombres ni datos personales: cada persona es C1, C2 o C3.
 |---|---|---|---|
 | 0.5 | 2026-12-24 | Resumen de un vistazo; datos verificados y declarados en grupos separados | Diseño (SCRUM-86) |
 | 0.6 | 2026-12-24 | Seguimiento del caso con la fecha de cada cambio | Diseño (SCRUM-87): era la pantalla que faltaba |
+| 0.7 | 2026-12-24 | Foco visible y que no se pierde, aviso de cada acción y botones de 44 px | Auditoría (SCRUM-90) |
 
 Los cambios que salgan de las sesiones se agregan aquí con la persona y la tarea, por ejemplo «C2, T3».
 
