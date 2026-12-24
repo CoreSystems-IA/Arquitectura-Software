@@ -9,6 +9,11 @@ public class TextoProspectoTests
     [InlineData("mi cédula es 1712345678.", "mi cédula es [CEDULA].")]
     [InlineData("cédula 171234567-8", "cédula [CEDULA]")]
     [InlineData("RUC 1712345678001", "RUC [CEDULA]")]
+    [InlineData("cédula 110 345 678 9, gracias", "cédula [CEDULA], gracias")]
+    [InlineData("es 1103-456-789.", "es [CEDULA].")]
+    [InlineData("RUC 1103 456 789 001", "RUC [CEDULA]")]
+    [InlineData("cédula 1712345678 24 meses", "cédula [CEDULA] 24 meses")]
+    [InlineData("cédula 110-345-678-9 y 15.000 a 24 meses", "cédula [CEDULA] y 15.000 a 24 meses")]
     [InlineData("llámame al 0991234567", "llámame al [TELEFONO]")]
     [InlineData("llámame al 099 123 4567", "llámame al [TELEFONO]")]
     [InlineData("llámame al 099-123-4567, gracias", "llámame al [TELEFONO], gracias")]
@@ -26,6 +31,8 @@ public class TextoProspectoTests
     [InlineData("necesito $10,000.00 a 2 años")]
     [InlineData("entre 1000 y 2000 dólares")]
     [InlineData("son 100000000 sucres")]
+    [InlineData("necesito 15000 a 24 meses, gano 1 200 al mes")]
+    [InlineData("opciones 1000 2000 3000.50")]
     public void Anonimizar_no_toca_los_montos(string texto) => TextoProspecto.Anonimizar(texto).Should().Be(texto);
 
     [Theory]

@@ -77,7 +77,12 @@ public static partial class TextoProspecto
     )]
     private static partial Regex Telefono();
 
-    [GeneratedRegex(@"(?<!\d)(?:\d{13}|\d{10}|\d{9}-\d)(?!\d)")]
+    // Seguidos, o 10 o 13 cifras separadas por un espacio o un guion («110 345 678 9»); punto y coma no separan,
+    // así que «15.000 a 24 meses» queda igual.
+    // shortcut: dos montos pegados que sumen 10 cifras («10000 20000») también se ocultan; afinar si molesta.
+    [GeneratedRegex(
+        @"(?<!\d)(?:\d{13}|\d{10})(?!\d)|(?<!\d)(?<!\d[.,])\d(?:[ -]?\d){9}(?:(?:[ -]?\d){3})?(?!\d|[.,]\d)"
+    )]
     private static partial Regex Identificacion();
 
     [GeneratedRegex(@"\s+")]
