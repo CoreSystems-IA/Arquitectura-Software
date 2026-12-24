@@ -1,0 +1,36 @@
+/* Generado desde tokens.json con generar-tokens.mjs. No editar a mano. */
+:root, :host {
+  --july-color-azul: #0069b2;
+  --july-color-azul-oscuro: #004e86;
+  --july-color-azul-claro: #e6eff4;
+  --july-color-blanco: #ffffff;
+  --july-color-verde: #187a4c;
+  --july-color-verde-oscuro: #125f3b;
+  --july-color-verde-claro: #e3f2ea;
+  --july-color-alerta: #9a3412;
+  --july-color-alerta-claro: #fbe9e4;
+  --july-color-fondo: #f3f7fa;
+  --july-color-texto: #1f2d3a;
+  --july-color-texto-suave: #55677a;
+  --july-color-linea: #d5e0e8;
+  --july-color-borde-campo: #6f8292;
+  --july-color-neutro: #4a5b6b;
+  --july-color-neutro-claro: #e9edf1;
+  --july-letra-titulos: Poppins, 'Segoe UI', system-ui, sans-serif;
+  --july-letra-cuerpo: Lato, 'Segoe UI', system-ui, sans-serif;
+  --july-tamano-ayuda: 0.8rem;
+  --july-tamano-cuerpo: 1rem;
+  --july-tamano-subtitulo: 1.05rem;
+  --july-tamano-titulo: 1.35rem;
+  --july-tamano-cifra: 1.75rem;
+  --july-espacio-1: 4px;
+  --july-espacio-2: 8px;
+  --july-espacio-3: 12px;
+  --july-espacio-4: 16px;
+  --july-espacio-5: 24px;
+  --july-espacio-6: 32px;
+  --july-radio-campo: 10px;
+  --july-radio-tarjeta: 14px;
+  --july-radio-pastilla: 999px;
+  --july-control-alto-minimo: 44px;
+}

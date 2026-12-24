@@ -19,7 +19,7 @@ h3 { margin: 14px 0 4px; font-size: .9rem; color: var(--azul-oscuro); }
 .tabla th, .tabla td { padding: 7px 10px 7px 0; border-bottom: 1px solid var(--linea); text-align: left; }
 .tabla thead th { color: var(--texto-suave); font-weight: 400; }
 
-.pastilla--alerta { background: #fbe9e4; color: #9a3412; }
+.pastilla--alerta { background: var(--alerta-claro); color: var(--alerta); }
 .prioridad--CALIENTE { background: var(--verde); color: var(--blanco); }
 .prioridad--FRIO { background: var(--neutro-claro); color: var(--neutro); }
 
@@ -42,7 +42,7 @@ h3 { margin: 14px 0 4px; font-size: .9rem; color: var(--azul-oscuro); }
 .producto__cuerpo > .boton, .producto__cuerpo > a { display: inline-block; margin: 8px 12px 0 0; }
 
 .buscador { display: grid; gap: 4px; margin-bottom: 8px; font-size: .9rem; color: var(--texto-suave); }
-.buscador input { padding: 9px 12px; border: 1px solid var(--linea); border-radius: 10px; color: var(--texto); }
+.buscador input { padding: 9px 12px; border: 1px solid var(--borde-campo); border-radius: 10px; color: var(--texto); }
 .agencias { margin: 0; padding: 0; list-style: none; font-size: .92rem; }
 .agencias li { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 11px 0; border-bottom: 1px solid var(--linea); }
 .agencias h3 { margin: 0; }
@@ -93,7 +93,7 @@ h3 { margin: 14px 0 4px; font-size: .9rem; color: var(--azul-oscuro); }
 .indicadores div { display: flex; flex-direction: column-reverse; padding: 16px 20px; }
 .indicadores dt { font-size: .9rem; color: #d3e6f4; }
 .indicadores dd { margin: 0; font: 600 1.7rem/1.2 var(--titulos); font-variant-numeric: tabular-nums; }
-.indicadores .indicadores--alerta { background: #fbe9e4; color: #9a3412; }
+.indicadores .indicadores--alerta { background: var(--alerta-claro); color: var(--alerta); }
 .indicadores--alerta dt { color: inherit; }
 
 .tablero__tarjeta { padding: 20px 22px; border: 1px solid var(--linea); border-radius: var(--radio); background: var(--blanco); }
