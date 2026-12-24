@@ -51,7 +51,7 @@ var llaveCifrado = builder.AddParameter("cifrado-llave-1", secret: true);
 var llaveIndice = builder.AddParameter("cifrado-llave-indice", secret: true);
 var oracleTcp = oracle.GetEndpoint("tcp");
 
-// Lo común de cada servicio: su esquema de Oracle, RabbitMQ y el JWT interno.
+// Lo común de cada servicio: RabbitMQ, el JWT interno y, si tiene estado, su esquema de Oracle.
 var ms04 = Servicio(
     NombresRecursos.Servicios.Ms04Prospectos,
     "../../Services/Ms04.Prospectos/July.Services.Prospectos.Api",
@@ -65,22 +65,34 @@ Servicio(
     NombresRecursos.Esquemas.Ms05
 );
 
+// MS-03 no tiene estado: sin esquema de Oracle.
+Servicio(NombresRecursos.Servicios.Ms03Comprension, "../../Services/Ms03.Comprension/July.Services.Comprension.Api");
+
 _ = (redis, vault);
 
 builder.Build().Run();
 
-IResourceBuilder<Aspire.Hosting.Dotnet.DotnetProjectResource> Servicio(string nombre, string ruta, string esquema) =>
-    builder
+IResourceBuilder<Aspire.Hosting.Dotnet.DotnetProjectResource> Servicio(
+    string nombre,
+    string ruta,
+    string? esquema = null
+)
+{
+    var servicio = builder
         .AddDotnetProject(nombre, ruta)
         .WithEnvironment("ASPNETCORE_ENVIRONMENT", "Development")
-        .WithEnvironment(
-            $"ConnectionStrings__{esquema}",
-            ReferenceExpression.Create(
-                $"User Id={esquema};Password={claveEsquemas};Data Source=//{oracleTcp.Property(EndpointProperty.HostAndPort)}/FREEPDB1"
-            )
-        )
         // Aún no hay Identity Server local: las llamadas responden 401 hasta que exista.
         .WithEnvironment("JwtInterno__Autoridad", "https://localhost:9443/oauth2/token")
         .WithReference(rabbitmq)
-        .WaitFor(rabbitmq)
-        .WaitFor(oracle);
+        .WaitFor(rabbitmq);
+    return esquema is null
+        ? servicio
+        : servicio
+            .WithEnvironment(
+                $"ConnectionStrings__{esquema}",
+                ReferenceExpression.Create(
+                    $"User Id={esquema};Password={claveEsquemas};Data Source=//{oracleTcp.Property(EndpointProperty.HostAndPort)}/FREEPDB1"
+                )
+            )
+            .WaitFor(oracle);
+}

@@ -24,6 +24,10 @@
   <Folder Name="/src/Services/Shared/">
     <Project Path="src/Services/Shared/July.Services.Shared/July.Services.Shared.csproj" />
   </Folder>
+  <Folder Name="/src/Services/Ms03.Comprension/">
+    <Project Path="src/Services/Ms03.Comprension/July.Services.Comprension/July.Services.Comprension.csproj" />
+    <Project Path="src/Services/Ms03.Comprension/July.Services.Comprension.Api/July.Services.Comprension.Api.csproj" />
+  </Folder>
   <Folder Name="/src/Services/Ms04.Prospectos/">
     <Project Path="src/Services/Ms04.Prospectos/July.Services.Prospectos/July.Services.Prospectos.csproj" />
     <Project Path="src/Services/Ms04.Prospectos/July.Services.Prospectos.Api/July.Services.Prospectos.Api.csproj" />
@@ -36,6 +40,13 @@
   <Folder Name="/tests/BuildingBlocks/">
     <Project Path="tests/BuildingBlocks/July.BuildingBlocks.IntegrationTests/July.BuildingBlocks.IntegrationTests.csproj" />
     <Project Path="tests/BuildingBlocks/July.BuildingBlocks.UnitTests/July.BuildingBlocks.UnitTests.csproj" />
+  </Folder>
+  <Folder Name="/tests/Services/Ms03.Comprension/">
+    <Project Path="tests/Services/Ms03.Comprension/July.Services.Comprension.DependencyTests/July.Services.Comprension.DependencyTests.csproj" />
+    <Project Path="tests/Services/Ms03.Comprension/July.Services.Comprension.EndToEndTests/July.Services.Comprension.EndToEndTests.csproj" />
+    <Project Path="tests/Services/Ms03.Comprension/July.Services.Comprension.IntegrationTests/July.Services.Comprension.IntegrationTests.csproj" />
+    <Project Path="tests/Services/Ms03.Comprension/July.Services.Comprension.TestShared/July.Services.Comprension.TestShared.csproj" />
+    <Project Path="tests/Services/Ms03.Comprension/July.Services.Comprension.UnitTests/July.Services.Comprension.UnitTests.csproj" />
   </Folder>
   <Folder Name="/tests/Services/Ms04.Prospectos/">
     <Project Path="tests/Services/Ms04.Prospectos/July.Services.Prospectos.DependencyTests/July.Services.Prospectos.DependencyTests.csproj" />

@@ -1,0 +1,47 @@
+# Propuesta para Arquitectura (SCRUM-28). Operación entre servicios: JWT interno con azp ms02-conversacion.
+openapi: 3.1.0
+info:
+  title: July · MS-03 Comprensión del lenguaje
+  version: 1.0.0
+security:
+  - jwtInterno: []
+paths:
+  /v1/intenciones:
+    post:
+      summary: Detecta la intención y los valores de un mensaje (CU-08 flujo 1, pasos 25 a 27 y A7).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [idConversacion, texto]
+              properties:
+                idConversacion: { type: string, format: uuid }
+                texto: { type: string, minLength: 1, maxLength: 4096 }
+      responses:
+        '200':
+          description: >-
+            Lo reconocido. Si el modelo o el catálogo fallan, intencion = DESCONOCIDA. CREDITO siempre
+            trae lineaCodigo; sin línea reconocida es DESCONOCIDA (A7) y conserva monto, plazo y destino.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [intencion]
+                properties:
+                  intencion: { $ref: '#/components/schemas/Intencion' }
+                  lineaCodigo: { type: [string, 'null'] }
+                  monto: { type: [number, 'null'], exclusiveMinimum: 0 }
+                  plazo: { type: [integer, 'null'], minimum: 1, description: Meses. }
+                  destino: { type: [string, 'null'], maxLength: 200 }
+        '400': { $ref: '../comun/errores.yaml#/components/responses/Validacion' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+components:
+  securitySchemes:
+    jwtInterno: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    Intencion:
+      type: string
+      enum: [CREDITO, PREGUNTA_FRECUENTE, HABLAR_CON_ASESOR, RETIRAR_CONSENTIMIENTO, DESCONOCIDA]

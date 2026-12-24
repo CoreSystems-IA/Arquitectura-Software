@@ -1,0 +1,30 @@
+# Propuesta para Arquitectura (SCRUM-28). Evento informativo, sin outbox; sin el texto, el monto ni el destino.
+asyncapi: 3.0.0
+info:
+  title: July · eventos de MS-03 Comprensión del lenguaje
+  version: 1.0.0
+defaultContentType: application/json
+channels:
+  IntencionDetectada:
+    address: ms03.intencion-detectada
+    messages:
+      IntencionDetectada:
+        traits:
+          - $ref: '../comun/evento.yaml#/components/messageTraits/EventoJuly'
+        payload:
+          allOf:
+            - $ref: '../comun/evento.yaml#/components/schemas/EventoBase'
+            - type: object
+              required: [idConversacion, intencion]
+              properties:
+                idConversacion: { type: string, format: uuid }
+                intencion:
+                  type: string
+                  enum: [CREDITO, PREGUNTA_FRECUENTE, HABLAR_CON_ASESOR, RETIRAR_CONSENTIMIENTO, DESCONOCIDA]
+                lineaCodigo: { type: [string, 'null'], maxLength: 20 }
+operations:
+  publicarIntencionDetectada:
+    action: send
+    channel: { $ref: '#/channels/IntencionDetectada' }
+    traits:
+      - $ref: '../comun/evento.yaml#/components/operationTraits/ExchangeJuly'

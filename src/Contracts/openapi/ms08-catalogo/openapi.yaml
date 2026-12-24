@@ -1,0 +1,30 @@
+# Propuesta para Arquitectura (SCRUM-28). MS-08 aún no existe: solo la operación que consume MS-03.
+openapi: 3.1.0
+info:
+  title: July · MS-08 Catálogo de productos
+  version: 0.1.0
+security:
+  - jwtInterno: []
+paths:
+  /v1/lineas-credito:
+    get:
+      summary: Líneas de crédito vigentes, con sus palabras clave (CU-08 flujo 1, pasos 26 y 27).
+      responses:
+        '200':
+          description: Solo las vigentes.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [codigo, nombre, palabrasClave]
+                  properties:
+                    codigo: { type: string, maxLength: 20 }
+                    nombre: { type: string }
+                    palabrasClave: { type: array, items: { type: string } }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+components:
+  securitySchemes:
+    jwtInterno: { type: http, scheme: bearer, bearerFormat: JWT }

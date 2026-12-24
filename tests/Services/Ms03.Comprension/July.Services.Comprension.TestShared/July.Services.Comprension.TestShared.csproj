@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Dobles de los puertos de MS-03 y constructores de datos ficticios. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\src\Services\Ms03.Comprension\July.Services.Comprension\July.Services.Comprension.csproj" />
+  </ItemGroup>
+</Project>
