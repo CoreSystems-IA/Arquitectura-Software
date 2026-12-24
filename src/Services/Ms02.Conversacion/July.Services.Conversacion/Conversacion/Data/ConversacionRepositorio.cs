@@ -27,6 +27,9 @@ public sealed class ConversacionRepositorio(ConversacionDbContext contexto) : IC
     public Task<bool> ExisteMensajeAsync(string idExterno, CancellationToken cancelacion) =>
         contexto.Mensajes.AnyAsync(m => m.IdExterno == idExterno, cancelacion);
 
+    public Task<Mensaje?> ObtenerMensajeAsync(Guid idMensaje, CancellationToken cancelacion) =>
+        contexto.Mensajes.SingleOrDefaultAsync(m => m.IdMensaje == idMensaje, cancelacion);
+
     public void Agregar(Conversacion conversacion) => contexto.Conversaciones.Add(conversacion);
 
     public async Task<bool> GuardarAsync(CancellationToken cancelacion)

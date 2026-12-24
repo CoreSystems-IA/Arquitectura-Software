@@ -63,7 +63,11 @@ public sealed class ConversacionApiTests : IAsyncLifetime
 
         var vista = await EnviarAsync(HttpMethod.Get, ruta);
         var aceptada = await EnviarAsync(HttpMethod.Post, $"{ruta}/aceptacion");
-        var enviado = await EnviarAsync(HttpMethod.Post, $"{ruta}/mensajes", new { contenido = "Buenos días" });
+        var enviado = await EnviarAsync(
+            HttpMethod.Post,
+            $"{ruta}/mensajes",
+            new { idMensaje = Guid.NewGuid(), contenido = "Buenos días" }
+        );
 
         vista.StatusCode.Should().Be(HttpStatusCode.OK);
         var texto = await vista.Content.ReadAsStringAsync(Cancelacion);
@@ -99,7 +103,11 @@ public sealed class ConversacionApiTests : IAsyncLifetime
             var respuesta in new[]
             {
                 await EnviarAsync(HttpMethod.Get, ruta),
-                await EnviarAsync(HttpMethod.Post, $"{ruta}/mensajes", new { contenido = "hola" }),
+                await EnviarAsync(
+                    HttpMethod.Post,
+                    $"{ruta}/mensajes",
+                    new { idMensaje = Guid.NewGuid(), contenido = "hola" }
+                ),
             }
         )
         {
@@ -109,6 +117,29 @@ public sealed class ConversacionApiTests : IAsyncLifetime
                 Cancelacion
             );
         }
+    }
+
+    [Fact]
+    public async Task Repetir_el_mensaje_responde_200_y_lo_envia_una_sola_vez()
+    {
+        var c = Sembrar();
+        var ruta = $"/v1/conversaciones/{c.IdConversacion}";
+        await EnviarAsync(HttpMethod.Post, $"{ruta}/aceptacion");
+        var cuerpo = new { idMensaje = Guid.NewGuid(), contenido = "Buenos días" };
+
+        foreach (var _ in new[] { 1, 2 })
+        {
+            var respuesta = await EnviarAsync(HttpMethod.Post, $"{ruta}/mensajes", cuerpo);
+
+            respuesta.StatusCode.Should().Be(HttpStatusCode.OK);
+            (await respuesta.Content.ReadFromJsonAsync<JsonElement>(Cancelacion))
+                .GetProperty("idMensaje")
+                .GetGuid()
+                .Should()
+                .Be(cuerpo.idMensaje);
+        }
+
+        _publicador.Enviados.Should().ContainSingle();
     }
 
     [Fact]
@@ -160,6 +191,11 @@ public sealed class ConversacionApiTests : IAsyncLifetime
     [InlineData("/v1/plantillas", "{mal", RolColaborador.Administrador)]
     [InlineData("/v1/plantillas", "{\"tipo\":\"OTRO\"}", RolColaborador.Administrador)]
     [InlineData("/v1/conversaciones/11111111-1111-1111-1111-111111111111/mensajes", "{}", RolColaborador.Asesor)]
+    [InlineData(
+        "/v1/conversaciones/11111111-1111-1111-1111-111111111111/mensajes",
+        "{\"contenido\":\"hola\"}",
+        RolColaborador.Asesor
+    )]
     public async Task Una_peticion_no_valida_es_400(string ruta, string cuerpo, RolColaborador rol)
     {
         Como(rol);

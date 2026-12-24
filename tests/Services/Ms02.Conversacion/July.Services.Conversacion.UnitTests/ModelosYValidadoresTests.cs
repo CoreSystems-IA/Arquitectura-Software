@@ -152,7 +152,8 @@ public sealed class ModelosYValidadoresTests
     {
         var validador = new MensajeAsesorValidador();
 
-        validador.Validate(new MensajeAsesorPeticion(contenido)).IsValid.Should().Be(valido);
-        validador.Validate(new MensajeAsesorPeticion(new string('a', 4097))).IsValid.Should().BeFalse();
+        validador.Validate(new MensajeAsesorPeticion(Guid.NewGuid(), contenido)).IsValid.Should().Be(valido);
+        validador.Validate(new MensajeAsesorPeticion(Guid.NewGuid(), new string('a', 4097))).IsValid.Should().BeFalse();
+        validador.Validate(new MensajeAsesorPeticion(Guid.Empty, "hola")).IsValid.Should().BeFalse();
     }
 }

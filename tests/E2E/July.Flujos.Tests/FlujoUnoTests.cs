@@ -165,7 +165,7 @@ public sealed partial class FlujoUnoTests(Plataforma plataforma) : IClassFixture
         aceptada.StatusCode.Should().Be(HttpStatusCode.OK);
         using var escrito = await asesor.PostAsJsonAsync(
             new Uri($"{ruta}/mensajes", UriKind.Relative),
-            new { contenido = "Soy tu asesora, te ayudo." },
+            new { idMensaje = Guid.NewGuid(), contenido = "Soy tu asesora, te ayudo." },
             Cancelacion
         );
         escrito.StatusCode.Should().Be(HttpStatusCode.OK);

@@ -45,7 +45,7 @@ Si MS-08 falla o no publica líneas, July dice que no puede mostrarlas y ofrece 
 | `1·26f` | un asesor | Volver al menú → `1·24`; aceptación → `1·28f` (DERIVADA) |
 | `1·24e`, `1·37k` | información general, sin MS-03 | Acepto → `1·24` (o `1·18` si el aviso cambió) |
 
-El retiro del consentimiento se atiende desde cualquier paso posterior a aceptar, también `1·26f` y DERIVADA → `1·37k`.
+El retiro del consentimiento se atiende desde cualquier paso posterior a aceptar, también `1·26f` y DERIVADA → `1·37k`. Si MS-03 falla o responde `DESCONOCIDA`, basta con que el texto pida retirar o revocar el consentimiento o la autorización, sin negarlo (R2).
 
 ## Configuración
 
@@ -66,6 +66,7 @@ Criterios de SCRUM-33: **C1** decide el siguiente paso con cada `MensajeRecibido
 | Preguntas frecuentes, lead registrado | U `Una_pregunta_frecuente…`, `Con_el_lead_registrado…` | C1 |
 | Derivación (A6) y DERIVADA | U `Pedir_un_asesor…`, `Derivada_guarda…` | C3, C5 |
 | Retiro (A11) | U `El_retiro_se_registra…`, `Derivada_tambien_admite_el_retiro` | C1 |
+| Retiro sin comprensión (R2) | U `Sin_comprension_el_retiro_evidente…`, `Sin_comprension_solo_cuenta…`, `En_el_aviso_no_hay_consentimiento…`, `Otra_intencion_de_MS03_manda…` | C1 |
 | Audio e imagen (A2) | U `Audio_o_imagen…` | C1 |
 | Fallos, reintentos y plantilla faltante | U `Un_mensaje_repetido…`, `Un_fallo_de_MS04…`, `Sin_una_plantilla…`; I `Del_saludo_al_numero…` | C1 |
 | Datos personales fuera de registros, avisos y outbox | U `Los_registros_no_llevan…`; I `Del_saludo_al_numero…` | — |
@@ -73,6 +74,7 @@ Criterios de SCRUM-33: **C1** decide el siguiente paso con cada `MensajeRecibido
 | `AceptarDerivacionManejador` | U `Aceptar_traspasa…`, `Solo_se_acepta…`; I `Dos_aceptaciones_simultaneas…`; E `El_asesor_ve_acepta_y_escribe…` | C4 |
 | `ObtenerConversacionManejador` | U `Ver_la_conversacion…`; E `Otro_asesor…` | C3, C4 |
 | `EnviarMensajeAsesorManejador` | U `El_asesor_asignado_escribe…`, `Escribir_sin_ser_el_asignado…` | C4 |
+| Repetir con el mismo `idMensaje` | U `Repetir_el_mensaje_del_asesor…`, `El_identificador_de_un_mensaje_de_otra…`, `Si_una_repeticion_simultanea…`; E `Repetir_el_mensaje_responde_200…`; I `Dos_envios_simultaneos…` | C4 |
 | `TraspasarLeadManejador` y su consumidor | U `La_asignacion_aceptada…`; I `La_asignacion_aceptada_traspasa…` | C4 |
 | `PublicarPlantillaManejador`, vigentes y validadores | U `Publicar_guarda…`, `Publicar_valida…`, `Publicar_sin_un_colaborador…`; E `Publicar_con_un_sub…`; I `Publicar_deja_una_sola_vigente…`; E `El_Administrador_publica…` | C2 |
 | Modelos (`Conversacion`, `Mensaje`, `PlantillaMensaje`) | U `ModelosYValidadoresTests` | — |
@@ -93,6 +95,5 @@ Criterios de SCRUM-33: **C1** decide el siguiente paso con cada `MensajeRecibido
 - La ficha que ve el asesor es solo lo que MS-02 conoce; la completa es de MS-11.
 - `etiquetarOrigen()` recibe etiqueta y código (propuesta B-06).
 - Textos fijos en código (confirmación de línea, número de seguimiento, derivación, retiro, traspaso): solo el guion, el aviso y los menús son publicables. Las opciones «Acepto», «No acepto», «Sí», «No» y «Volver al menú» son fijas.
-- `POST /v1/conversaciones/{id}/mensajes` no es idempotente.
 - El mensaje de un asesor se envía aunque el prospecto haya retirado el consentimiento: falta definir la regla.
 - Migración de EF Core provisional (PO-04, SCRUM-52).

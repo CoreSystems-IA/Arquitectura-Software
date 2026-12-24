@@ -23,7 +23,10 @@ public static class EnviarMensajeAsesorEndpoint
                 ) =>
                     (
                         await manejador
-                            .HandleAsync(new(id, usuario.IdColaborador(), peticion.Contenido!), cancelacion)
+                            .HandleAsync(
+                                new(id, usuario.IdColaborador(), peticion.IdMensaje, peticion.Contenido!),
+                                cancelacion
+                            )
                             .ConfigureAwait(false)
                     ).AHttp()
             )

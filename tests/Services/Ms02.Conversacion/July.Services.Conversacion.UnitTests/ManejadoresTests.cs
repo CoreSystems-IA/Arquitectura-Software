@@ -204,6 +204,55 @@ public sealed class ManejadoresTests
         plantillas.Plantillas.Should().HaveCount(antes);
     }
 
+    [Fact]
+    public async Task Repetir_el_mensaje_del_asesor_lo_devuelve_sin_enviarlo_otra_vez_aunque_MS04_este_caido()
+    {
+        var c = Sembrar(Pasos.Derivada);
+        c.Traspasar(_asesor);
+        var id = Guid.NewGuid();
+
+        var primero = await EscribirAsync(c.IdConversacion, _asesor, id);
+        _prospectos.Falla = new HttpRequestException("caído");
+        var segundo = await EscribirAsync(c.IdConversacion, _asesor, id);
+
+        primero.Valor.IdMensaje.Should().Be(id);
+        segundo.Valor.Should().BeEquivalentTo(primero.Valor);
+        _publicador.Enviados.Should().ContainSingle().Which.IdMensaje.Should().Be(id);
+        _repositorio.Guardados.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task El_identificador_de_un_mensaje_de_otra_conversacion_o_de_otro_emisor_es_conflicto()
+    {
+        var c = Sembrar(Pasos.Derivada);
+        c.Traspasar(_asesor);
+        var otra = Sembrar(Pasos.Derivada);
+        otra.Traspasar(_asesor);
+        var id = Guid.NewGuid();
+        await EscribirAsync(c.IdConversacion, _asesor, id);
+
+        var ajena = await EscribirAsync(otra.IdConversacion, _asesor, id);
+        var delProspecto = await EscribirAsync(c.IdConversacion, _asesor, c.Historial[0].IdMensaje);
+
+        ajena.Error.Codigo.Should().Be("MS02.MENSAJE_EXISTENTE");
+        delProspecto.Error.Codigo.Should().Be("MS02.MENSAJE_EXISTENTE");
+        _publicador.Enviados.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task Si_una_repeticion_simultanea_gana_el_guardado_devuelve_el_mensaje()
+    {
+        var c = Sembrar(Pasos.Derivada);
+        c.Traspasar(_asesor);
+        _repositorio.Choca = true;
+        _repositorio.GanaElRepetido = true;
+        var id = Guid.NewGuid();
+
+        var resultado = await EscribirAsync(c.IdConversacion, _asesor, id);
+
+        resultado.Valor.IdMensaje.Should().Be(id);
+    }
+
     private Conversacion Sembrar(string paso, TipoCanal canal = TipoCanal.Whatsapp)
     {
         var c = Conversacion.Abrir(Guid.NewGuid(), canal, Convert.FromHexString(Datos.Huella), DateTimeOffset.UtcNow);
@@ -216,9 +265,9 @@ public sealed class ManejadoresTests
     private Task<Result<Dtos.V1.ConversacionDto>> AceptarAsync(Guid conversacion, Guid asesor) =>
         new AceptarDerivacionManejador(_repositorio, _publicador).HandleAsync(new(conversacion, asesor), Cancelacion);
 
-    private Task<Result<Dtos.V1.MensajeDto>> EscribirAsync(Guid conversacion, Guid asesor) =>
+    private Task<Result<Dtos.V1.MensajeDto>> EscribirAsync(Guid conversacion, Guid asesor, Guid? idMensaje = null) =>
         new EnviarMensajeAsesorManejador(_repositorio, Salida).HandleAsync(
-            new(conversacion, asesor, "Buenos días"),
+            new(conversacion, asesor, idMensaje ?? Guid.NewGuid(), "Buenos días"),
             Cancelacion
         );
 }

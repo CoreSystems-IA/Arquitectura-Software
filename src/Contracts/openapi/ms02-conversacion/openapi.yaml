@@ -73,15 +73,16 @@ paths:
     parameters:
       - $ref: '#/components/parameters/Id'
     post:
-      summary: El asesor asignado escribe al prospecto por su canal (paso 31f). No es idempotente.
+      summary: El asesor asignado escribe al prospecto por su canal (paso 31f). Repetir con el mismo idMensaje no envía dos veces.
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [contenido]
+              required: [idMensaje, contenido]
               properties:
+                idMensaje: { type: string, format: uuid, description: Lo elige quien llama. }
                 contenido: { type: string, minLength: 1, maxLength: 4096 }
       responses:
         '200':

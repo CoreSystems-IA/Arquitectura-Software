@@ -116,6 +116,9 @@ public sealed class ConversacionesEnMemoria : IConversacionRepositorio
     /// <summary>El próximo guardado pierde la carrera contra otra petición.</summary>
     public bool Choca { get; set; }
 
+    /// <summary>Con <see cref="Choca"/>: quien ganó fue una repetición del mismo mensaje.</summary>
+    public bool GanaElRepetido { get; set; }
+
     public int Guardados { get; private set; }
 
     public Task<Conversacion?> ObtenerAsync(Guid idConversacion, CancellationToken cancelacion) =>
@@ -133,6 +136,13 @@ public sealed class ConversacionesEnMemoria : IConversacionRepositorio
 
     public Task<bool> ExisteMensajeAsync(string idExterno, CancellationToken cancelacion) =>
         Task.FromResult(Conversaciones.SelectMany(c => c.Historial).Any(m => m.IdExterno == idExterno));
+
+    public Task<Mensaje?> ObtenerMensajeAsync(Guid idMensaje, CancellationToken cancelacion) =>
+        Task.FromResult(
+            Choca && !GanaElRepetido
+                ? null
+                : Conversaciones.SelectMany(c => c.Historial).FirstOrDefault(m => m.IdMensaje == idMensaje)
+        );
 
     public void Agregar(Conversacion conversacion) => Conversaciones.Add(conversacion);
 

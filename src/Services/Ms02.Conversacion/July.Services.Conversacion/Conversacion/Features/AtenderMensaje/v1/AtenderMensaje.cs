@@ -108,6 +108,23 @@ public sealed partial class AtenderMensajeManejador(
     private static bool Es(string eleccion, string opcion) =>
         PlantillaMensaje.Palabras(eleccion).SequenceEqual(PlantillaMensaje.Palabras(opcion));
 
+    private static bool PideRetiro(string texto)
+    {
+        var palabras = PlantillaMensaje.Palabras(texto).ToList();
+        return palabras.Exists(p => p is "consentimiento" or "autorizacion")
+            && palabras
+                .Where(
+                    (p, i) =>
+                        (
+                            p.StartsWith("retir", StringComparison.Ordinal)
+                            || p.StartsWith("revoc", StringComparison.Ordinal)
+                        )
+                        && !(i > 0 && palabras[i - 1] == "no")
+                        && !(i > 1 && palabras[i - 2] == "no" && palabras[i - 1] is "quiero" or "deseo")
+                )
+                .Any();
+    }
+
     [LoggerMessage(Level = LogLevel.Warning, Message = "MS-03 no respondió ({Tipo}).")]
     private static partial void SinComprension(ILogger registro, string tipo);
 
@@ -342,9 +359,10 @@ public sealed partial class AtenderMensajeManejador(
         CancellationToken cancelacion
     )
     {
+        IntencionRespuesta detectada;
         try
         {
-            return await comprension
+            detectada = await comprension
                 .DetectarAsync(conversacion.IdConversacion, texto, cancelacion)
                 .ConfigureAwait(false);
         }
@@ -352,8 +370,13 @@ public sealed partial class AtenderMensajeManejador(
         {
             // Solo el tipo: el mensaje de la excepción puede traer el texto.
             SinComprension(registro, ex.GetType().Name);
-            return new(Intencion.Desconocida, null);
+            detectada = new(Intencion.Desconocida, null);
         }
+
+        // R2: MS-03 también responde DESCONOCIDA cuando fallan su modelo o su catálogo; el retiro no depende de él.
+        return detectada.Intencion == Intencion.Desconocida && PideRetiro(texto)
+            ? new(Intencion.RetirarConsentimiento, null)
+            : detectada;
     }
 
     private async Task RepetirAsync(Turno turno, CancellationToken cancelacion)

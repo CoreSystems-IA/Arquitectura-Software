@@ -43,11 +43,12 @@ public sealed class Mensaje
         IEnumerable<string>? adjuntos = null,
         string? idExterno = null,
         Guid? colaboradorEmisor = null,
-        Guid? colaboradorDestino = null
+        Guid? colaboradorDestino = null,
+        Guid? idMensaje = null
     ) =>
         new()
         {
-            IdMensaje = Guid.CreateVersion7(),
+            IdMensaje = idMensaje ?? Guid.CreateVersion7(),
             IdExterno = idExterno,
             Emisor = emisor,
             IdColaboradorEmisor = colaboradorEmisor,

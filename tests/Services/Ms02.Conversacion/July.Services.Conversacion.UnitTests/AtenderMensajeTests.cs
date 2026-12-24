@@ -372,6 +372,85 @@ public sealed class AtenderMensajeTests
         _e.Comprension.Textos.Should().HaveCount(llamadas);
     }
 
+    [Theory]
+    [InlineData(Pasos.Menu, false, true)]
+    [InlineData(Pasos.Menu, false, false)]
+    [InlineData(Pasos.ConfirmarLinea, false, true)]
+    [InlineData(Pasos.ConfirmarLinea, false, false)]
+    [InlineData(Pasos.ElegirLinea, false, true)]
+    [InlineData(Pasos.ElegirLinea, false, false)]
+    [InlineData(Pasos.Derivada, false, true)]
+    [InlineData(Pasos.Derivada, false, false)]
+    [InlineData(Pasos.Registrado, false, true)]
+    [InlineData(Pasos.Registrado, false, false)]
+    [InlineData(Pasos.Derivada, true, true)]
+    [InlineData(Pasos.Derivada, true, false)]
+    [InlineData(Pasos.Registrado, true, true)]
+    [InlineData(Pasos.Registrado, true, false)]
+    public async Task Sin_comprension_el_retiro_evidente_se_registra(string paso, bool derivada, bool caido)
+    {
+        await _e.LlegarAsync("Acepto");
+        Conversacion.ProponerLinea("MICRO", Necesidad);
+        Conversacion.GuardarAvance(paso);
+        if (derivada)
+        {
+            Conversacion.Traspasar(Guid.NewGuid());
+        }
+
+        _e.Comprension.Falla = caido ? new HttpRequestException("caído") : null;
+
+        await _e.AtenderAsync(Datos.Recibido("Quiero retirar mi consentimiento"));
+
+        _e.Prospectos.Consentimientos.Last().Should().Be((Conversacion.IdProspecto, false, Datos.VersionAviso));
+        Conversacion.UltimoPaso.Should().Be(Pasos.Retirado);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task En_el_aviso_no_hay_consentimiento_que_retirar_y_se_repite(bool caido)
+    {
+        await _e.LlegarAsync();
+        _e.Comprension.Falla = caido ? new HttpRequestException("caído") : null;
+
+        await _e.AtenderAsync(Datos.Recibido("Quiero retirar mi consentimiento"));
+
+        Conversacion.UltimoPaso.Should().Be(Pasos.Aviso);
+        Ultimo.Opciones.Should().Equal("Acepto", "No acepto");
+        _e.Prospectos.Consentimientos.Should().BeEmpty();
+        _e.Comprension.Textos.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("Revoco la autorización", true)]
+    [InlineData("RETIRO mi consentimiento", true)]
+    [InlineData("ya no quiero seguir, retiro mi consentimiento", true)]
+    [InlineData("no quiero retirar mi consentimiento", false)]
+    [InlineData("no deseo revocar la autorización", false)]
+    [InlineData("no retiro mi consentimiento", false)]
+    [InlineData("quiero retirar mi dinero", false)]
+    public async Task Sin_comprension_solo_cuenta_la_frase_que_pide_el_retiro(string texto, bool retira)
+    {
+        await _e.LlegarAsync("Acepto");
+
+        await _e.AtenderAsync(Datos.Recibido(texto));
+
+        (Conversacion.UltimoPaso == Pasos.Retirado).Should().Be(retira);
+        _e.Prospectos.Consentimientos.Last().Aceptado.Should().Be(!retira);
+    }
+
+    [Fact]
+    public async Task Otra_intencion_de_MS03_manda_sobre_la_mencion_del_retiro()
+    {
+        await _e.LlegarAsync("Acepto");
+        _e.Comprension.Respuesta = new(Intencion.PreguntaFrecuente, null);
+
+        await _e.AtenderAsync(Datos.Recibido("¿Cómo retiro mi consentimiento?"));
+
+        Conversacion.UltimoPaso.Should().Be(Pasos.Menu);
+        _e.Prospectos.Consentimientos.Should().ContainSingle();
+    }
+
     [Fact]
     public async Task Derivada_guarda_el_mensaje_avisa_al_asesor_y_July_no_responde()
     {

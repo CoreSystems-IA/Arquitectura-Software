@@ -15,6 +15,8 @@ public interface IConversacionRepositorio
 
     Task<bool> ExisteMensajeAsync(string idExterno, CancellationToken cancelacion);
 
+    Task<Mensaje?> ObtenerMensajeAsync(Guid idMensaje, CancellationToken cancelacion);
+
     void Agregar(Conversacion conversacion);
 
     /// <summary><c>false</c> si otra petición cambió la conversación; no queda nada pendiente.</summary>

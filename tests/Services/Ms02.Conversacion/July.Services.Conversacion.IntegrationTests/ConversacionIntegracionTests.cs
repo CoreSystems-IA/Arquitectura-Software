@@ -6,7 +6,9 @@ using System.Text.Json;
 using July.BuildingBlocks.Core.Messaging;
 using July.BuildingBlocks.Persistence.Oracle;
 using July.Services.Conversaciones.Contracts;
+using July.Services.Conversaciones.Features;
 using July.Services.Conversaciones.Features.AceptarDerivacion.V1;
+using July.Services.Conversaciones.Features.EnviarMensajeAsesor.V1;
 using July.Services.Conversaciones.Models;
 using July.Services.Conversaciones.Shared.Data;
 using July.Services.Conversaciones.Shared.Extensions;
@@ -306,6 +308,53 @@ public sealed class ConversacionIntegracionTests(OracleFixture oracle, RabbitMqF
     }
 
     [Fact]
+    public async Task Dos_envios_simultaneos_del_mismo_mensaje_dejan_una_fila_y_un_evento()
+    {
+        var asesor = Guid.NewGuid();
+        var c = Nueva(Guid.NewGuid(), Guid.NewGuid().ToString("N"));
+        c.Traspasar(asesor);
+        await ConRepositorioAsync(async r =>
+        {
+            r.Agregar(c);
+            (await r.GuardarAsync(Cancelacion)).Should().BeTrue();
+        });
+        var id = Guid.NewGuid();
+        // Ninguna guarda hasta que las dos hayan visto que el mensaje no existe.
+        var ambas = new TaskCompletionSource();
+        var leidas = 0;
+
+        async Task<Guid> EnviarAsync()
+        {
+            await using var alcance = _host.Services.CreateAsyncScope();
+            var repositorio = new EsperaTrasLeer(
+                alcance.ServiceProvider.GetRequiredService<IConversacionRepositorio>(),
+                () =>
+                {
+                    if (Interlocked.Increment(ref leidas) == 2)
+                    {
+                        ambas.SetResult();
+                    }
+
+                    return ambas.Task;
+                }
+            );
+            var manejador = new EnviarMensajeAsesorManejador(
+                repositorio,
+                alcance.ServiceProvider.GetRequiredService<Salida>()
+            );
+            var resultado = await manejador.HandleAsync(new(c.IdConversacion, asesor, id, "hola"), Cancelacion);
+            return resultado.Valor.IdMensaje;
+        }
+
+        var ids = await Task.WhenAll(EnviarAsync(), EnviarAsync());
+
+        ids.Should().Equal(id, id);
+        (await ConsultarAsync(db => db.Mensajes.CountAsync(m => m.IdMensaje == id, Cancelacion))).Should().Be(1);
+        var outbox = await ConsultarAsync(db => db.Outbox.Select(m => m.Contenido).ToListAsync(Cancelacion));
+        outbox.Should().ContainSingle(m => m.Contains(id.ToString()));
+    }
+
+    [Fact]
     public async Task La_asignacion_aceptada_traspasa_avisa_por_WhatsApp_y_una_inexistente_va_a_fallidos()
     {
         var c = await SembrarAsync(Pasos.Registrado);
@@ -488,6 +537,17 @@ public sealed class ConversacionIntegracionTests(OracleFixture oracle, RabbitMqF
 
         public Task<bool> ExisteMensajeAsync(string idExterno, CancellationToken cancelacion) =>
             real.ExisteMensajeAsync(idExterno, cancelacion);
+
+        public async Task<Mensaje?> ObtenerMensajeAsync(Guid idMensaje, CancellationToken cancelacion)
+        {
+            var leido = await real.ObtenerMensajeAsync(idMensaje, cancelacion);
+            if (leido is null)
+            {
+                await esperar();
+            }
+
+            return leido;
+        }
 
         public void Agregar(Conversacion conversacion) => real.Agregar(conversacion);
 

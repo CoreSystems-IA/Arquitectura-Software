@@ -25,7 +25,8 @@ public sealed class Salida(
         string texto,
         IReadOnlyList<string>? opciones,
         CancellationToken cancelacion,
-        Guid? asesor = null
+        Guid? asesor = null,
+        Guid? idMensaje = null
     )
     {
         ArgumentNullException.ThrowIfNull(conversacion);
@@ -36,7 +37,8 @@ public sealed class Salida(
             texto,
             reloj.GetUtcNow(),
             opciones,
-            colaboradorEmisor: asesor
+            colaboradorEmisor: asesor,
+            idMensaje: idMensaje
         );
         conversacion.RegistrarMensaje(mensaje);
         await publicador
@@ -83,6 +85,11 @@ internal static class Errores
     public static readonly Error NoDerivada = Error.Conflicto(
         "MS02.CONVERSACION_NO_DERIVADA",
         "La conversación no espera a un asesor."
+    );
+
+    public static readonly Error MensajeExistente = Error.Conflicto(
+        "MS02.MENSAJE_EXISTENTE",
+        "Ese identificador de mensaje ya está en uso."
     );
 
     public static readonly Error Concurrencia = Error.Conflicto(
