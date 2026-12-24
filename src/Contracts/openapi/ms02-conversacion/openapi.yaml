@@ -1,0 +1,155 @@
+# Propuesta para Arquitectura (SCRUM-28). API del panel: JWT interno con rol ASESOR o ADMINISTRADOR; el
+# identificador del colaborador es el sub del token.
+openapi: 3.1.0
+info:
+  title: July · MS-02 Conversación
+  version: 1.0.0
+security:
+  - jwtInterno: []
+paths:
+  /v1/plantillas:
+    post:
+      summary: El Administrador publica una versión de guion, menú o pregunta frecuente; la anterior deja de estar vigente.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tipo, version, texto]
+              properties:
+                tipo: { $ref: '#/components/schemas/TipoPlantilla' }
+                clave: { type: [string, 'null'], maxLength: 120, description: Obligatoria solo en PREGUNTA_FRECUENTE. }
+                version: { type: string, maxLength: 20 }
+                texto: { type: string, maxLength: 4000 }
+                opciones: { type: array, items: { type: string, maxLength: 120 } }
+                plantillaProveedor:
+                  type: [string, 'null']
+                  maxLength: 120
+                  description: Obligatoria en RETOMA, RECORDATORIO y REACTIVACION.
+      responses:
+        '200':
+          description: La versión publicada.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Plantilla' }
+        '400': { $ref: '../comun/errores.yaml#/components/responses/Validacion' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '409': { $ref: '../comun/errores.yaml#/components/responses/Conflicto' }
+  /v1/plantillas/vigentes:
+    get:
+      summary: Las versiones vigentes (rol ADMINISTRADOR).
+      responses:
+        '200':
+          description: Las vigentes.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Plantilla' } }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+  /v1/conversaciones/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      summary: Historial y datos de la ficha que MS-02 conoce. Solo si espera a un asesor o es del que consulta.
+      responses:
+        '200': { $ref: '#/components/responses/Conversacion' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+  /v1/conversaciones/{id}/aceptacion:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      summary: El asesor acepta la derivación (CU-08 flujo 1, pasos 27f a 30f).
+      responses:
+        '200': { $ref: '#/components/responses/Conversacion' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+        '409': { $ref: '../comun/errores.yaml#/components/responses/Conflicto' }
+  /v1/conversaciones/{id}/mensajes:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      summary: El asesor asignado escribe al prospecto por su canal (paso 31f). No es idempotente.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [contenido]
+              properties:
+                contenido: { type: string, minLength: 1, maxLength: 4096 }
+      responses:
+        '200':
+          description: El mensaje guardado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Mensaje' }
+        '400': { $ref: '../comun/errores.yaml#/components/responses/Validacion' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+        '409': { $ref: '../comun/errores.yaml#/components/responses/Conflicto' }
+        '502': { $ref: '../comun/errores.yaml#/components/responses/Externo' }
+components:
+  securitySchemes:
+    jwtInterno: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+  responses:
+    Conversacion:
+      description: La conversación, sin teléfono ni cédula del prospecto.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Conversacion' }
+  schemas:
+    TipoPlantilla:
+      type: string
+      enum: [BIENVENIDA, AVISO_PRIVACIDAD, MENU, MENU_BASICO, PREGUNTA_FRECUENTE, RETOMA, RECORDATORIO, REACTIVACION]
+    Plantilla:
+      type: object
+      required: [idPlantilla, tipo, version, texto, opciones, publicadoEn]
+      properties:
+        idPlantilla: { type: string, format: uuid }
+        tipo: { $ref: '#/components/schemas/TipoPlantilla' }
+        clave: { type: [string, 'null'] }
+        version: { type: string }
+        texto: { type: string }
+        opciones: { type: array, items: { type: string } }
+        plantillaProveedor: { type: [string, 'null'] }
+        publicadoEn: { type: string, format: date-time }
+    Mensaje:
+      type: object
+      required: [idMensaje, emisor, tipo, contenido, opciones, adjuntos, fechaHora]
+      properties:
+        idMensaje: { type: string, format: uuid }
+        emisor: { type: string, enum: [PROSPECTO, JULY, ASESOR, COLABORADOR] }
+        tipo: { type: string, enum: [TEXTO, AUDIO, IMAGEN, PLANTILLA, AVISO] }
+        contenido: { type: string }
+        opciones: { type: array, items: { type: string } }
+        adjuntos: { type: array, items: { type: string } }
+        fechaHora: { type: string, format: date-time }
+    Conversacion:
+      type: object
+      required: [idConversacion, canal, estado, ficha, historial]
+      properties:
+        idConversacion: { type: string, format: uuid }
+        canal: { type: string, enum: [WHATSAPP, WEB] }
+        estado: { type: string, enum: [ACTIVA, EN_COLA, DERIVADA, ABANDONADA, CERRADA] }
+        campanaCodigo: { type: [string, 'null'] }
+        ficha:
+          type: object
+          description: Solo lo que MS-02 conoce; la ficha completa es de MS-11.
+          properties:
+            linea: { type: [string, 'null'] }
+            necesidad: { type: [string, 'null'] }
+            numeroSeguimiento: { type: [string, 'null'] }
+        historial: { type: array, items: { $ref: '#/components/schemas/Mensaje' } }

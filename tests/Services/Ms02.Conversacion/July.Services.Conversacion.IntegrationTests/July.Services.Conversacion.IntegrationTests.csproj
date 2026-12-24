@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>July.Services.Conversaciones.IntegrationTests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\src\Services\Ms02.Conversacion\July.Services.Conversacion\July.Services.Conversacion.csproj" />
+    <ProjectReference Include="..\July.Services.Conversacion.TestShared\July.Services.Conversacion.TestShared.csproj" />
+    <ProjectReference Include="..\..\..\Shared\Tests.Shared\Tests.Shared.csproj" />
+  </ItemGroup>
+</Project>

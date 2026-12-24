@@ -1,0 +1,102 @@
+using FluentValidation;
+using July.BuildingBlocks.Core.Cqrs;
+using July.BuildingBlocks.Messaging.RabbitMQ;
+using July.BuildingBlocks.Persistence.Oracle;
+using July.BuildingBlocks.Security.Cifrado;
+using July.BuildingBlocks.Security.Jwt;
+using July.Services.Conversaciones.Contracts;
+using July.Services.Conversaciones.Data;
+using July.Services.Conversaciones.Dtos.V1;
+using July.Services.Conversaciones.Features;
+using July.Services.Conversaciones.Features.AceptarDerivacion.V1;
+using July.Services.Conversaciones.Features.AtenderMensaje.V1;
+using July.Services.Conversaciones.Features.EnviarMensajeAsesor.V1;
+using July.Services.Conversaciones.Features.ObtenerConversacion.V1;
+using July.Services.Conversaciones.Features.ObtenerPlantillasVigentes.V1;
+using July.Services.Conversaciones.Features.PublicarPlantilla.V1;
+using July.Services.Conversaciones.Features.TraspasarLead.V1;
+using July.Services.Conversaciones.Shared.Clients;
+using July.Services.Conversaciones.Shared.Data;
+using July.Services.Shared.Recursos;
+using July.Services.Shared.Seguridad;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
+
+namespace July.Services.Conversaciones.Shared.Extensions;
+
+public static class ConversacionExtensions
+{
+    /// <summary>Todo MS-02: casos de uso, Oracle, clientes HTTP, cifrado, mensajería y JWT interno.</summary>
+    public static IHostApplicationBuilder AddConversacion(this IHostApplicationBuilder builder)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        var configuracion = builder.Configuration;
+        builder.Services.AddConversacionCasosDeUso();
+        builder.Services.AddSingleton<IProveedorLlaves>(new ProveedorLlavesConfiguracion(configuracion));
+        builder.Services.AddSingleton<CifradorColumna>();
+        builder.Services.AddJulyOracle<ConversacionDbContext>(configuracion, NombresRecursos.Esquemas.Ms02);
+        builder.Services.AddScoped<IConversacionRepositorio, ConversacionRepositorio>();
+        builder.Services.AddScoped<IPlantillaRepositorio, PlantillaRepositorio>();
+
+        // Los POST son repetibles (idempotentes en el destino): vale la resiliencia de ServiceDefaults.
+        builder.Services.AddHttpClient<IProspectos, ProspectosHttp>(c =>
+            Configurar(c, NombresRecursos.Servicios.Ms04Prospectos, 10)
+        );
+        builder.Services.AddHttpClient<ILeads, LeadsHttp>(c => Configurar(c, NombresRecursos.Servicios.Ms05Leads, 10));
+        builder.Services.AddHttpClient<IComprension, ComprensionHttp>(c =>
+            Configurar(c, NombresRecursos.Servicios.Ms03Comprension, 15)
+        );
+        builder.Services.AddHttpClient<ICatalogoLineas, CatalogoLineasHttp>(c =>
+            Configurar(c, NombresRecursos.Servicios.Ms08Catalogo, 5)
+        );
+
+        builder.Services.AddJulyMensajeria<ConversacionDbContext>(configuracion);
+        builder.Services.AddHostedService<MensajeRecibidoConsumidor<ConversacionDbContext>>();
+        builder.Services.AddHostedService<AsignacionAceptadaConsumidor<ConversacionDbContext>>();
+        builder.Services.AddJulyJwtInterno(configuracion);
+        return builder;
+    }
+
+    /// <summary>Manejadores y validadores, sin infraestructura: las pruebas la sustituyen por dobles.</summary>
+    public static IServiceCollection AddConversacionCasosDeUso(this IServiceCollection servicios)
+    {
+        servicios.TryAddSingleton(TimeProvider.System);
+        servicios.AddScoped<Salida>();
+        servicios.AddScoped<ICommandHandler<AtenderMensajeComando, bool>, AtenderMensajeManejador>();
+        servicios.AddScoped<ICommandHandler<TraspasarLeadComando, bool>, TraspasarLeadManejador>();
+        servicios.AddScoped<ICommandHandler<AceptarDerivacionComando, ConversacionDto>, AceptarDerivacionManejador>();
+        servicios.AddScoped<ICommandHandler<EnviarMensajeAsesorComando, MensajeDto>, EnviarMensajeAsesorManejador>();
+        servicios.AddScoped<
+            IQueryHandler<ObtenerConversacionConsulta, ConversacionDto>,
+            ObtenerConversacionManejador
+        >();
+        servicios.AddScoped<ICommandHandler<PublicarPlantillaComando, PlantillaDto>, PublicarPlantillaManejador>();
+        servicios.AddScoped<
+            IQueryHandler<ObtenerPlantillasVigentesConsulta, IReadOnlyList<PlantillaDto>>,
+            ObtenerPlantillasVigentesManejador
+        >();
+        servicios.AddSingleton<IValidator<MensajeAsesorPeticion>, MensajeAsesorValidador>();
+        servicios.AddSingleton<IValidator<PublicarPlantillaPeticion>, PublicarPlantillaValidador>();
+        return servicios;
+    }
+
+    /// <summary>API del panel: los roles salen del JWT interno.</summary>
+    public static IEndpointRouteBuilder MapConversacionEndpoints(this IEndpointRouteBuilder rutas)
+    {
+        rutas.MapPublicarPlantilla().RequireAuthorization(p => p.RequireRole(RolesPanel.Administrador));
+        rutas.MapObtenerPlantillasVigentes().RequireAuthorization(p => p.RequireRole(RolesPanel.Administrador));
+        rutas.MapObtenerConversacion().RequireAuthorization(p => p.RequireRole(RolesPanel.Asesor));
+        rutas.MapAceptarDerivacion().RequireAuthorization(p => p.RequireRole(RolesPanel.Asesor));
+        rutas.MapEnviarMensajeAsesor().RequireAuthorization(p => p.RequireRole(RolesPanel.Asesor));
+        return rutas;
+    }
+
+    private static void Configurar(HttpClient cliente, string servicio, int segundos)
+    {
+        cliente.BaseAddress = new Uri($"https+http://{servicio}");
+        cliente.Timeout = TimeSpan.FromSeconds(segundos);
+    }
+}

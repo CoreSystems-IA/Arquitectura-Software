@@ -1,0 +1,51 @@
+# Propuesta para Arquitectura (SCRUM-28). Eventos que publica MS-02; sin el contenido de los mensajes. Sus
+# comandos ms01.enviar-mensaje y ms13.enviar-aviso se describen en los contratos de MS-01 y MS-13.
+asyncapi: 3.0.0
+info:
+  title: July · eventos de MS-02 Conversación
+  version: 1.0.0
+defaultContentType: application/json
+channels:
+  ConversacionIniciada:
+    address: ms02.conversacion-iniciada
+    description: Primer mensaje de un prospecto por un canal (CU-08 flujo 1, paso 5).
+    messages:
+      ConversacionIniciada:
+        traits:
+          - $ref: '../comun/evento.yaml#/components/messageTraits/EventoJuly'
+        payload:
+          allOf:
+            - $ref: '../comun/evento.yaml#/components/schemas/EventoBase'
+            - type: object
+              required: [idConversacion, idProspecto, canal]
+              properties:
+                idConversacion: { type: string, format: uuid }
+                idProspecto: { type: string, format: uuid }
+                canal: { type: string, enum: [WHATSAPP, WEB] }
+  ConversacionDerivada:
+    address: ms02.conversacion-derivada
+    description: El prospecto pidió un asesor (paso 26f).
+    messages:
+      ConversacionDerivada:
+        traits:
+          - $ref: '../comun/evento.yaml#/components/messageTraits/EventoJuly'
+        payload:
+          allOf:
+            - $ref: '../comun/evento.yaml#/components/schemas/EventoBase'
+            - type: object
+              required: [idConversacion, idProspecto, canal]
+              properties:
+                idConversacion: { type: string, format: uuid }
+                idProspecto: { type: string, format: uuid }
+                canal: { type: string, enum: [WHATSAPP, WEB] }
+operations:
+  publicarConversacionIniciada:
+    action: send
+    channel: { $ref: '#/channels/ConversacionIniciada' }
+    traits:
+      - $ref: '../comun/evento.yaml#/components/operationTraits/ExchangeJuly'
+  publicarConversacionDerivada:
+    action: send
+    channel: { $ref: '#/channels/ConversacionDerivada' }
+    traits:
+      - $ref: '../comun/evento.yaml#/components/operationTraits/ExchangeJuly'

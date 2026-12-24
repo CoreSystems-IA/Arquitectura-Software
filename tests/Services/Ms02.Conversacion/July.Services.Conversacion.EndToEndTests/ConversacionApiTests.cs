@@ -1,0 +1,218 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
+using July.BuildingBlocks.Core.Messaging;
+using July.BuildingBlocks.Security.Cifrado;
+using July.Services.Conversaciones.Contracts;
+using July.Services.Conversaciones.Models;
+using July.Services.Conversaciones.Shared.Extensions;
+using July.Services.Conversaciones.TestShared;
+using July.Services.Shared.Enumeraciones;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Tests.Shared.Api;
+using Tests.Shared.Contratos;
+using Tests.Shared.Seguridad;
+
+namespace July.Services.Conversaciones.EndToEndTests;
+
+/// <summary>La API del panel de MS-02 con dobles en sus puertos.</summary>
+public sealed class ConversacionApiTests : IAsyncLifetime
+{
+    private const string Audiencia = "ms02-conversacion";
+
+    private readonly ConversacionesEnMemoria _repositorio = new();
+    private readonly PlantillasEnMemoria _plantillas = new();
+    private readonly PublicadorEnMemoria _publicador = new();
+    private ApiEnMemoria _api = null!;
+
+    private static CancellationToken Cancelacion => TestContext.Current.CancellationToken;
+
+    public async ValueTask InitializeAsync()
+    {
+        _api = await ApiEnMemoria.IniciarAsync(
+            Audiencia,
+            builder =>
+            {
+                builder.AddServiceDefaults();
+                builder.Services.AddConversacionCasosDeUso();
+                builder.Services.AddSingleton(Datos.Cifrador);
+                builder.Services.AddSingleton<IConversacionRepositorio>(_repositorio);
+                builder.Services.AddSingleton<IPlantillaRepositorio>(_plantillas);
+                builder.Services.AddSingleton<IProspectos>(new ProspectosDoble());
+                builder.Services.AddSingleton<IEventPublisher>(_publicador);
+            },
+            app =>
+            {
+                app.MapConversacionEndpoints();
+                app.MapDefaultEndpoints();
+            }
+        );
+        Como(RolColaborador.Asesor);
+    }
+
+    public ValueTask DisposeAsync() => _api.DisposeAsync();
+
+    [Fact]
+    public async Task El_asesor_ve_acepta_y_escribe_sin_recibir_telefono_ni_cedula()
+    {
+        var c = Sembrar();
+        var ruta = $"/v1/conversaciones/{c.IdConversacion}";
+
+        var vista = await EnviarAsync(HttpMethod.Get, ruta);
+        var aceptada = await EnviarAsync(HttpMethod.Post, $"{ruta}/aceptacion");
+        var enviado = await EnviarAsync(HttpMethod.Post, $"{ruta}/mensajes", new { contenido = "Buenos días" });
+
+        vista.StatusCode.Should().Be(HttpStatusCode.OK);
+        var texto = await vista.Content.ReadAsStringAsync(Cancelacion);
+        texto.Should().NotContain(Datos.Telefono).And.NotContain("telefono").And.NotContain("cedula");
+        var cuerpo = JsonDocument.Parse(texto).RootElement;
+        cuerpo.GetProperty("ficha").GetProperty("linea").GetString().Should().Be("MICRO");
+        cuerpo.GetProperty("historial")[0].GetProperty("emisor").GetString().Should().Be("PROSPECTO");
+        (await aceptada.Content.ReadFromJsonAsync<JsonElement>(Cancelacion))
+            .GetProperty("estado")
+            .GetString()
+            .Should()
+            .Be("DERIVADA");
+        var mensaje = await enviado.Content.ReadAsStringAsync(Cancelacion);
+        enviado.StatusCode.Should().Be(HttpStatusCode.OK);
+        mensaje.Should().Contain("ASESOR").And.NotContain(Datos.Telefono);
+        _publicador.Enviados.Single().TelefonoCifrado.Should().NotContain(Datos.Telefono);
+    }
+
+    [Fact]
+    public async Task Otro_asesor_recibe_409_al_aceptar_y_404_al_ver_o_escribir()
+    {
+        var c = Sembrar();
+        var ruta = $"/v1/conversaciones/{c.IdConversacion}";
+        await EnviarAsync(HttpMethod.Post, $"{ruta}/aceptacion");
+        Como(RolColaborador.Asesor);
+
+        await (await EnviarAsync(HttpMethod.Post, $"{ruta}/aceptacion")).DebeSerProblemaAsync(
+            HttpStatusCode.Conflict,
+            "MS02.CONVERSACION_NO_DERIVADA",
+            Cancelacion
+        );
+        foreach (
+            var respuesta in new[]
+            {
+                await EnviarAsync(HttpMethod.Get, ruta),
+                await EnviarAsync(HttpMethod.Post, $"{ruta}/mensajes", new { contenido = "hola" }),
+            }
+        )
+        {
+            await respuesta.DebeSerProblemaAsync(
+                HttpStatusCode.NotFound,
+                "MS02.CONVERSACION_NO_ENCONTRADA",
+                Cancelacion
+            );
+        }
+    }
+
+    [Fact]
+    public async Task El_Administrador_publica_y_consulta_las_vigentes()
+    {
+        Como(RolColaborador.Administrador);
+        var cuerpo = new
+        {
+            tipo = "PREGUNTA_FRECUENTE",
+            clave = "horario",
+            version = "v3",
+            texto = "De 8 a 17.",
+        };
+
+        var publicada = await EnviarAsync(HttpMethod.Post, "/v1/plantillas", cuerpo);
+        var vigentes = await EnviarAsync(HttpMethod.Get, "/v1/plantillas/vigentes");
+        _plantillas.VersionRepetida = true;
+        var repetida = await EnviarAsync(HttpMethod.Post, "/v1/plantillas", cuerpo);
+
+        publicada.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await vigentes.Content.ReadAsStringAsync(Cancelacion)).Should().Contain("PREGUNTA_FRECUENTE");
+        await repetida.DebeSerProblemaAsync(HttpStatusCode.Conflict, "MS02.VERSION_EXISTENTE", Cancelacion);
+    }
+
+    [Fact]
+    public async Task Publicar_con_un_sub_que_no_es_un_colaborador_es_403_y_no_guarda()
+    {
+        _api.Autenticar(TokensPrueba.Para(RolColaborador.Administrador, Audiencia, sujeto: "no-es-un-guid"));
+        var antes = _plantillas.Plantillas.Count;
+
+        var respuesta = await EnviarAsync(
+            HttpMethod.Post,
+            "/v1/plantillas",
+            new
+            {
+                tipo = "PREGUNTA_FRECUENTE",
+                clave = "horario",
+                version = "v3",
+                texto = "De 8 a 17.",
+            }
+        );
+
+        await respuesta.DebeSerProblemaAsync(HttpStatusCode.Forbidden, "MS02.SIN_COLABORADOR", Cancelacion);
+        _plantillas.Plantillas.Should().HaveCount(antes);
+    }
+
+    [Theory]
+    [InlineData("/v1/plantillas", "{}", RolColaborador.Administrador)]
+    [InlineData("/v1/plantillas", "{mal", RolColaborador.Administrador)]
+    [InlineData("/v1/plantillas", "{\"tipo\":\"OTRO\"}", RolColaborador.Administrador)]
+    [InlineData("/v1/conversaciones/11111111-1111-1111-1111-111111111111/mensajes", "{}", RolColaborador.Asesor)]
+    public async Task Una_peticion_no_valida_es_400(string ruta, string cuerpo, RolColaborador rol)
+    {
+        Como(rol);
+        using var contenido = new StringContent(cuerpo, Encoding.UTF8, "application/json");
+
+        var respuesta = await _api.Cliente.PostAsync(new Uri(ruta, UriKind.Relative), contenido, Cancelacion);
+
+        await respuesta.DebeSerProblemaAsync(HttpStatusCode.BadRequest, "MS02.VALIDACION", Cancelacion);
+    }
+
+    [Fact]
+    public async Task Sin_token_es_401_y_con_otro_rol_403()
+    {
+        var c = Sembrar();
+        var ruta = $"/v1/conversaciones/{c.IdConversacion}";
+        (HttpMethod Metodo, string Ruta, RolColaborador Ajeno)[] operaciones =
+        [
+            (HttpMethod.Get, ruta, RolColaborador.Administrador),
+            (HttpMethod.Post, $"{ruta}/aceptacion", RolColaborador.Marketing),
+            (HttpMethod.Post, $"{ruta}/mensajes", RolColaborador.JefeComercial),
+            (HttpMethod.Post, "/v1/plantillas", RolColaborador.Asesor),
+            (HttpMethod.Get, "/v1/plantillas/vigentes", RolColaborador.Asesor),
+        ];
+
+        foreach (var (metodo, destino, ajeno) in operaciones)
+        {
+            _api.Autenticar(null);
+            (await EnviarAsync(metodo, destino)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+            Como(ajeno);
+            (await EnviarAsync(metodo, destino)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+            _api.Autenticar(TokensPrueba.ParaServicio("ms12-asignacion", Audiencia));
+            (await EnviarAsync(metodo, destino)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        }
+
+        c.Estado.Should().Be(EstadoConversacion.Activa);
+    }
+
+    [Fact]
+    public void Los_endpoints_coinciden_con_el_contrato() =>
+        _api.Operaciones().Should().BeEquivalentTo(ContratoOpenApi.Operaciones(Audiencia));
+
+    private void Como(RolColaborador rol) => _api.Autenticar(TokensPrueba.Para(rol, Audiencia));
+
+    private Conversacion Sembrar()
+    {
+        var c = Conversacion.Abrir(Guid.NewGuid(), TipoCanal.Whatsapp, null, DateTimeOffset.UtcNow);
+        c.RegistrarMensaje(Mensaje.Crear(Emisor.Prospecto, TipoMensaje.Texto, "hola", DateTimeOffset.UtcNow));
+        c.ProponerLinea("MICRO", "Capital");
+        c.GuardarAvance(Pasos.Derivada);
+        _repositorio.Agregar(c);
+        return c;
+    }
+
+    private Task<HttpResponseMessage> EnviarAsync(HttpMethod metodo, string ruta, object? cuerpo = null) =>
+        _api.EnviarAsync(metodo, ruta, cuerpo, Cancelacion);
+}

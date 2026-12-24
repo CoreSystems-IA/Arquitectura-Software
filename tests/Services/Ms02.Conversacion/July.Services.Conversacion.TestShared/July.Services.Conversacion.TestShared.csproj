@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Dobles de los puertos de MS-02 y datos ficticios. -->
+  <PropertyGroup>
+    <RootNamespace>July.Services.Conversaciones.TestShared</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\src\Services\Ms02.Conversacion\July.Services.Conversacion\July.Services.Conversacion.csproj" />
+  </ItemGroup>
+</Project>

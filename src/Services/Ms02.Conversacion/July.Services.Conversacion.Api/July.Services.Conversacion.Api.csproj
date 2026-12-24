@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- Host de MS-02: solo compone. -->
+  <ItemGroup>
+    <ProjectReference Include="..\July.Services.Conversacion\July.Services.Conversacion.csproj" />
+  </ItemGroup>
+</Project>

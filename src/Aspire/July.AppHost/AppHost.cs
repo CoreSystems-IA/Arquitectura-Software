@@ -57,14 +57,14 @@ var ms04 = Servicio(
 );
 ms04.WithEnvironment("Cifrado__Llaves__1", llaveCifrado).WithEnvironment("Cifrado__LlaveIndice", llaveIndice);
 
-Servicio(
+var ms05 = Servicio(
     NombresRecursos.Servicios.Ms05Leads,
     "../../Services/Ms05.Leads/July.Services.Leads.Api",
     NombresRecursos.Esquemas.Ms05
 );
 
 // MS-03 no tiene estado: sin esquema de Oracle.
-Servicio(
+var ms03 = Servicio(
     NombresRecursos.Servicios.Ms03Comprension,
     "../../Services/Ms03.Comprension/July.Services.Comprension.Api"
 );
@@ -80,6 +80,18 @@ Servicio(
     .WithEnvironment("Canales__OmitirFirmaWebhook", "true")
     .WithReference(redis)
     .WaitFor(redis);
+
+// MS-02 orquesta: llama a MS-03, MS-04 y MS-05 (MS-08 aún no existe) y comparte las llaves de MS-04.
+Servicio(
+        NombresRecursos.Servicios.Ms02Conversacion,
+        "../../Services/Ms02.Conversacion/July.Services.Conversacion.Api",
+        NombresRecursos.Esquemas.Ms02
+    )
+    .WithEnvironment("Cifrado__Llaves__1", llaveCifrado)
+    .WithEnvironment("Cifrado__LlaveIndice", llaveIndice)
+    .WithReference(ms03)
+    .WithReference(ms04)
+    .WithReference(ms05);
 
 _ = vault;
 

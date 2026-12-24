@@ -1,0 +1,30 @@
+# Propuesta para Arquitectura (SCRUM-28). MS-12 aún no existe y SAD-03 no nombra este evento: solo lo que consume
+# MS-02 para traspasar la conversación (CU-08 flujo 3, pasos 19 a 24).
+asyncapi: 3.0.0
+info:
+  title: July · eventos de MS-12 Asignación y seguimiento
+  version: 0.1.0
+defaultContentType: application/json
+channels:
+  AsignacionAceptada:
+    address: ms12.asignacion-aceptada
+    description: El asesor aceptó el lead.
+    messages:
+      AsignacionAceptada:
+        traits:
+          - $ref: '../comun/evento.yaml#/components/messageTraits/EventoJuly'
+        payload:
+          allOf:
+            - $ref: '../comun/evento.yaml#/components/schemas/EventoBase'
+            - type: object
+              required: [idLead, idConversacion, idAsesor]
+              properties:
+                idLead: { type: string, format: uuid }
+                idConversacion: { type: string, format: uuid }
+                idAsesor: { type: string, format: uuid }
+operations:
+  publicarAsignacionAceptada:
+    action: send
+    channel: { $ref: '#/channels/AsignacionAceptada' }
+    traits:
+      - $ref: '../comun/evento.yaml#/components/operationTraits/ExchangeJuly'
