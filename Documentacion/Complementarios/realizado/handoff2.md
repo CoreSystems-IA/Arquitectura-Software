@@ -1,6 +1,6 @@
 # Handoff · Backend del flujo 1 (épica SCRUM-8)
 
-**ID:** REA-05 · **Versión:** 1.0 · **Fecha:** 2026-12-24 · **Estado:** Borrador  
+**ID:** REA-05 · **Versión:** 1.1 · **Fecha:** 2026-12-24 · **Estado:** Borrador  
 **Deriva de:** [PLA-04 · Prompt para desarrollar el backend por épicas](../planes/prompt-backend-por-epicas.md)
 
 Resumen para retomar el trabajo del 2026-12-24.
@@ -94,14 +94,11 @@ El detalle de cada servicio está en la sección «Pendiente» de su `README.md`
 
 ## 5. Qué falló y por qué
 
-**Errores del backend sin corregir** (Backend; empezar por aquí en `handoff-review`)
+**Errores del backend: resueltos** el 2026-12-24 en esta misma rama. Comprobación completa posterior: 642 pruebas correctas, 0 fallidas, 0 omitidas.
 
-1. **MS-02: si MS-03 no responde, el retiro del consentimiento no se registra (regla R2).** `DetectarAsync`, en [`AtenderMensaje.cs`](../../../src/Services/Ms02.Conversacion/July.Services.Conversacion/Conversacion/Features/AtenderMensaje/v1/AtenderMensaje.cs), convierte cualquier fallo de MS-03 en intención DESCONOCIDA.
-   - Con un asesor avisado o asignado (`1·26f` o DERIVADA), July no contesta nada y el retiro se pierde. En los demás pasos ofrece las líneas de crédito.
-   - Se encontró al revisar la rama, después de la comprobación final. Ninguna prueba lo cubre: `Con_MS03_caido_se_ofrecen_las_lineas` solo prueba un pedido de crédito.
-   - Corrección propuesta: que MS-02 reconozca el retiro sin MS-03 cuando este falla, con pruebas en `1·18`, `1·28g`, `1·26f` y DERIVADA.
-2. **MS-04: dos altas simultáneas con el mismo identificador devuelven 500.** Falta tratar el choque de clave única, como hace MS-05. El reintento de quien llama lo resuelve, así que no se pierden datos.
-3. **MS-02: `POST /v1/conversaciones/{id}/mensajes` no es idempotente.** Si el panel repite la petición, el prospecto recibe dos veces el mensaje del asesor.
+1. **MS-02: el retiro del consentimiento ya no depende de MS-03 (regla R2).** Se perdía si MS-03 no respondía y también si respondía `DESCONOCIDA`, que es lo que devuelve cuando fallan su modelo o su catálogo. En los dos casos, MS-02 reconoce por sí mismo las frases que piden retirar o revocar el consentimiento o la autorización. Límite: sin MS-03 no reconoce otras formas de pedirlo, como «borren mis datos».
+2. **MS-04: dos altas simultáneas con el mismo identificador** ya no devuelven 500: las dos reciben el mismo prospecto.
+3. **MS-02: `POST /v1/conversaciones/{id}/mensajes` es idempotente.** El cuerpo lleva `idMensaje`, obligatorio, que elige quien llama. Es un cambio del contrato propuesto (SCRUM-28).
 
 **Pendiente de una decisión del usuario**
 
@@ -134,7 +131,7 @@ El detalle de cada servicio está en la sección «Pendiente» de su `README.md`
 
 ## 6. Siguiente paso
 
-1. Ejecutar `handoff-review` en `SCRUM-8-backend-flujo-1`: corregir y probar los errores 1, 2 y 3 de la sección 5, y volver a correr la comprobación completa de la sección 6 de PLA-04.
+1. Hecho el 2026-12-24: los errores 1, 2 y 3 de la sección 5 están corregidos y probados.
 2. Seguir con la épica **SCRUM-9 (flujo 2)**, etapa 2 de SAD-07: SCRUM-94 (MS-02) → 40 (MS-08) → 37 (MS-06) → 39 (MS-07) → 41 (MS-09) → 42 (MS-10) → 38 (MS-02). La rama `SCRUM-9-backend-flujo-2` sale de `origin/main` si esta rama ya se fusionó; si no, de `SCRUM-8-backend-flujo-1`. **Resultado verificable:** prueba del flujo 2 completo.
 3. Cambiar estos dobles por el servicio real cuando exista:
 
