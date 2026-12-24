@@ -1,0 +1,216 @@
+# Propuesta para Arquitectura (SCRUM-28). Solo servicio a servicio: el JWT interno lleva azp =
+# ms02-conversacion (el GET de la solicitud admite además ms09-precalificacion).
+openapi: 3.1.0
+info:
+  title: July · MS-06 Solicitud de crédito
+  version: 0.1.0
+security:
+  - jwtInterno: []
+paths:
+  /v1/solicitudes:
+    post:
+      summary: iniciar (CU-08 flujo 2, pasos 2 y 3). Una solicitud por lead.
+      description: >-
+        El identificador lo elige quien llama. Si el lead ya tiene solicitud se devuelve esa. El mismo
+        idSolicitud con otro lead es 409 MS06.SOLICITUD_EXISTENTE.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [idSolicitud, idLead, idProspecto, linea]
+              properties:
+                idSolicitud: { type: string, format: uuid }
+                idLead: { type: string, format: uuid }
+                idProspecto: { type: string, format: uuid }
+                linea: { type: string, pattern: '^[A-Z0-9_]{1,20}$' }
+      responses:
+        '200': { $ref: '#/components/responses/Solicitud' }
+        '400': { $ref: '../comun/errores.yaml#/components/responses/Validacion' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '409': { $ref: '../comun/errores.yaml#/components/responses/Conflicto' }
+        '503': { $ref: '../comun/errores.yaml#/components/responses/NoDisponible' }
+  /v1/solicitudes/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      summary: Los datos guardados. No incluye la identidad, que es de MS-04.
+      responses:
+        '200': { $ref: '#/components/responses/Solicitud' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+  /v1/solicitudes/{id}/campo-pendiente:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      summary: campoPendiente (pasos 4, 5, 12, 13, 22 y 23).
+      responses:
+        '200':
+          description: El siguiente dato que falta pedir; nulo si la captura está completa.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [campoPendiente]
+                properties:
+                  campoPendiente: { $ref: '#/components/schemas/CampoPendiente' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+        '503': { $ref: '../comun/errores.yaml#/components/responses/NoDisponible' }
+  /v1/solicitudes/{id}/datos:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      summary: registrarDato (pasos 8, 9, 16, 17, 17b, 26, 27, 32d y 33d).
+      description: Guarda los datos válidos y devuelve el motivo de los demás. La identidad se registra en MS-04.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [datos]
+              properties:
+                datos:
+                  type: array
+                  minItems: 1
+                  description: Sin repetir campo.
+                  items:
+                    type: object
+                    required: [campo, valor]
+                    properties:
+                      campo: { type: string, enum: [MONTO, PLAZO, DESTINO, INGRESOS_MENSUALES, ACTIVIDAD_ECONOMICA] }
+                      valor: { type: string, maxLength: 1000, description: 'Como lo escribe el prospecto.' }
+      responses:
+        '200':
+          description: Lo que no se guardó, con su motivo, y lo que falta.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [errores, campoPendiente]
+                properties:
+                  errores:
+                    type: array
+                    items:
+                      type: object
+                      required: [campo, motivo]
+                      properties:
+                        campo: { type: string }
+                        motivo: { type: string }
+                  campoPendiente: { $ref: '#/components/schemas/CampoPendiente' }
+        '400': { $ref: '../comun/errores.yaml#/components/responses/Validacion' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+        '409': { $ref: '../comun/errores.yaml#/components/responses/Conflicto' }
+        '503': { $ref: '../comun/errores.yaml#/components/responses/NoDisponible' }
+  /v1/solicitudes/{id}/resumen:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      summary: resumir (pasos 28 y 29). Lleva datos de identidad; no se registra.
+      responses:
+        '200':
+          description: El texto que el prospecto confirma.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [resumen]
+                properties:
+                  resumen: { type: string }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+        '409': { $ref: '../comun/errores.yaml#/components/responses/Conflicto' }
+        '503': { $ref: '../comun/errores.yaml#/components/responses/NoDisponible' }
+  /v1/solicitudes/{id}/confirmacion:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      summary: actualizarEstado(CONFIRMADA) (pasos 32 y 33). Publica SolicitudConfirmada; repetir no.
+      responses:
+        '200': { $ref: '#/components/responses/Solicitud' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+        '409': { $ref: '../comun/errores.yaml#/components/responses/Conflicto' }
+        '503': { $ref: '../comun/errores.yaml#/components/responses/NoDisponible' }
+  /v1/solicitudes/{id}/linea:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      summary: Cambia la línea vigente (flujo 2, A9).
+      description: >-
+        En captura borra el monto o el plazo que no caben, para volver a pedirlos. Confirmada los conserva y
+        devuelve el motivo.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [linea]
+              properties:
+                linea: { type: string, pattern: '^[A-Z0-9_]{1,20}$' }
+      responses:
+        '200':
+          description: La solicitud y, si está confirmada y algo no cabe, el motivo.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [solicitud, motivo]
+                properties:
+                  solicitud: { $ref: '#/components/schemas/Solicitud' }
+                  motivo: { type: [string, 'null'] }
+        '400': { $ref: '../comun/errores.yaml#/components/responses/Validacion' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+        '409': { $ref: '../comun/errores.yaml#/components/responses/Conflicto' }
+        '503': { $ref: '../comun/errores.yaml#/components/responses/NoDisponible' }
+components:
+  securitySchemes:
+    jwtInterno:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+  responses:
+    Solicitud:
+      description: La solicitud.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Solicitud' }
+  schemas:
+    CampoPendiente:
+      type: [string, 'null']
+      enum: [MONTO, PLAZO, DESTINO, NOMBRES, CEDULA, CORREO, TELEFONO, INGRESOS_MENSUALES, ACTIVIDAD_ECONOMICA, null]
+    Solicitud:
+      type: object
+      required: [idSolicitud, idLead, idProspecto, linea, estado, creadaEn]
+      properties:
+        idSolicitud: { type: string, format: uuid }
+        idLead: { type: string, format: uuid }
+        idProspecto: { type: string, format: uuid }
+        linea: { type: string }
+        monto: { type: [number, 'null'] }
+        plazo: { type: [integer, 'null'] }
+        destino: { type: [string, 'null'] }
+        ingresosMensuales: { type: [number, 'null'] }
+        ingresosOrigen: { type: [string, 'null'], enum: [DECLARADO, null] }
+        actividadEconomica: { type: [string, 'null'] }
+        actividadOrigen: { type: [string, 'null'], enum: [DECLARADO, null] }
+        estado: { type: string, enum: [EN_CAPTURA, CONFIRMADA, EN_RESOLUCION, APROBADA, NEGADA] }
+        creadaEn: { type: string, format: date-time }

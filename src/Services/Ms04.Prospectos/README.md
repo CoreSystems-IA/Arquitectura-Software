@@ -31,7 +31,7 @@ Los espacios de nombres omiten el segmento `Prospecto` para no chocar con la cla
 
 ## API
 
-JWT interno; el claim `azp` debe ser `ms02-conversacion` (el `GET` admite también `ms09-precalificacion`).
+JWT interno; el claim `azp` debe ser `ms02-conversacion` (el `GET` admite también `ms06-solicitud` y `ms09-precalificacion`).
 
 | Operación | Cuerpo | Errores propios |
 |---|---|---|
@@ -77,7 +77,7 @@ Clases de prueba: `ProspectoTests`, `ManejadoresTests`, `ValidadoresYCoreTests` 
 | `ConsentimientoValidador` | `El_validador_de_consentimiento…` | CA1 |
 | `IdentidadValidador` | `El_validador_de_identidad…` | CA3 |
 | `SistemaCoreSimulado` | `El_core_simulado_valida…`, `El_core_simulado_completa…` | CA3, CA4 |
-| Los cinco endpoints | `El_recorrido_completo…`, `Una_peticion_no_valida…`, `Un_prospecto_que_no_existe…`, `Sin_consentimiento_es_409…`, `Si_el_core_no_responde…`, `Sin_token_es_401…`, `MS09_solo_puede_leer`, `Los_endpoints_coinciden…` | CA1 a CA4 |
+| Los cinco endpoints | `El_recorrido_completo…`, `Una_peticion_no_valida…`, `Un_prospecto_que_no_existe…`, `Sin_consentimiento_es_409…`, `Si_el_core_no_responde…`, `Sin_token_es_401…`, `MS06_y_MS09_solo_pueden_leer`, `Los_endpoints_coinciden…` | CA1 a CA4 |
 | `ProspectoRepositorio.ObtenerAsync`, `GuardarAsync` | `Todas_las_columnas…`, `Un_prospecto_sin_datos…`, `El_cambio_y_el_evento…` | CA1, CA5 |
 | `ProspectoRepositorio.CrearAsync` | `Dos_altas_simultaneas…` | CA1 |
 | `ProspectoRepositorio.BuscarPorTelefonoWhatsappAsync` | `Busca_por_telefono…` | CA5 |

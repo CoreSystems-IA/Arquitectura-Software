@@ -22,6 +22,8 @@ public sealed record Error(string Codigo, string Mensaje, TipoError Tipo)
     public static Error Prohibido(string codigo, string mensaje) => new(codigo, mensaje, TipoError.Prohibido);
 
     public static Error Externo(string codigo, string mensaje) => new(codigo, mensaje, TipoError.Externo);
+
+    public static Error NoDisponible(string codigo, string mensaje) => new(codigo, mensaje, TipoError.NoDisponible);
 }
 
 /// <summary>Clase de error; el host la traduce a un estado HTTP.</summary>
@@ -34,4 +36,5 @@ public enum TipoError
     NoEncontrado = 404,
     Conflicto = 409,
     Externo = 502,
+    NoDisponible = 503,
 }

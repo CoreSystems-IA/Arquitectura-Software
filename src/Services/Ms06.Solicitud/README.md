@@ -1,31 +1,97 @@
 # MS-06 · Solicitud de crédito
 
-> **Estado:** solo organización. El código se crea en la **etapa 2** (flujo 2 de CU-08: captura, simulación y precalificación), según [SAD-07, sección 10](../../../Documentacion/Complementarios/planes/plan-organizacion-monorepositorio.md#10-plan-de-migración-por-etapas).
+> **Estado:** **construido** para el flujo 2 (SCRUM-37) según [PLA-04](../../../Documentacion/Complementarios/planes/prompt-backend-por-epicas.md). La orquestación que lo usa desde la conversación es de MS-02 (SCRUM-38).
 
-Guarda lo que declara el prospecto (ingresos, actividad, monto, plazo y destino) y valida formatos y rangos con MS-08. Registra el escenario elegido en MS-07, el resultado que publica MS-09 y, al final, los documentos y la resolución del Comité.
+Guarda lo que declara el prospecto (monto, plazo, destino, ingresos y actividad) y lo valida con las reglas de la línea de MS-08. La identidad no se guarda aquí: se lee de MS-04. El escenario elegido en MS-07 (SCRUM-39), el resultado de MS-09 (SCRUM-41) y los documentos y la resolución (flujo 3) aún no están.
 
 | Campo | Valor |
 |---|---|
 | Ficha completa | [SAD-03, sección 2](../../../Documentacion/Arquitectura/3-vista-de-desarrollo/microservicios-july.md#2-tabla-resumen-de-microservicios) |
 | Tipo | Núcleo |
 | Capacidad | 2.1 Perfilamiento |
-| Datos propios | `solicitud_credito`, `solicitud_factor`, `solicitud_documento` |
+| Datos propios | `solicitud_credito` (`solicitud_factor` y `solicitud_documento`, en historias posteriores) |
 | Esquema de Oracle | `ms06` |
-| Sistemas externos | — |
-| Eventos que publica | `SolicitudConfirmada`, `EscenarioElegido`, `DocumentosRecibidos` |
+| Sistemas externos | — (lee MS-04 y MS-08) |
+| Eventos que publica | `SolicitudConfirmada` (`EscenarioElegido` y `DocumentosRecibidos`, en historias posteriores) |
 | Desplegable | imagen `ms06-solicitud`, host `July.Services.Solicitud.Api` ([SAD-07, sección 6](../../../Documentacion/Complementarios/planes/plan-organizacion-monorepositorio.md#6-un-desplegable-por-microservicio)) |
 | Responsable | Backend ([SAD-06, sección 11](../../../Documentacion/Arquitectura/3-vista-de-desarrollo/vista-de-desarrollo-july.md#11-reparto-del-trabajo)) |
 
-## Qué va en esta carpeta
+## Qué hay en esta carpeta
 
 ```text
 Ms06.Solicitud/
-├── July.Services.Solicitud/          proyecto del servicio en Vertical Slice (SAD-07, sección 5)
-│   ├── <Clase de CLS-01>/        Models, ValueObjects, Features/<CasoDeUso>/v1, Contracts, Data, Dtos, Exceptions
-│   └── Shared/                   Data (DbContext del esquema, outbox), Clients, Extensions
-├── July.Services.Solicitud.Api/      host ASP.NET Core: solo compone
-├── Dockerfile
-└── Dockerfile.dev
+├── July.Services.Solicitud/
+│   ├── SolicitudCredito/  Models, ValueObjects, Features/<Caso>/v1, Contracts, Data, Dtos/v1
+│   └── Shared/            Clients (MS-04, MS-08), Data (DbContext, migraciones), Extensions
+├── July.Services.Solicitud.Api/   host: solo compone
+└── Dockerfile             docker build -f src/Services/Ms06.Solicitud/Dockerfile .
 ```
 
-Sus pruebas van en `tests/Services/Ms06.Solicitud/`, su contrato en `src/Contracts/` y su chart en `deployments/helm/ms06-solicitud/`.
+Los espacios de nombres son `July.Services.Solicitudes.*`, sin el segmento `SolicitudCredito`, para no chocar con la clase. Pruebas en `tests/Services/Ms06.Solicitud/`; contratos en `src/Contracts/openapi/ms06-solicitud/` y `src/Contracts/asyncapi/ms06-solicitud/`.
+
+## API y eventos
+
+| Operación | Quién | Respuesta y errores |
+|---|---|---|
+| `POST /v1/solicitudes` {`idSolicitud`, `idLead`, `idProspecto`, `linea`} | MS-02 | La solicitud; la del lead si ya existe. 409 `MS06.LINEA_NO_VIGENTE`, `MS06.SOLICITUD_EXISTENTE` |
+| `GET /v1/solicitudes/{id}` | MS-02, MS-09 | Lo guardado, sin llamar a otros; 404 `MS06.SOLICITUD_NO_ENCONTRADA` |
+| `GET …/{id}/campo-pendiente` | MS-02 | `campoPendiente` o nulo |
+| `PUT …/{id}/datos` {`datos`: [{`campo`, `valor`}]} | MS-02 | `errores` por campo y `campoPendiente`. 400 si el campo es de identidad, repetido o desconocido; 409 `MS06.SOLICITUD_CONFIRMADA` |
+| `GET …/{id}/resumen` | MS-02 | `resumen`; 409 `MS06.CAPTURA_INCOMPLETA` con el campo que falta |
+| `POST …/{id}/confirmacion` | MS-02 | La solicitud CONFIRMADA; publica `SolicitudConfirmada` una vez |
+| `PUT …/{id}/linea` {`linea`} | MS-02 | `solicitud` y `motivo` (solo si está confirmada y algo no cabe) |
+
+Si MS-04 o MS-08 no responden: 503 `MS06.PROSPECTOS_NO_DISPONIBLE` o `MS06.CATALOGO_NO_DISPONIBLE`, sin guardar nada. 409 `MS06.SOLICITUD_CAMBIO` si tres escrituras seguidas chocan.
+
+- A MS-04 solo se le pregunta cuando monto, plazo y destino ya están.
+- El dinero admite «5000», «$5.000», «5,000.50», «1.400,50», «5000 dólares» y «5 mil»; el plazo, «24», «24 meses» y «2 años». Lo dudoso no se adivina: se devuelve el motivo.
+- Todo lo que cambia es token de concurrencia: quien llega segundo relee.
+
+## Configuración
+
+| Clave | Qué es |
+|---|---|
+| `ConnectionStrings:ms06`, `ConnectionStrings:rabbitmq` | Oracle y RabbitMQ |
+| `JwtInterno:Autoridad`, `JwtInterno:Audiencia` | JWT interno |
+
+MS-04 y MS-08 se resuelven por descubrimiento de servicios (`https+http://ms04-prospectos`, `…ms08-catalogo`). En `Development` el servicio aplica sus migraciones al arrancar.
+
+## Función, prueba y criterio
+
+C1: formatos y rangos se validan con las reglas de la línea en MS-08. C2: la cédula se valida en el core a través de MS-04 (la que MS-04 guarda ya pasó por el core; aquí no se registra). C3: se publica `SolicitudConfirmada`.
+
+Clases de prueba: `LecturaValoresTests`, `SolicitudCreditoTests`, `ManejadoresTests`, `ClientesHttpTests` (unitarias), `SolicitudIntegracionTests` (integración), `SolicitudApiTests` (extremo a extremo), `DependenciasTests`; pactos en `tests/Contrato/`.
+
+| Función | Prueba | Criterio |
+|---|---|---|
+| `LecturaValores.Dinero`, `Plazo` | `Lee_el_dinero`, `No_adivina_el_dinero`, `Lee_el_plazo`, `No_adivina_el_plazo` | C1 |
+| `SolicitudCredito.Iniciar` | `Paso_2_abre_en_captura` | — |
+| `SolicitudCredito.CampoPendiente` | `Pasos_4_12_y_22…` | — |
+| `SolicitudCredito.RegistrarDatoAsync` | `Pasos_8_9_26_y_27…`, `A2_…`, `Los_textos…`, `C1_monto_y_plazo…`, `La_identidad_no…` | C1, C2 |
+| `SolicitudCredito.Resumir` | `Paso_28_resume…`, `No_resume_una_captura…` | — |
+| `SolicitudCredito.ActualizarEstado` | `Paso_32_confirma…`, `No_confirma_incompleta…` | C3 |
+| `SolicitudCredito.CambiarLinea` | `A9_en_captura…`, `A9_confirmada…` | C1 |
+| `IniciarSolicitudManejador` y validador | `Paso_2_inicia…`, `El_mismo_identificador…`, `No_inicia…`, `Iniciar_relee…`, `El_validador_de_inicio` | C1 |
+| Consultas (solicitud, campo pendiente, resumen) | `Las_consultas…404`, `Obtener_no_llama…`, `Paso_4_…`, `Paso_28_…`, `No_resume_incompleta…` | C2 |
+| `RegistrarDatosManejador` y validador | `Paso_8_…`, `Paso_32d_…`, `Sin_linea_vigente…`, `Si_MS04_o_MS08…`, `Registrar_relee…`, `El_validador_de_datos…`, `Registrar_datos_guarda_contra_Oracle` | C1 |
+| `ConfirmarSolicitudManejador` | `C3_confirmar…`, `Dos_confirmaciones…`, `No_confirma…`, `Una_confirmada…`, `Tras_varios_choques…` | C3 |
+| `CambiarLineaManejador` y validador | `A9_…`, `La_misma_linea…`, `El_validador_de_linea` | C1 |
+| Endpoints, permisos y errores | `El_recorrido_completo…`, `Un_cuerpo_no_valido…`, `…no_existe_es_404`, `Los_conflictos…`, `Si_MS08_o_MS04…503`, `Sin_token…`, `MS09_solo_puede_leer…`, `Los_endpoints_coinciden…` | C1, C3 |
+| `ProspectosHttp`, `CatalogoLineasHttp` | `ClientesHttpTests`; `MS04_cumple_el_pacto_con_MS06`, `MS08_cumple_el_pacto_con_MS06` | C1, C2 |
+| `SolicitudRepositorio` | `Todas_las_columnas…`, `Un_lead_una_solicitud…`, `Nadie_escribe…` | — |
+| `SolicitudDbContext` (migración, restricciones) | `La_migracion…`, `Las_restricciones_de_DAT_02…` | — |
+| `SolicitudConfirmada` por outbox | `Dos_confirmaciones_simultaneas_publican_un_solo_evento` | C3 |
+| `AddSolicitud` | `AddSolicitud_registra…` y todo `SolicitudIntegracionTests` | — |
+
+`Program.cs` no tiene prueba automática.
+
+## Pendiente para Arquitectura
+
+- `ID_PROSPECTO` y `LINEA_CODIGO` no están en DAT-02; CLS-01 guarda la línea en el Lead. `solicitud_credito` no tiene claves foráneas a otros esquemas y todavía solo las columnas de esta historia.
+- MS-06 no guarda identidad (DAT-02 la pone en el prospecto): `campoPendiente()` y `resumir()` la leen de MS-04, y `registrarDato()` no admite esos campos.
+- `iniciar(lead)` de CLS-01 recibe aquí los identificadores, y **no pasa el lead a EN_CAPTURA**: lo coordina MS-02 (SCRUM-38).
+- `actualizarEstado()` solo admite CONFIRMADA; los demás estados son del flujo 3.
+- El cambio de línea (A9) no está en CLS-01; el dato de monto y plazo no vuelve a validarse al confirmar si el catálogo cambió después.
+- 503 es un tipo de error nuevo (`TipoError.NoDisponible`) en `BuildingBlocks.Core`.
+- La API y `SolicitudConfirmada` son contratos propuestos.
+- El token de servicio hacia MS-04 y MS-08 es de Seguridad (SCRUM-62): sin él esas llamadas responden 401 y MS-06 devuelve 503.

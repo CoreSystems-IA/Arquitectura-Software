@@ -1,0 +1,274 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
+using July.BuildingBlocks.Core.Messaging;
+using July.Services.Shared.Enumeraciones;
+using July.Services.Solicitudes.Contracts;
+using July.Services.Solicitudes.Shared.Extensions;
+using July.Services.Solicitudes.TestShared;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Tests.Shared.Api;
+using Tests.Shared.Contratos;
+using Tests.Shared.Seguridad;
+
+namespace July.Services.Solicitudes.EndToEndTests;
+
+/// <summary>La API de MS-06 con dobles en sus puertos.</summary>
+public sealed class SolicitudApiTests : IAsyncLifetime
+{
+    private const string Audiencia = "ms06-solicitud";
+    private const string Ruta = "/v1/solicitudes";
+
+    private readonly PublicadorEnMemoria _publicador = new();
+    private readonly ProspectosFalso _prospectos = new();
+    private readonly CatalogoFalso _lineas = new();
+    private RepositorioEnMemoria _repositorio = null!;
+    private ApiEnMemoria _api = null!;
+
+    private static CancellationToken Cancelacion => TestContext.Current.CancellationToken;
+
+    public async ValueTask InitializeAsync()
+    {
+        _repositorio = new(_publicador);
+        _api = await ApiEnMemoria.IniciarAsync(
+            Audiencia,
+            builder =>
+            {
+                builder.AddServiceDefaults();
+                builder.Services.AddSolicitudCasosDeUso();
+                builder.Services.AddSingleton<ISolicitudRepositorio>(_repositorio);
+                builder.Services.AddSingleton<IProspectos>(_prospectos);
+                builder.Services.AddSingleton<ICatalogoLineas>(_lineas);
+                builder.Services.AddSingleton<IEventPublisher>(_publicador);
+            },
+            app =>
+            {
+                app.MapSolicitudEndpoints();
+                app.MapDefaultEndpoints();
+            }
+        );
+        Como("ms02-conversacion");
+    }
+
+    public ValueTask DisposeAsync() => _api.DisposeAsync();
+
+    [Fact]
+    public async Task El_recorrido_completo_cumple_el_contrato()
+    {
+        var id = Guid.NewGuid();
+        var alta = new
+        {
+            idSolicitud = id,
+            idLead = Guid.NewGuid(),
+            idProspecto = Guid.NewGuid(),
+            linea = "MICRO",
+        };
+        var abierta = await LeerAsync(await EnviarAsync(HttpMethod.Post, Ruta, alta));
+        var repetida = await LeerAsync(await EnviarAsync(HttpMethod.Post, Ruta, alta));
+        var pendiente = await LeerAsync(await EnviarAsync(HttpMethod.Get, $"{Ruta}/{id}/campo-pendiente"));
+
+        var registro = await LeerAsync(
+            await RegistrarAsync(
+                id,
+                ("MONTO", "$5.000"),
+                ("PLAZO", "2 años"),
+                ("DESTINO", "Capital"),
+                ("INGRESOS_MENSUALES", "mucho"),
+                ("ACTIVIDAD_ECONOMICA", "Tienda")
+            )
+        );
+        await LeerAsync(await RegistrarAsync(id, ("INGRESOS_MENSUALES", "1400")));
+        var completa = await LeerAsync(await EnviarAsync(HttpMethod.Get, $"{Ruta}/{id}/campo-pendiente"));
+        var resumen = await LeerAsync(await EnviarAsync(HttpMethod.Get, $"{Ruta}/{id}/resumen"));
+        var confirmada = await LeerAsync(await EnviarAsync(HttpMethod.Post, $"{Ruta}/{id}/confirmacion"));
+        await LeerAsync(await EnviarAsync(HttpMethod.Post, $"{Ruta}/{id}/confirmacion"));
+        var cambio = await LeerAsync(
+            await EnviarAsync(HttpMethod.Put, $"{Ruta}/{id}/linea", new { linea = "VIVIENDA" })
+        );
+        var leida = await LeerAsync(await EnviarAsync(HttpMethod.Get, $"{Ruta}/{id}"));
+
+        repetida.GetRawText().Should().Be(abierta.GetRawText());
+        abierta.GetProperty("estado").GetString().Should().Be("EN_CAPTURA");
+        pendiente.GetProperty("campoPendiente").GetString().Should().Be("MONTO");
+        registro.GetProperty("campoPendiente").GetString().Should().Be("INGRESOS_MENSUALES");
+        registro.GetProperty("errores")[0].GetProperty("campo").GetString().Should().Be("INGRESOS_MENSUALES");
+        registro.GetProperty("errores")[0].GetProperty("motivo").GetString().Should().Contain("ingresos");
+        completa.GetProperty("campoPendiente").ValueKind.Should().Be(JsonValueKind.Null);
+        resumen.GetProperty("resumen").GetString().Should().Contain("Monto: 5.000,00 USD");
+        confirmada.GetProperty("estado").GetString().Should().Be("CONFIRMADA");
+        cambio.GetProperty("motivo").GetString().Should().Be("Monto fuera de Vivienda.");
+        leida.GetRawText().Should().Be(cambio.GetProperty("solicitud").GetRawText());
+        leida
+            .EnumerateObject()
+            .Select(p => p.Name)
+            .Should()
+            .BeEquivalentTo(
+                "idSolicitud",
+                "idLead",
+                "idProspecto",
+                "linea",
+                "monto",
+                "plazo",
+                "destino",
+                "ingresosMensuales",
+                "ingresosOrigen",
+                "actividadEconomica",
+                "actividadOrigen",
+                "estado",
+                "creadaEn"
+            );
+        leida.GetProperty("ingresosOrigen").GetString().Should().Be("DECLARADO");
+        _publicador.Eventos.Should().ContainSingle();
+    }
+
+    [Theory]
+    [InlineData("POST", "", "{}")]
+    [InlineData("POST", "", "{mal")]
+    [InlineData("POST", "", "null")]
+    [InlineData("PUT", "/datos", "{}")]
+    [InlineData("PUT", "/datos", "{\"datos\":[{\"campo\":\"CEDULA\",\"valor\":\"0100000009\"}]}")]
+    [InlineData("PUT", "/datos", "{\"datos\":[{\"campo\":\"OTRO\",\"valor\":\"1\"}]}")]
+    [InlineData("PUT", "/datos", "{\"datos\":[{\"campo\":\"MONTO\",\"valor\":5000}]}")]
+    [InlineData(
+        "PUT",
+        "/datos",
+        "{\"datos\":[{\"campo\":\"MONTO\",\"valor\":\"1\"},{\"campo\":\"MONTO\",\"valor\":\"2\"}]}"
+    )]
+    [InlineData("PUT", "/linea", "{}")]
+    [InlineData("PUT", "/linea", "null")]
+    public async Task Un_cuerpo_no_valido_es_400_Problema(string metodo, string resto, string cuerpo)
+    {
+        var ruta = resto.Length == 0 ? Ruta : $"{Ruta}/{Guid.NewGuid()}{resto}";
+        using var peticion = new HttpRequestMessage(new HttpMethod(metodo), ruta)
+        {
+            Content = new StringContent(cuerpo, Encoding.UTF8, "application/json"),
+        };
+
+        var respuesta = await _api.Cliente.SendAsync(peticion, Cancelacion);
+
+        await respuesta.DebeSerProblemaAsync(HttpStatusCode.BadRequest, "MS06.VALIDACION", Cancelacion);
+    }
+
+    [Theory]
+    [InlineData("GET", "")]
+    [InlineData("GET", "/campo-pendiente")]
+    [InlineData("GET", "/resumen")]
+    [InlineData("POST", "/confirmacion")]
+    public async Task Una_solicitud_que_no_existe_es_404(string metodo, string resto)
+    {
+        var respuesta = await EnviarAsync(new HttpMethod(metodo), $"{Ruta}/{Guid.NewGuid()}{resto}");
+
+        await respuesta.DebeSerProblemaAsync(HttpStatusCode.NotFound, "MS06.SOLICITUD_NO_ENCONTRADA", Cancelacion);
+    }
+
+    [Fact]
+    public async Task Los_conflictos_son_409_Problema()
+    {
+        var incompleta = Sembrar(Datos.Solicitud());
+        var confirmada = await Datos.CompletaAsync();
+        confirmada.ActualizarEstado(EstadoSolicitud.Confirmada);
+        Sembrar(confirmada);
+
+        await (await EnviarAsync(HttpMethod.Get, $"{Ruta}/{incompleta}/resumen")).DebeSerProblemaAsync(
+            HttpStatusCode.Conflict,
+            "MS06.CAPTURA_INCOMPLETA",
+            Cancelacion
+        );
+        await (await RegistrarAsync(confirmada.IdSolicitud, ("MONTO", "600"))).DebeSerProblemaAsync(
+            HttpStatusCode.Conflict,
+            "MS06.SOLICITUD_CONFIRMADA",
+            Cancelacion
+        );
+        await (
+            await EnviarAsync(HttpMethod.Put, $"{Ruta}/{incompleta}/linea", new { linea = "NADA" })
+        ).DebeSerProblemaAsync(HttpStatusCode.Conflict, "MS06.LINEA_NO_VIGENTE", Cancelacion);
+    }
+
+    [Theory]
+    [InlineData(true, "MS06.CATALOGO_NO_DISPONIBLE")]
+    [InlineData(false, "MS06.PROSPECTOS_NO_DISPONIBLE")]
+    public async Task Si_MS08_o_MS04_no_responden_es_503_Problema(bool catalogoCaido, string codigo)
+    {
+        var solicitud = await Datos.CompletaAsync();
+        _repositorio.Sembrar(solicitud);
+        (_lineas.Caido, _prospectos.Caido) = (catalogoCaido, !catalogoCaido);
+        var ruta = $"{Ruta}/{solicitud.IdSolicitud}";
+
+        var resumen = await EnviarAsync(HttpMethod.Get, ruta + "/resumen");
+        var datos = await RegistrarAsync(solicitud.IdSolicitud, ("MONTO", "600"));
+
+        await resumen.DebeSerProblemaAsync(HttpStatusCode.ServiceUnavailable, codigo, Cancelacion);
+        await datos.DebeSerProblemaAsync(HttpStatusCode.ServiceUnavailable, codigo, Cancelacion);
+        _repositorio.Filas[solicitud.IdSolicitud].Monto.Should().Be(5000m);
+    }
+
+    [Theory]
+    [InlineData("POST", "")]
+    [InlineData("GET", "/{id}")]
+    [InlineData("GET", "/{id}/campo-pendiente")]
+    [InlineData("GET", "/{id}/resumen")]
+    [InlineData("PUT", "/{id}/datos")]
+    [InlineData("POST", "/{id}/confirmacion")]
+    [InlineData("PUT", "/{id}/linea")]
+    public async Task Sin_token_es_401_y_otro_servicio_o_rol_es_403(string metodo, string resto)
+    {
+        var ruta = Ruta + resto.Replace("{id}", Guid.NewGuid().ToString(), StringComparison.Ordinal);
+        (string?, HttpStatusCode)[] casos =
+        [
+            (null, HttpStatusCode.Unauthorized),
+            (TokensPrueba.ParaServicio("ms02-conversacion", "otra"), HttpStatusCode.Unauthorized),
+            (TokensPrueba.ParaServicio("ms05-leads", Audiencia), HttpStatusCode.Forbidden),
+            (TokensPrueba.Para(RolColaborador.Administrador, Audiencia), HttpStatusCode.Forbidden),
+        ];
+
+        foreach (var (token, esperado) in casos)
+        {
+            _api.Autenticar(token);
+            (await EnviarAsync(new HttpMethod(metodo), ruta, new { })).StatusCode.Should().Be(esperado);
+        }
+    }
+
+    [Fact]
+    public async Task MS09_solo_puede_leer_la_solicitud()
+    {
+        var id = Sembrar(Datos.Solicitud());
+        Como("ms09-precalificacion");
+
+        (await EnviarAsync(HttpMethod.Get, $"{Ruta}/{id}")).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await EnviarAsync(HttpMethod.Get, $"{Ruta}/{id}/resumen")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await EnviarAsync(HttpMethod.Post, $"{Ruta}/{id}/confirmacion"))
+            .StatusCode.Should()
+            .Be(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public void Los_endpoints_coinciden_con_el_contrato() =>
+        _api.Operaciones().Should().BeEquivalentTo(ContratoOpenApi.Operaciones(Audiencia));
+
+    private static async Task<JsonElement> LeerAsync(HttpResponseMessage respuesta)
+    {
+        respuesta.StatusCode.Should().Be(HttpStatusCode.OK);
+        return await respuesta.Content.ReadFromJsonAsync<JsonElement>(Cancelacion);
+    }
+
+    private Guid Sembrar(Models.SolicitudCredito solicitud)
+    {
+        _repositorio.Sembrar(solicitud);
+        return solicitud.IdSolicitud;
+    }
+
+    private void Como(string servicio) => _api.Autenticar(TokensPrueba.ParaServicio(servicio, Audiencia));
+
+    private Task<HttpResponseMessage> EnviarAsync(HttpMethod metodo, string ruta, object? cuerpo = null) =>
+        _api.EnviarAsync(metodo, ruta, cuerpo, Cancelacion);
+
+    private Task<HttpResponseMessage> RegistrarAsync(Guid id, params (string Campo, string Valor)[] datos) =>
+        EnviarAsync(
+            HttpMethod.Put,
+            $"{Ruta}/{id}/datos",
+            new { datos = datos.Select(d => new { campo = d.Campo, valor = d.Valor }) }
+        );
+}

@@ -11,6 +11,8 @@ using July.Services.Prospectos.Contracts;
 using July.Services.Prospectos.Models;
 using July.Services.Prospectos.Shared.Extensions;
 using July.Services.Shared.Enumeraciones;
+using July.Services.Solicitudes.Contracts;
+using July.Services.Solicitudes.Models;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -24,11 +26,12 @@ using Catalogo = July.Services.Catalogo.TestShared;
 using Comprension = July.Services.Comprension.TestShared;
 using Leads = July.Services.Leads.TestShared;
 using Prospectos = July.Services.Prospectos.TestShared;
+using Solicitud = July.Services.Solicitudes.Shared.Clients;
 
 namespace July.Contrato.Tests;
 
 /// <summary>
-/// Las llamadas HTTP de MS-02 y la de MS-03 a MS-08. El consumidor es su cliente real; el proveedor, la API del servicio en Kestrel con
+/// Las llamadas HTTP de MS-02, la de MS-03 a MS-08 y las de MS-06 a MS-04 y MS-08. El consumidor es su cliente real; el proveedor, la API del servicio en Kestrel con
 /// dobles en sus puertos.
 /// </summary>
 public sealed class ContratosHttpTests
@@ -38,6 +41,7 @@ public sealed class ContratosHttpTests
     private const string Prospectos_ = "ms04-prospectos";
     private const string Leads_ = "ms05-leads";
     private const string Catalogo_ = "ms08-catalogo";
+    private const string Solicitud_ = "ms06-solicitud";
     private const string Necesidad = "Necesito un crédito para mi negocio";
     private const string Version = "v1";
     private const string TelefonoNuevo = "0990000001";
@@ -141,6 +145,114 @@ public sealed class ContratosHttpTests
     [Fact]
     public async Task MS08_cumple_el_pacto_con_MS03() =>
         await VerificarCatalogoAsync(await PactoCatalogoDeComprensionAsync(), Comprension_);
+
+    [Fact]
+    public async Task MS06_fija_lo_que_espera_de_MS04() =>
+        (await PactoProspectosDeSolicitudAsync()).Exists.Should().BeTrue();
+
+    [Fact]
+    public async Task MS06_fija_lo_que_espera_de_MS08() =>
+        (await PactoCatalogoDeSolicitudAsync()).Exists.Should().BeTrue();
+
+    [Fact]
+    public async Task MS04_cumple_el_pacto_con_MS06()
+    {
+        var repositorio = new Prospectos.RepositorioEnMemoria();
+        var sembrado = Prospecto.Crear(Sembrado, TipoCanal.Whatsapp, TelefonoSembrado);
+        sembrado.RegistrarConsentimiento(true, Version);
+        sembrado.RegistrarIdentidad("Ana Prueba", "0100000009", "ana@prueba.ec", null);
+        repositorio.Agregar(sembrado);
+
+        await VerificarAsync(
+            await PactoProspectosDeSolicitudAsync(),
+            Prospectos_,
+            builder =>
+            {
+                builder.Services.AddProspectosCasosDeUso();
+                builder.Services.AddSingleton<IProspectoRepositorio>(repositorio);
+                builder.Services.AddSingleton<ISistemaCore>(new Prospectos.CoreFalso());
+                builder.Services.AddSingleton<IEventPublisher>(new Prospectos.PublicadorEnMemoria());
+            },
+            app => app.MapProspectosEndpoints(),
+            Solicitud_
+        );
+    }
+
+    [Fact]
+    public async Task MS08_cumple_el_pacto_con_MS06() =>
+        await VerificarCatalogoAsync(await PactoCatalogoDeSolicitudAsync(), Solicitud_);
+
+    private static async Task<FileInfo> PactoProspectosDeSolicitudAsync()
+    {
+        var config = Pactos.Configuracion();
+        var pacto = Pact.V4(Solicitud_, Prospectos_, config).WithHttpInteractions();
+        pacto
+            .UponReceiving("la lectura de la identidad")
+            .WithRequest(HttpMethod.Get, $"/v1/prospectos/{Sembrado}")
+            .WillRespond()
+            .WithStatus(HttpStatusCode.OK)
+            .WithJsonBody(
+                new
+                {
+                    nombres = Match.Type("Ana Prueba"),
+                    cedula = Match.Type("0100000009"),
+                    correo = Match.Type("ana@prueba.ec"),
+                    telefono = Match.Type(TelefonoSembrado),
+                }
+            );
+
+        await pacto.VerifyAsync(async servidor =>
+        {
+            using var http = new HttpClient { BaseAddress = servidor.MockServerUri };
+            (await new Solicitud.ProspectosHttp(http).IdentidadAsync(Sembrado, Cancelacion))
+                .Should()
+                .Be(new IdentidadProspecto("Ana Prueba", "0100000009", "ana@prueba.ec", TelefonoSembrado));
+        });
+        return Pactos.Archivo(config, Solicitud_, Prospectos_);
+    }
+
+    private static async Task<FileInfo> PactoCatalogoDeSolicitudAsync()
+    {
+        var config = Pactos.Configuracion();
+        var pacto = Pact.V4(Solicitud_, Catalogo_, config).WithHttpInteractions();
+        pacto
+            .UponReceiving("la línea vigente")
+            .WithRequest(HttpMethod.Get, "/v1/lineas-credito/MICRO")
+            .WillRespond()
+            .WithStatus(HttpStatusCode.OK)
+            .WithJsonBody(new { nombre = Match.Type("Microcrédito"), montoMinimo = Match.Number(500) });
+        pacto
+            .UponReceiving("unas condiciones que valen")
+            .WithRequest(HttpMethod.Get, "/v1/lineas-credito/MICRO/condiciones")
+            .WithQuery("monto", "1000")
+            .WithQuery("plazo", "12")
+            .WillRespond()
+            .WithStatus(HttpStatusCode.OK)
+            .WithJsonBody(new { motivo = (string?)null });
+        pacto
+            .UponReceiving("un monto fuera de la línea")
+            .WithRequest(HttpMethod.Get, "/v1/lineas-credito/MICRO/condiciones")
+            .WithQuery("monto", "100")
+            .WillRespond()
+            .WithStatus(HttpStatusCode.OK)
+            .WithJsonBody(new { motivo = Match.Type("El monto para Microcrédito va de 500 a 20000 dólares.") });
+        pacto
+            .UponReceiving("una línea que no está vigente")
+            .WithRequest(HttpMethod.Get, "/v1/lineas-credito/NADA")
+            .WillRespond()
+            .WithStatus(HttpStatusCode.NotFound);
+
+        await pacto.VerifyAsync(async servidor =>
+        {
+            using var http = new HttpClient { BaseAddress = servidor.MockServerUri };
+            var cliente = new Solicitud.CatalogoLineasHttp(http);
+            (await cliente.ObtenerAsync("MICRO", Cancelacion)).Should().Be(new LineaVigente("Microcrédito", 500));
+            (await cliente.CondicionesAsync("MICRO", 1000, 12, Cancelacion))!.Motivo.Should().BeNull();
+            (await cliente.CondicionesAsync("MICRO", 100, null, Cancelacion))!.Motivo.Should().NotBeNull();
+            (await cliente.ObtenerAsync("NADA", Cancelacion)).Should().BeNull();
+        });
+        return Pactos.Archivo(config, Solicitud_, Catalogo_);
+    }
 
     private static async Task VerificarCatalogoAsync(FileInfo pacto, string consumidor)
     {

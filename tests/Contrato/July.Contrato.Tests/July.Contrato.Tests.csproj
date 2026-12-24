@@ -6,6 +6,7 @@
     <ProjectReference Include="..\..\..\src\Services\Ms03.Comprension\July.Services.Comprension\July.Services.Comprension.csproj" />
     <ProjectReference Include="..\..\..\src\Services\Ms04.Prospectos\July.Services.Prospectos\July.Services.Prospectos.csproj" />
     <ProjectReference Include="..\..\..\src\Services\Ms05.Leads\July.Services.Leads\July.Services.Leads.csproj" />
+    <ProjectReference Include="..\..\..\src\Services\Ms06.Solicitud\July.Services.Solicitud\July.Services.Solicitud.csproj" />
     <ProjectReference Include="..\..\..\src\Services\Ms08.Catalogo\July.Services.Catalogo\July.Services.Catalogo.csproj" />
     <ProjectReference Include="..\..\Services\Ms08.Catalogo\July.Services.Catalogo.TestShared\July.Services.Catalogo.TestShared.csproj" />
     <ProjectReference Include="..\..\Services\Ms01.Canales\July.Services.Canales.TestShared\July.Services.Canales.TestShared.csproj" />

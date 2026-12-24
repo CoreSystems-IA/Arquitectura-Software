@@ -71,6 +71,7 @@ public static class ProspectosExtensions
             .RequireAuthorization(
                 PoliticasJuly.SoloServicios(
                     NombresRecursos.Servicios.Ms02Conversacion,
+                    NombresRecursos.Servicios.Ms06Solicitud,
                     NombresRecursos.Servicios.Ms09Precalificacion
                 )
             );

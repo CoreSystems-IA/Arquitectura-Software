@@ -22,7 +22,7 @@ components:
           example: El monto está fuera del rango de la línea de crédito.
         status:
           type: integer
-          enum: [400, 401, 403, 404, 409, 502]
+          enum: [400, 401, 403, 404, 409, 502, 503]
         codigo:
           type: string
           description: Código estable con el prefijo del servicio (Error.Codigo).
@@ -65,6 +65,11 @@ components:
           schema: { $ref: '#/components/schemas/Problema' }
     Externo:
       description: Falló un sistema externo (core, CRM, proveedor de LLM) detrás del Micro Integrator o del AI Gateway.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problema' }
+    NoDisponible:
+      description: Otro servicio del que depende el paso no responde; se puede reintentar.
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problema' }

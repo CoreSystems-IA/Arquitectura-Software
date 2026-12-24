@@ -7,7 +7,7 @@ namespace July.Services.Prospectos.Features.ObtenerProspecto.V1;
 
 public sealed record ObtenerProspectoConsulta(Guid IdProspecto) : IQuery<ProspectoDto>;
 
-/// <summary>Lo leen MS-02 y MS-09 (edad, actividad y condición de socio). No es un paso de CU-08.</summary>
+/// <summary>Lo leen MS-02, MS-06 (identidad) y MS-09 (edad, actividad y condición de socio). No es un paso de CU-08.</summary>
 public sealed class ObtenerProspectoManejador(IProspectoRepositorio repositorio)
     : IQueryHandler<ObtenerProspectoConsulta, ProspectoDto>
 {
