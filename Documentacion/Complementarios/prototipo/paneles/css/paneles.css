@@ -76,6 +76,18 @@ h3 { margin: 14px 0 4px; font-size: .9rem; color: var(--azul-oscuro); }
 .detalle__asesor { flex-basis: 100%; margin: 0; color: var(--texto-suave); }
 .sigue { padding: 14px 16px; border-radius: 12px; background: var(--azul-claro); }
 .sigue p { margin: 0 0 8px; }
+.vistazo { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px 24px; margin: 0 0 18px; }
+.vistazo dt { font-size: .88rem; color: var(--texto-suave); }
+.vistazo dd { margin: 0; }
+.vistazo .vistazo__valor { font: 600 1.15rem/1.35 var(--titulos); color: var(--azul-oscuro); }
+.ficha__grupo { margin-bottom: 16px; padding: 12px 14px 6px; border: 1px solid var(--linea); border-radius: 12px; }
+.ficha__grupo--declarado { border-style: dashed; border-color: var(--borde-campo); }
+.ficha__grupo h3 { display: flex; align-items: center; gap: 8px; margin: 0; }
+.ficha__grupo .nota { margin: 2px 0 4px; }
+.ficha__grupo .datos div:last-child { border-bottom: 0; }
+.ficha__simbolo { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--verde); color: var(--blanco); font-size: .8rem; }
+.ficha__grupo--declarado .ficha__simbolo { border: 1px solid var(--borde-campo); background: var(--blanco); color: var(--texto); }
+.ficha__faltan { margin: 0 0 14px; font-weight: 700; color: var(--alerta); }
 .detalle__columnas { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
 .conversacion { display: flex; flex-direction: column; gap: 8px; height: 420px; padding: 12px; overflow-y: auto; border-radius: 12px; background: var(--fondo); font-size: .92rem; }
 .conversacion .burbuja { flex: none; animation: none; }

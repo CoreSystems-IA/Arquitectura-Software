@@ -1,6 +1,6 @@
 # Prototipo de los dos paneles de July
 
-**ID:** PRO-02 · **Versión:** 0.4 · **Fecha:** 2026-12-23 · **Estado:** Borrador  
+**ID:** PRO-02 · **Versión:** 0.5 · **Fecha:** 2026-12-24 · **Estado:** Borrador  
 **Deriva de:** [PRO-01](../README.md), «Informe Call Center: productos y servicios» (cooperativa), [CU-08](../../../Arquitectura/0-escenarios/03-especificacion-casos-de-uso/especificaciones-casos-de-uso.md) y [PLA-02](../../planes/backlog-epicas-historias-por-rol.md)
 
 Separa lo que ve el cliente de lo que ven el jefe comercial y el asesor, con los datos del informe de la cooperativa. Reutiliza el motor de July de PRO-01, que sigue siendo el prototipo técnico (pasos, métodos y casos de falla).
@@ -21,7 +21,7 @@ Abre cada panel en su ventana, en el mismo navegador: lo que ocurre en uno apare
 |---|---|---|
 | **Cliente** (`cliente.html`) | Chat con July y luego con su asesor, avance de su solicitud, cita, documentos, productos y agencias | Prioridad, capacidad de pago, avisos internos y otros clientes |
 | **Jefe comercial** (`comercial.html`) | Tablero con indicadores, casos que necesitan su atención (plazos vencidos, fallas del CRM y pedidos de asesor), embudo y carga del equipo; y todos los leads. Reasigna y reintenta el CRM | — (no atiende al cliente: eso le toca al asesor) |
-| **Asesor** (`comercial.html`) | Solo sus leads: ficha con datos verificados o declarados, conversación, recordatorio y cierre; y el tiempo promedio de respuesta de July (simulado) | Tablero y leads de otros asesores |
+| **Asesor** (`comercial.html`) | Solo sus leads: resumen de un vistazo, ficha con los datos verificados separados de los declarados, conversación, recordatorio y cierre; y el tiempo promedio de respuesta de July (simulado) | Tablero y leads de otros asesores |
 
 Cuando el cliente pide un asesor, July le dice con quién queda y de qué agencia. El caso aparece con la marca «Pidió un asesor» en los leads de ese asesor y en el tablero del jefe comercial.
 

@@ -98,32 +98,66 @@ function crearQueSigue(sesion) {
   return bloque;
 }
 
+// Lo verificado y lo declarado van en grupos con título, símbolo y borde distintos: nunca depende solo del color.
+function crearGrupoDeDatos(clase, simbolo, titulo, nota, filas) {
+  if (!filas.length) return [];
+  const grupo = crear('div', `ficha__grupo ficha__grupo--${clase}`);
+  const encabezado = crear('h3');
+  const icono = crear('span', 'ficha__simbolo', simbolo);
+  icono.setAttribute('aria-hidden', 'true');
+  encabezado.append(icono, titulo);
+  grupo.append(encabezado, crear('p', 'nota', nota), crearDatos(filas));
+  return [grupo];
+}
+
+function crearDeUnVistazo(sesion) {
+  const { solicitud: s, cita: reserva } = sesion.july;
+  const elegida = s && s.simulacionElegida;
+  const cifras = [];
+  if (elegida) {
+    cifras.push(['Pide', dinero(elegida.monto), `a ${elegida.plazo} meses`]);
+    cifras.push(['Cuota simulada', dinero(elegida.cuotaMensual), s.capacidadPago ? `podría pagar hasta ${dinero(s.capacidadPago)}` : 'al mes']);
+  }
+  if (s && s.resultado) cifras.push(['Precalificación', RESULTADOS[s.resultado], 'Preliminar: decide el Comité']);
+  if (reserva) cifras.push(['Cita', fechaLegible(reserva.fechaHora), `${agenciaDe(reserva.agencia).nombre} (${reserva.estado.toLowerCase()})`]);
+  if (!cifras.length) return [];
+  const lista = crear('dl', 'vistazo');
+  lista.append(...cifras.map(([nombre, valor, detalle]) => {
+    const celda = crear('div');
+    celda.append(crear('dt', '', nombre), crear('dd', 'vistazo__valor', valor), crear('dd', 'lead__detalle', detalle));
+    return celda;
+  }));
+  return [lista];
+}
+
 function crearFicha(sesion) {
   const { prospecto: p, july, conversacion: c } = sesion;
-  const { lead, solicitud: s, cita: reserva } = july;
-  const verificado = () => pastilla('Verificado', 'pastilla--verde');
-  const declarado = () => pastilla('Declarado');
+  const { lead, solicitud: s } = july;
   const socio = p.condicionSocio === 'SOCIO';
-  const marca = (valor, ok) => (valor ? (ok ? verificado() : declarado()) : null);
-  const elegida = s && s.simulacionElegida;
-  const filas = [
-    ['Cédula', p.cedula || 'Falta', marca(p.cedula, socio || july.fase)],
-    ['Teléfono', p.telefono || 'Falta', marca(p.telefono, socio || c.canal === 'WHATSAPP')],
-    ['Correo', p.correo || 'Falta', marca(p.correo, socio)],
-    ['Condición', { SOCIO: 'Socio', NO_SOCIO: 'No es socio: debe abrir la Cuenta Socio', POR_VERIFICAR: 'Por verificar' }[p.condicionSocio]],
-  ];
-  if (s && s.ingresosMensuales) filas.push(['Ingresos', dinero(s.ingresosMensuales), declarado()]);
-  if (s && s.actividadEconomica) filas.push(['Actividad', s.actividadEconomica, declarado()]);
-  if (s && s.destino) filas.push(['Destino', s.destino]);
-  if (elegida) filas.push(['Simulación', `${dinero(elegida.monto)} a ${elegida.plazo} meses, cuota de ${dinero(elegida.cuotaMensual)}`]);
-  if (s && s.resultado) filas.push(['Precalificación', RESULTADOS[s.resultado]], ['Capacidad de pago', dinero(s.capacidadPago)]);
-  if (reserva) filas.push(['Cita', `${fechaLegible(reserva.fechaHora)}, ${agenciaDe(reserva.agencia).nombre} (${reserva.estado.toLowerCase()})`]);
-  if (lead) filas.push(['Seguimiento', lead.numeroSeguimiento]);
-  if (july.fase && lead) filas.push(['CRM', lead.idCRM || 'Pendiente de sincronizar']);
-  filas.push(['Origen', `${c.campana || 'Directo'}, por ${c.canal === 'WEB' ? 'la web' : 'WhatsApp'}`]);
+  const verificados = [];
+  const declarados = [];
+  const faltan = [];
+  const clasificar = (nombre, valor, ok) => (valor ? (ok ? verificados : declarados).push([nombre, valor]) : faltan.push(nombre.toLowerCase()));
+  clasificar('Cédula', p.cedula, socio || july.fase);
+  clasificar('Teléfono', p.telefono, socio || c.canal === 'WHATSAPP');
+  clasificar('Correo', p.correo, socio);
+  if (p.condicionSocio !== 'POR_VERIFICAR') verificados.push(['Condición', socio ? 'Socio' : 'No es socio: debe abrir la Cuenta Socio']);
+  if (s && s.ingresosMensuales) declarados.push(['Ingresos', dinero(s.ingresosMensuales)]);
+  if (s && s.actividadEconomica) declarados.push(['Actividad', s.actividadEconomica]);
+  if (s && s.destino) declarados.push(['Destino', s.destino]);
+  const caso = [];
+  if (lead) caso.push(['Seguimiento', lead.numeroSeguimiento]);
+  if (july.fase && lead) caso.push(['CRM', lead.idCRM || 'Pendiente de sincronizar']);
+  caso.push(['Origen', `${c.campana || 'Directo'}, por ${c.canal === 'WEB' ? 'la web' : 'WhatsApp'}`]);
 
   const bloque = crear('section', 'bloque');
-  bloque.append(crear('h2', '', 'Ficha'), crearDatos(filas));
+  bloque.append(
+    crear('h2', '', 'Ficha'),
+    ...crearGrupoDeDatos('verificado', '✓', 'Datos verificados', 'Confirmados con el sistema de la cooperativa o el canal.', verificados),
+    ...crearGrupoDeDatos('declarado', '?', 'Datos declarados', 'Los dijo la persona. Confírmalos antes de enviar al Comité.', declarados),
+  );
+  if (faltan.length) bloque.append(crear('p', 'ficha__faltan', `Falta pedir: ${faltan.join(', ')}.`));
+  bloque.append(crear('h3', '', 'Caso'), crearDatos(caso));
   if (lead && july.fase !== 'CERRADO') {
     bloque.append(crear('h3', '', 'Pídele para la visita'), crearLista(lead.lineaCredito.requisitosPara(p.condicionSocio)),
       crear('p', 'nota', `Antes de enviar al Comité, revisa: ${CONDICION_BURO.toLowerCase()}.`));
@@ -182,7 +216,7 @@ function pintarDetalle(sesion) {
   if (asesor) cabecera.append(crear('p', 'detalle__asesor', `${sesion.conversacion.asesorAsignado ? 'Conversa con' : 'Asignado a'} ${asesor.nombre}, ${agenciaDe(asesor.agencia).nombre}`));
   const columnas = crear('div', 'detalle__columnas');
   columnas.append(crearFicha(sesion), crearConversacion(sesion));
-  $('#detalle').replaceChildren(cabecera, crearQueSigue(sesion), columnas);
+  $('#detalle').replaceChildren(cabecera, ...crearDeUnVistazo(sesion), crearQueSigue(sesion), columnas);
 
   const clave = `${vista.id}-${sesion.conversacion.historial.length}`;
   const historial = $('.conversacion');
