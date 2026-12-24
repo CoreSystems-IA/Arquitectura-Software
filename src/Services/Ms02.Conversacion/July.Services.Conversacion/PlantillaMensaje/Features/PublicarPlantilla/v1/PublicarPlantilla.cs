@@ -50,6 +50,14 @@ public sealed class PublicarPlantillaValidador : AbstractValidator<PublicarPlant
             .WithMessage("No admite opciones vacías.")
             .MaximumLength(PlantillaMensaje.LargoOpcion)
             .WithMessage($"Cada opción admite hasta {PlantillaMensaje.LargoOpcion} caracteres.");
+        // Un aviso con variables cambiaría de texto sin cambiar de versión, y las opciones salen sin componer.
+        RuleFor(p => p.Texto)
+            .Must(t => PlantillaMensaje.VariablesDe(t!).Count == 0)
+            .WithMessage("El aviso de privacidad no admite variables.")
+            .When(p => p.Tipo == TipoPlantilla.AvisoPrivacidad && p.Texto is not null);
+        RuleForEach(p => p.Opciones)
+            .Must(o => o is null || PlantillaMensaje.VariablesDe(o).Count == 0)
+            .WithMessage("Las opciones no admiten variables.");
         RuleFor(p => p.PlantillaProveedor)
             .NotEmpty()
             .WithMessage("Es obligatoria para este tipo.")
@@ -69,7 +77,7 @@ public sealed class PublicarPlantillaManejador(IPlantillaRepositorio plantillas,
         ArgumentNullException.ThrowIfNull(comando);
         if (comando.PublicadoPor == Guid.Empty)
         {
-            return Error.Prohibido("MS02.SIN_COLABORADOR", "El token no identifica a un colaborador.");
+            return Errores.SinColaborador;
         }
 
         var p = comando.Peticion;

@@ -182,6 +182,95 @@ public sealed class PlantillasEnMemoria : IPlantillaRepositorio
     }
 }
 
+/// <summary>La vigente de una clave es la última publicada.</summary>
+public sealed class ParametrosEnMemoria : IParametroRepositorio
+{
+    private readonly List<Guid> _publicados = [];
+
+    public List<Parametro> Parametros { get; } = [];
+
+    /// <summary>El próximo guardado pierde: la fila queda como la devuelva esto (<c>null</c>, borrada).</summary>
+    public Func<Parametro, Parametro?>? GanaOtro { get; set; }
+
+    public int Lecturas { get; private set; }
+
+    public Task<Parametro?> ObtenerAsync(Guid idParametro, CancellationToken cancelacion) =>
+        Task.FromResult(Parametros.Find(p => p.IdParametro == idParametro));
+
+    public Task<Parametro?> BuscarVigenteAsync(string clave, CancellationToken cancelacion) =>
+        Task.FromResult(Vigentes().SingleOrDefault(p => p.Clave == clave));
+
+    public Task<IReadOnlyList<Parametro>> VigentesAsync(CancellationToken cancelacion)
+    {
+        Lecturas++;
+        return Task.FromResult<IReadOnlyList<Parametro>>([.. Vigentes()]);
+    }
+
+    public Task<IReadOnlyList<Parametro>> PendientesAsync(string clave, CancellationToken cancelacion) =>
+        Task.FromResult<IReadOnlyList<Parametro>>([
+            .. Parametros.Where(p => p.Clave == clave && p.AprobadoPor is null),
+        ]);
+
+    public Task<IReadOnlyList<string>> VersionesAsync(string clave, CancellationToken cancelacion) =>
+        Task.FromResult<IReadOnlyList<string>>([.. Parametros.Where(p => p.Clave == clave).Select(p => p.Version)]);
+
+    public Task<bool> ProponerAsync(Parametro parametro, CancellationToken cancelacion)
+    {
+        if (Perder(parametro))
+        {
+            return Task.FromResult(false);
+        }
+
+        Parametros.Add(parametro);
+        return Task.FromResult(true);
+    }
+
+    public Task<bool> PublicarAsync(Parametro parametro, CancellationToken cancelacion)
+    {
+        if (Perder(parametro))
+        {
+            return Task.FromResult(false);
+        }
+
+        _publicados.Add(parametro.IdParametro);
+        return Task.FromResult(true);
+    }
+
+    public Task<bool> DescartarAsync(Parametro parametro, CancellationToken cancelacion)
+    {
+        if (Perder(parametro))
+        {
+            return Task.FromResult(false);
+        }
+
+        Parametros.Remove(parametro);
+        return Task.FromResult(true);
+    }
+
+    private IEnumerable<Parametro> Vigentes() =>
+        _publicados
+            .Select(id => Parametros.Single(p => p.IdParametro == id))
+            .GroupBy(p => p.Clave)
+            .Select(g => g.Last());
+
+    private bool Perder(Parametro parametro)
+    {
+        if (GanaOtro is not { } ganador)
+        {
+            return false;
+        }
+
+        GanaOtro = null;
+        Parametros.RemoveAll(p => p.IdParametro == parametro.IdParametro);
+        if (ganador(parametro) is { } fila)
+        {
+            Parametros.Add(fila);
+        }
+
+        return true;
+    }
+}
+
 /// <summary>Como MS-04: el mismo teléfono es el mismo prospecto.</summary>
 public sealed class ProspectosDoble : IProspectos
 {

@@ -195,6 +195,7 @@ public sealed class ContratosMensajeTests
         servicios.AddSingleton(Conversaciones.Datos.Cifrador);
         servicios.AddSingleton<IConversacionRepositorio>(conversaciones);
         servicios.AddSingleton<IPlantillaRepositorio>(new Conversaciones.PlantillasEnMemoria());
+        servicios.AddSingleton<IParametroRepositorio>(new Conversaciones.ParametrosEnMemoria());
         servicios.AddSingleton<IProspectos>(new Conversaciones.ProspectosDoble());
         servicios.AddSingleton<ILeads>(new Conversaciones.LeadsDoble());
         servicios.AddSingleton<IComprension>(new Conversaciones.ComprensionDoble());

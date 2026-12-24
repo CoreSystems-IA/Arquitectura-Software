@@ -1,4 +1,4 @@
-# Propuesta para Arquitectura (SCRUM-28). API del panel: JWT interno con rol ASESOR o ADMINISTRADOR; el
+# Propuesta para Arquitectura (SCRUM-28). API del panel: JWT interno con rol ASESOR, ADMINISTRADOR o PRODUCTOS_CREDITO; el
 # identificador del colaborador es el sub del token.
 openapi: 3.1.0
 info:
@@ -48,6 +48,74 @@ paths:
               schema: { type: array, items: { $ref: '#/components/schemas/Plantilla' } }
         '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
         '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+  /v1/parametros/{clave}:
+    parameters:
+      - { name: clave, in: path, required: true, schema: { type: string } }
+    get:
+      summary: El valor vigente y las propuestas pendientes (rol ADMINISTRADOR o PRODUCTOS_CREDITO; CU-08 flujo 2, pasos 1p a 4p).
+      responses:
+        '200':
+          description: Vacío si la clave no existe.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [pendientes]
+                properties:
+                  vigente: { oneOf: [{ $ref: '#/components/schemas/Parametro' }, { type: 'null' }] }
+                  pendientes: { type: array, items: { $ref: '#/components/schemas/Parametro' } }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+  /v1/parametros:
+    post:
+      summary: El Administrador propone un valor; no rige hasta que se aprueba (pasos 5p a 8p). Repetirlo devuelve la misma propuesta.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [idParametro, clave, valor]
+              properties:
+                idParametro: { type: string, format: uuid, description: Lo elige quien llama. }
+                clave:
+                  type: string
+                  maxLength: 60
+                  pattern: '^[a-z][A-Za-z0-9]*$'
+                  description: No admite nombre, fechaCita, agencia ni documentos.
+                valor:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
+                  description: Sin llaves. En las claves tasa…, porcentaje anual mayor que 0 y menor que 100, con hasta 2 decimales.
+      responses:
+        '200': { $ref: '#/components/responses/Parametro' }
+        '400': { $ref: '../comun/errores.yaml#/components/responses/Validacion' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '409': { $ref: '../comun/errores.yaml#/components/responses/Conflicto' }
+  /v1/parametros/{id}/aprobacion:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      summary: El área de productos y crédito aprueba; quien propuso no puede (pasos 9p a 12p).
+      responses:
+        '200': { $ref: '#/components/responses/Parametro' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+        '409': { $ref: '../comun/errores.yaml#/components/responses/Conflicto' }
+  /v1/parametros/{id}/rechazo:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      summary: Descarta una propuesta pendiente; sigue vigente el valor anterior (pasos 9q a 12q).
+      responses:
+        '200': { $ref: '#/components/responses/Parametro' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+        '409': { $ref: '../comun/errores.yaml#/components/responses/Conflicto' }
   /v1/conversaciones/{id}:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -106,6 +174,11 @@ components:
       required: true
       schema: { type: string, format: uuid }
   responses:
+    Parametro:
+      description: La propuesta.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Parametro' }
     Conversacion:
       description: La conversación, sin teléfono ni cédula del prospecto.
       content:
@@ -127,6 +200,18 @@ components:
         opciones: { type: array, items: { type: string } }
         plantillaProveedor: { type: [string, 'null'] }
         publicadoEn: { type: string, format: date-time }
+    Parametro:
+      type: object
+      required: [idParametro, clave, valor, version, vigente, publicadoPor, publicadoEn]
+      properties:
+        idParametro: { type: string, format: uuid }
+        clave: { type: string }
+        valor: { type: string }
+        version: { type: string }
+        vigente: { type: boolean }
+        publicadoPor: { type: string, format: uuid, description: Quien propuso. }
+        publicadoEn: { type: string, format: date-time }
+        aprobadoPor: { type: [string, 'null'], format: uuid }
     Mensaje:
       type: object
       required: [idMensaje, emisor, tipo, contenido, opciones, adjuntos, fechaHora]

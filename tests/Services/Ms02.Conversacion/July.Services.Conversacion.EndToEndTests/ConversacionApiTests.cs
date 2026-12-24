@@ -26,6 +26,7 @@ public sealed class ConversacionApiTests : IAsyncLifetime
     private readonly ConversacionesEnMemoria _repositorio = new();
     private readonly PlantillasEnMemoria _plantillas = new();
     private readonly PublicadorEnMemoria _publicador = new();
+    private readonly ParametrosEnMemoria _parametros = new();
     private ApiEnMemoria _api = null!;
 
     private static CancellationToken Cancelacion => TestContext.Current.CancellationToken;
@@ -41,6 +42,7 @@ public sealed class ConversacionApiTests : IAsyncLifetime
                 builder.Services.AddSingleton(Datos.Cifrador);
                 builder.Services.AddSingleton<IConversacionRepositorio>(_repositorio);
                 builder.Services.AddSingleton<IPlantillaRepositorio>(_plantillas);
+                builder.Services.AddSingleton<IParametroRepositorio>(_parametros);
                 builder.Services.AddSingleton<IProspectos>(new ProspectosDoble());
                 builder.Services.AddSingleton<IEventPublisher>(_publicador);
             },
@@ -188,6 +190,17 @@ public sealed class ConversacionApiTests : IAsyncLifetime
 
     [Theory]
     [InlineData("/v1/plantillas", "{}", RolColaborador.Administrador)]
+    [InlineData("/v1/parametros", "{}", RolColaborador.Administrador)]
+    [InlineData(
+        "/v1/parametros",
+        "{\"idParametro\":\"11111111-1111-1111-1111-111111111111\",\"clave\":\"tasaConsumo\",\"valor\":\"15,60\"}",
+        RolColaborador.Administrador
+    )]
+    [InlineData(
+        "/v1/plantillas",
+        "{\"tipo\":\"AVISO_PRIVACIDAD\",\"version\":\"v9\",\"texto\":\"Plazo {dias} días.\"}",
+        RolColaborador.Administrador
+    )]
     [InlineData("/v1/plantillas", "{mal", RolColaborador.Administrador)]
     [InlineData("/v1/plantillas", "{\"tipo\":\"OTRO\"}", RolColaborador.Administrador)]
     [InlineData("/v1/conversaciones/11111111-1111-1111-1111-111111111111/mensajes", "{}", RolColaborador.Asesor)]
@@ -218,6 +231,10 @@ public sealed class ConversacionApiTests : IAsyncLifetime
             (HttpMethod.Post, $"{ruta}/mensajes", RolColaborador.JefeComercial),
             (HttpMethod.Post, "/v1/plantillas", RolColaborador.Asesor),
             (HttpMethod.Get, "/v1/plantillas/vigentes", RolColaborador.Asesor),
+            (HttpMethod.Get, "/v1/parametros/tasaConsumo", RolColaborador.Asesor),
+            (HttpMethod.Post, "/v1/parametros", RolColaborador.ProductosCredito),
+            (HttpMethod.Post, $"/v1/parametros/{Guid.Empty}/aprobacion", RolColaborador.Administrador),
+            (HttpMethod.Post, $"/v1/parametros/{Guid.Empty}/rechazo", RolColaborador.Administrador),
         ];
 
         foreach (var (metodo, destino, ajeno) in operaciones)
@@ -231,6 +248,65 @@ public sealed class ConversacionApiTests : IAsyncLifetime
         }
 
         c.Estado.Should().Be(EstadoConversacion.Activa);
+    }
+
+    [Fact]
+    public async Task Proponer_aprobar_y_rechazar_por_la_API()
+    {
+        var admin = Guid.NewGuid();
+        var (primera, segunda) = (Guid.NewGuid(), Guid.NewGuid());
+        const string ruta = "/v1/parametros";
+
+        _api.Autenticar(TokensPrueba.Para(RolColaborador.Administrador, Audiencia, sujeto: admin.ToString()));
+        var propuesta = await EnviarAsync(
+            HttpMethod.Post,
+            ruta,
+            new
+            {
+                idParametro = primera,
+                clave = "tasaConsumo",
+                valor = "16",
+            }
+        );
+        await EnviarAsync(
+            HttpMethod.Post,
+            ruta,
+            new
+            {
+                idParametro = segunda,
+                clave = "tasaConsumo",
+                valor = "15.60",
+            }
+        );
+
+        // C2: la misma persona, aunque tenga también el rol del área.
+        _api.Autenticar(TokensPrueba.Para(RolColaborador.ProductosCredito, Audiencia, sujeto: admin.ToString()));
+        await (await EnviarAsync(HttpMethod.Post, $"{ruta}/{primera}/aprobacion")).DebeSerProblemaAsync(
+            HttpStatusCode.Forbidden,
+            "MS02.MISMA_PERSONA",
+            Cancelacion
+        );
+        Como(RolColaborador.ProductosCredito);
+        var aprobada = await EnviarAsync(HttpMethod.Post, $"{ruta}/{primera}/aprobacion");
+        var rechazada = await EnviarAsync(HttpMethod.Post, $"{ruta}/{segunda}/rechazo");
+        var consulta = await EnviarAsync(HttpMethod.Get, $"{ruta}/tasaConsumo");
+
+        propuesta.StatusCode.Should().Be(HttpStatusCode.OK);
+        aprobada.StatusCode.Should().Be(HttpStatusCode.OK);
+        rechazada.StatusCode.Should().Be(HttpStatusCode.OK);
+        var cuerpo = await consulta.Content.ReadFromJsonAsync<JsonElement>(Cancelacion);
+        cuerpo.GetProperty("vigente").GetProperty("valor").GetString().Should().Be("16");
+        cuerpo.GetProperty("pendientes").GetArrayLength().Should().Be(0);
+        await (await EnviarAsync(HttpMethod.Post, $"{ruta}/{segunda}/aprobacion")).DebeSerProblemaAsync(
+            HttpStatusCode.NotFound,
+            "MS02.PARAMETRO_NO_ENCONTRADO",
+            Cancelacion
+        );
+        await (await EnviarAsync(HttpMethod.Post, $"{ruta}/{primera}/rechazo")).DebeSerProblemaAsync(
+            HttpStatusCode.Conflict,
+            "MS02.PARAMETRO_YA_APROBADO",
+            Cancelacion
+        );
     }
 
     [Fact]

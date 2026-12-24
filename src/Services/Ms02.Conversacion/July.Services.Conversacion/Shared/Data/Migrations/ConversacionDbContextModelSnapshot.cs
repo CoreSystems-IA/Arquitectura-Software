@@ -249,6 +249,61 @@ namespace July.Services.Conversaciones.Shared.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("July.Services.Conversaciones.Models.Parametro", b =>
+                {
+                    b.Property<Guid>("IdParametro")
+                        .HasColumnType("RAW(16)")
+                        .HasColumnName("ID_PARAMETRO");
+
+                    b.Property<Guid?>("AprobadoPor")
+                        .IsConcurrencyToken()
+                        .HasColumnType("RAW(16)")
+                        .HasColumnName("APROBADO_POR");
+
+                    b.Property<string>("Clave")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("NVARCHAR2(60)")
+                        .HasColumnName("CLAVE");
+
+                    b.Property<DateTimeOffset>("PublicadoEn")
+                        .HasColumnType("TIMESTAMP(7) WITH TIME ZONE")
+                        .HasColumnName("PUBLICADO_EN");
+
+                    b.Property<Guid>("PublicadoPor")
+                        .HasColumnType("RAW(16)")
+                        .HasColumnName("PUBLICADO_POR");
+
+                    b.Property<string>("Valor")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("NVARCHAR2(200)")
+                        .HasColumnName("VALOR");
+
+                    b.Property<string>("Version")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("NVARCHAR2(20)")
+                        .HasColumnName("VERSION");
+
+                    b.Property<bool>("Vigente")
+                        .HasColumnType("BOOLEAN")
+                        .HasColumnName("VIGENTE");
+
+                    b.HasKey("IdParametro");
+
+                    b.HasIndex("Clave", "Version")
+                        .IsUnique()
+                        .HasDatabaseName("UQ_PARAMETRO_VERSION");
+
+                    b.ToTable("PARAMETRO", "MS02", t =>
+                        {
+                            t.HasCheckConstraint("CK_PARAMETRO_APROBADO", "VIGENTE = 0 OR APROBADO_POR IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_PARAMETRO_DOS_PERSONAS", "APROBADO_POR <> PUBLICADO_POR");
+                        });
+                });
+
             modelBuilder.Entity("July.Services.Conversaciones.Models.PlantillaMensaje", b =>
                 {
                     b.Property<Guid>("IdPlantilla")

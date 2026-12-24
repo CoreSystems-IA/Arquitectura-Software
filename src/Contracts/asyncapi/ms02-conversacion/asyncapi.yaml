@@ -38,7 +38,31 @@ channels:
                 idConversacion: { type: string, format: uuid }
                 idProspecto: { type: string, format: uuid }
                 canal: { type: string, enum: [WHATSAPP, WEB] }
+  ValorPublicado:
+    address: ms02.valor-publicado
+    description: El área de productos y crédito aprobó un parámetro (CU-08 flujo 2, paso 11p).
+    messages:
+      ValorPublicado:
+        traits:
+          - $ref: '../comun/evento.yaml#/components/messageTraits/EventoJuly'
+        payload:
+          allOf:
+            - $ref: '../comun/evento.yaml#/components/schemas/EventoBase'
+            - type: object
+              required: [idParametro, clave, valor, version, publicadoPor, aprobadoPor]
+              properties:
+                idParametro: { type: string, format: uuid }
+                clave: { type: string }
+                valor: { type: string }
+                version: { type: string }
+                publicadoPor: { type: string, format: uuid, description: Quien propuso. }
+                aprobadoPor: { type: string, format: uuid }
 operations:
+  publicarValorPublicado:
+    action: send
+    channel: { $ref: '#/channels/ValorPublicado' }
+    traits:
+      - $ref: '../comun/evento.yaml#/components/operationTraits/ExchangeJuly'
   publicarConversacionIniciada:
     action: send
     channel: { $ref: '#/channels/ConversacionIniciada' }

@@ -1,6 +1,6 @@
 # MS-02 · Conversación (orquestador)
 
-> **Estado:** construido para el flujo 1 (SCRUM-33, etapa 1) según [PLA-04](../../../Documentacion/Complementarios/planes/prompt-backend-por-epicas.md). Abandono, retoma, cola (`EN_COLA`), `parametro` y el flujo 2 son de otras historias. MS-08 y MS-12 aún no existen: sus contratos son propuestas y en local las líneas de crédito no responden.
+> **Estado:** construido para el flujo 1 (SCRUM-33, etapa 1) según [PLA-04](../../../Documentacion/Complementarios/planes/prompt-backend-por-epicas.md). Los parámetros con doble aprobación (SCRUM-94) están construidos. Abandono, retoma, cola (`EN_COLA`) y la orquestación del flujo 2 son de otras historias. MS-08 y MS-12 aún no existen: sus contratos son propuestas y en local las líneas de crédito no responden.
 
 Orquesta la conversación: con cada `MensajeRecibido` pide la intención a MS-03 y, según el paso, llama a MS-04, MS-05 y MS-08. Guarda el historial y el avance y deriva al asesor con el contexto.
 
@@ -9,14 +9,14 @@ Orquesta la conversación: con cada `MensajeRecibido` pide la intención a MS-03
 | Ficha completa | [SAD-03, sección 2](../../../Documentacion/Arquitectura/3-vista-de-desarrollo/microservicios-july.md#2-tabla-resumen-de-microservicios) |
 | Tipo | Núcleo |
 | Capacidad | 1.2 Primer contacto · 2.1 Perfilamiento · 3.2 Asignación y seguimiento |
-| Datos propios | `conversacion`, `mensaje`, `mensaje_opcion`, `mensaje_adjunto`, `plantilla_mensaje`, `plantilla_opcion` |
+| Datos propios | `conversacion`, `mensaje`, `mensaje_opcion`, `mensaje_adjunto`, `plantilla_mensaje`, `plantilla_opcion`, `parametro` |
 | Esquema de Oracle | `ms02` |
 | Desplegable | imagen `ms02-conversacion`, host `July.Services.Conversacion.Api` |
 | Responsable | Arquitectura de software ([SAD-06, sección 11](../../../Documentacion/Arquitectura/3-vista-de-desarrollo/vista-de-desarrollo-july.md#11-reparto-del-trabajo)) |
 
 ## Qué hay en esta carpeta
 
-`July.Services.Conversacion/` (slices `Conversacion/`, `PlantillaMensaje/` y `Shared/`), `July.Services.Conversacion.Api/` (solo compone) y `Dockerfile`. El espacio de nombres raíz es `July.Services.Conversaciones`: en singular chocaría con la clase `Conversacion` de CLS-01. Pruebas en `tests/Services/Ms02.Conversacion/`.
+`July.Services.Conversacion/` (slices `Conversacion/`, `PlantillaMensaje/`, `Parametro/` y `Shared/`), `July.Services.Conversacion.Api/` (solo compone) y `Dockerfile`. El espacio de nombres raíz es `July.Services.Conversaciones`: en singular chocaría con la clase `Conversacion` de CLS-01. Pruebas en `tests/Services/Ms02.Conversacion/`.
 
 ## API y eventos
 
@@ -27,11 +27,32 @@ Contratos: [OpenAPI](../../Contracts/openapi/ms02-conversacion/openapi.yaml) y [
 | `ms01.mensaje-recibido` | MS-01 |
 | `ms12.asignacion-aceptada` ([propuesta](../../Contracts/asyncapi/ms12-asignacion/asyncapi.yaml)) | MS-12 |
 | `POST /v1/plantillas`, `GET /v1/plantillas/vigentes` | rol ADMINISTRADOR |
+| `GET /v1/parametros/{clave}` | rol ADMINISTRADOR o PRODUCTOS_CREDITO |
+| `POST /v1/parametros` | rol ADMINISTRADOR |
+| `POST /v1/parametros/{id}/aprobacion`, `.../rechazo` | rol PRODUCTOS_CREDITO |
 | `GET /v1/conversaciones/{id}`, `POST .../aceptacion`, `POST .../mensajes` | rol ASESOR |
 
-Publica `ConversacionIniciada` y `ConversacionDerivada`, y los comandos `ms01.enviar-mensaje` y `ms13.enviar-aviso`, todo por outbox.
+Publica `ConversacionIniciada`, `ConversacionDerivada` y `ValorPublicado`, y los comandos `ms01.enviar-mensaje` y `ms13.enviar-aviso`, todo por outbox.
 
 Si MS-08 falla o no publica líneas, July dice que no puede mostrarlas y ofrece el menú vigente (con el asesor), conservando la necesidad. `POST /v1/plantillas` con un token cuyo `sub` no identifica a un colaborador responde 403 `MS02.SIN_COLABORADOR` sin guardar.
+
+## Parámetros (SCRUM-94, CU-08 flujo 2, pasos 1p a 12p y 9q a 12q)
+
+El Administrador propone (`idParametro` lo elige él: repetir no duplica ni vuelve a avisar) y otra persona del área de productos y crédito aprueba o rechaza. Solo lo aprobado rige: queda una versión nueva (`v1`, `v2`…) y la anterior se conserva sin vigencia. Las plantillas citan el valor como `{clave}`; si falta, una pregunta frecuente no se responde (queda la clave en el registro) y el guion o un menú no se envían (el mensaje se reintenta). El aviso de privacidad y las opciones no admiten variables. Las claves `tasa…` son el porcentaje anual (`16` o `15.60`).
+
+Criterios de SCRUM-94: **C1** la propuesta no cambia lo que July responde; **C2** quien aprueba no es quien propone; **C3** versión nueva y la anterior se conserva; **C4** al rechazar sigue el valor anterior; **C5** publica `ValorPublicado` y MS-13 avisa a quien debe aprobar.
+
+| Función | Prueba | Criterio |
+|---|---|---|
+| `ProponerCambioManejador` | U `Proponer_deja_pendiente…`, `Repetir_la_propuesta…`, `Si_otra_propuesta_toma_la_version…`, `Rechazar_no_descarta…` (sin colaborador); I `Dos_propuestas_simultaneas…` | C1, C5 |
+| `ProponerCambioValidador` | U `El_validador_de_la_propuesta`, `El_validador_limita…`; E `Una_peticion_no_valida…` | — |
+| `AprobarCambioManejador` | U `Aprobar_hace_vigente…`, `Aprobar_rechaza_a_quien_propuso…`, `Si_aprobar_pierde_la_carrera…`; I `Aprobar_conserva…`, `Dos_aprobaciones_simultaneas…`; E `Proponer_aprobar_y_rechazar…` | C2, C3, C5 |
+| `RechazarCambioManejador` | U `Rechazar_borra…`, `Rechazar_no_descarta…`, `Si_rechazar_pierde_la_carrera…`; I `Entre_aprobar_y_rechazar…`; E `Proponer_aprobar_y_rechazar…` | C4 |
+| `ConsultarParametroManejador` | U `Proponer_deja_pendiente…`, `Rechazar_borra…`; E `Proponer_aprobar_y_rechazar…` | C1, C4 |
+| `Parametro` (modelo) | U `Solo_lo_pendiente…`, `La_version_sigue_a_la_mayor` | C2, C3 |
+| Repositorio, migración, outbox y restricciones | I `La_migracion…`, `Aprobar_conserva…`, `Entre_aprobar_y_rechazar…`, `Las_restricciones_de_parametro…` | C3, C5 |
+| Variables en las respuestas | U `Una_pregunta_frecuente_responde_el_valor_viejo…`, `…variable_sin_valor…`, `El_guion_y_los_menus…`, `Sin_variables…`, `Publicar_valida…` | C1 |
+| Permisos y contrato | E `Sin_token_es_401…`, `Los_endpoints_coinciden…` | C2 |
 
 ## Máquina de estados (`ultimo_paso`)
 
@@ -85,7 +106,7 @@ Criterios de SCRUM-33: **C1** decide el siguiente paso con cada `MensajeRecibido
 
 ## Concurrencia
 
-`conversacion.VERSION` es de concurrencia optimista: si dos réplicas deciden sobre el mismo estado, una falla y reintenta (o 409 en la API). Índices únicos: una conversación no CERRADA por prospecto y canal, `mensaje.id_externo` y una plantilla vigente por tipo y clave.
+`conversacion.VERSION` es de concurrencia optimista: si dos réplicas deciden sobre el mismo estado, una falla y reintenta (o 409 en la API). Índices únicos: una conversación no CERRADA por prospecto y canal, `mensaje.id_externo` una plantilla vigente por tipo y clave, una versión de parámetro por clave y un solo parámetro vigente por clave. `parametro.APROBADO_POR` es de concurrencia: entre aprobar y rechazar gana el primero y el otro recibe 404 o 409.
 
 ## Pendiente para Arquitectura y Base de datos
 
@@ -96,4 +117,6 @@ Criterios de SCRUM-33: **C1** decide el siguiente paso con cada `MensajeRecibido
 - `etiquetarOrigen()` recibe etiqueta y código (propuesta B-06).
 - Textos fijos en código (confirmación de línea, número de seguimiento, derivación, retiro, traspaso): solo el guion, el aviso y los menús son publicables. Las opciones «Acepto», «No acepto», «Sí», «No» y «Volver al menú» son fijas.
 - El mensaje de un asesor se envía aunque el prospecto haya retirado el consentimiento: falta definir la regla.
+- Parámetros: rechazar borra la propuesta (DAT-02) y solo queda el aviso a quien propuso; repetir entonces el mismo `idParametro` crea otra. El formato de `tasa…`, los nombres reservados (`nombre`, `fechaCita`, `agencia`, `documentos`) y la prohibición de variables en aviso y opciones se decidieron aquí.
+- `Parametro` no hereda de `Configuracion` (CLS-01), como `PlantillaMensaje`; la inmutabilidad de lo aprobado la garantiza el modelo, sin el trigger ni la clave foránea a `colaborador` de DAT-02.
 - Migración de EF Core provisional (PO-04, SCRUM-52).

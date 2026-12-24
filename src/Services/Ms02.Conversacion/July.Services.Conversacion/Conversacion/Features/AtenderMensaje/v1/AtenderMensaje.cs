@@ -25,6 +25,7 @@ public sealed record AtenderMensajeComando(MensajeRecibido Mensaje) : ICommand<b
 public sealed partial class AtenderMensajeManejador(
     IConversacionRepositorio conversaciones,
     IPlantillaRepositorio plantillas,
+    IParametroRepositorio parametros,
     IProspectos prospectos,
     ILeads leads,
     IComprension comprension,
@@ -133,6 +134,9 @@ public sealed partial class AtenderMensajeManejador(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "No se pudo consultar la condición de socio ({Tipo}).")]
     private static partial void SinConsultaSocio(ILogger registro, string tipo);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Sin valor vigente para {Clave}: no se responde.")]
+    private static partial void SinParametro(ILogger registro, string clave);
 
     /// <summary>MS-04 devuelve el prospecto que ya tenga ese teléfono; en la web la sesión fija el identificador.</summary>
     private async Task<Guid> IdProspectoAsync(MensajeRecibido entrada, CancellationToken cancelacion)
@@ -429,15 +433,10 @@ public sealed partial class AtenderMensajeManejador(
     {
         var bienvenida = await ObligatoriaAsync(TipoPlantilla.Bienvenida, cancelacion).ConfigureAwait(false);
         var aviso = await ObligatoriaAsync(TipoPlantilla.AvisoPrivacidad, cancelacion).ConfigureAwait(false);
-        var sinDatos = new Dictionary<string, string>();
         turno.Conversacion.MostrarAviso(aviso.Version);
-        await DecirAsync(
-                turno,
-                $"{bienvenida.Componer(sinDatos)}\n\n{aviso.Componer(sinDatos)}",
-                [Acepto, NoAcepto],
-                cancelacion
-            )
-            .ConfigureAwait(false);
+        var saludo = await ComponerObligatoriaAsync(bienvenida, cancelacion).ConfigureAwait(false);
+        var condiciones = await ComponerObligatoriaAsync(aviso, cancelacion).ConfigureAwait(false);
+        await DecirAsync(turno, $"{saludo}\n\n{condiciones}", [Acepto, NoAcepto], cancelacion).ConfigureAwait(false);
     }
 
     private async Task MostrarMenuAsync(Turno turno, CancellationToken cancelacion)
@@ -446,7 +445,7 @@ public sealed partial class AtenderMensajeManejador(
         turno.Conversacion.GuardarAvance(Pasos.Menu);
         await DecirAsync(
                 turno,
-                menu.Componer(new Dictionary<string, string>()),
+                await ComponerObligatoriaAsync(menu, cancelacion).ConfigureAwait(false),
                 [.. menu.Opciones.OrderBy(o => o.Orden).Select(o => o.Texto)],
                 cancelacion
             )
@@ -458,7 +457,7 @@ public sealed partial class AtenderMensajeManejador(
         var menu = await ObligatoriaAsync(TipoPlantilla.MenuBasico, cancelacion).ConfigureAwait(false);
         await DecirAsync(
                 turno,
-                menu.Componer(new Dictionary<string, string>()),
+                await ComponerObligatoriaAsync(menu, cancelacion).ConfigureAwait(false),
                 [.. menu.Opciones.OrderBy(o => o.Orden).Select(o => o.Texto), Acepto],
                 cancelacion
             )
@@ -576,12 +575,53 @@ public sealed partial class AtenderMensajeManejador(
         await MostrarMenuBasicoAsync(turno, cancelacion).ConfigureAwait(false);
     }
 
+    /// <summary><c>null</c> si no hay respuesta publicada o le falta un valor.</summary>
     private async Task<string?> RespuestaFrecuenteAsync(string texto, CancellationToken cancelacion)
     {
         var vigentes = await plantillas.VigentesAsync(cancelacion).ConfigureAwait(false);
-        return PlantillaMensaje
-            .BuscarRespuesta(vigentes.Where(p => p.Tipo == TipoPlantilla.PreguntaFrecuente), texto)
-            ?.Componer(new Dictionary<string, string>());
+        var frecuente = PlantillaMensaje.BuscarRespuesta(
+            vigentes.Where(p => p.Tipo == TipoPlantilla.PreguntaFrecuente),
+            texto
+        );
+        if (frecuente is null)
+        {
+            return null;
+        }
+
+        var (respuesta, falta) = await ComponerAsync(frecuente, cancelacion).ConfigureAwait(false);
+        if (falta is not null)
+        {
+            SinParametro(registro, falta);
+            return null;
+        }
+
+        return respuesta;
+    }
+
+    /// <summary>Con los parámetros vigentes; <c>Falta</c> es la primera variable sin valor.</summary>
+    private async Task<(string Texto, string? Falta)> ComponerAsync(
+        PlantillaMensaje plantilla,
+        CancellationToken cancelacion
+    )
+    {
+        var variables = PlantillaMensaje.VariablesDe(plantilla.Texto);
+        if (variables.Count == 0)
+        {
+            return (plantilla.Texto, null);
+        }
+
+        var datos = (await parametros.VigentesAsync(cancelacion).ConfigureAwait(false)).ToDictionary(
+            p => p.Clave,
+            p => p.Valor
+        );
+        return (plantilla.Componer(datos), variables.FirstOrDefault(v => !datos.ContainsKey(v)));
+    }
+
+    /// <summary>Nunca se envía una variable sin valor.</summary>
+    private async Task<string> ComponerObligatoriaAsync(PlantillaMensaje plantilla, CancellationToken cancelacion)
+    {
+        var (texto, falta) = await ComponerAsync(plantilla, cancelacion).ConfigureAwait(false);
+        return falta is null ? texto : throw new InvalidOperationException($"Falta publicar el parámetro {falta}.");
     }
 
     /// <summary>El texto del aviso y los menús los publica el Administrador: July no los inventa.</summary>

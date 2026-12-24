@@ -92,6 +92,26 @@ internal static class Errores
         "Ese identificador de mensaje ya está en uso."
     );
 
+    public static readonly Error SinColaborador = Error.Prohibido(
+        "MS02.SIN_COLABORADOR",
+        "El token no identifica a un colaborador."
+    );
+
+    public static readonly Error ParametroNoEncontrado = Error.NoEncontrado(
+        "MS02.PARAMETRO_NO_ENCONTRADO",
+        "La propuesta no existe."
+    );
+
+    public static readonly Error ParametroAprobado = Error.Conflicto(
+        "MS02.PARAMETRO_YA_APROBADO",
+        "La propuesta ya está aprobada."
+    );
+
+    public static readonly Error ParametroCambio = Error.Conflicto(
+        "MS02.PARAMETRO_CAMBIO",
+        "Otra petición cambió el parámetro."
+    );
+
     public static readonly Error Concurrencia = Error.Conflicto(
         "MS02.CONVERSACION_CAMBIO",
         "Otra petición cambió la conversación."

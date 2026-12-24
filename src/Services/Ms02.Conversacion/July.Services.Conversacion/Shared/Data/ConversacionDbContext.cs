@@ -16,11 +16,14 @@ public sealed class ConversacionDbContext(DbContextOptions<ConversacionDbContext
 
     public DbSet<PlantillaMensaje> Plantillas => Set<PlantillaMensaje>();
 
+    public DbSet<Parametro> Parametros => Set<Parametro>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
         modelBuilder.ApplyConfiguration(new ConversacionConfiguracion());
         modelBuilder.ApplyConfiguration(new MensajeConfiguracion());
         modelBuilder.ApplyConfiguration(new PlantillaMensajeConfiguracion());
+        modelBuilder.ApplyConfiguration(new ParametroConfiguracion());
     }
 }

@@ -9,11 +9,15 @@ using July.Services.Conversaciones.Data;
 using July.Services.Conversaciones.Dtos.V1;
 using July.Services.Conversaciones.Features;
 using July.Services.Conversaciones.Features.AceptarDerivacion.V1;
+using July.Services.Conversaciones.Features.AprobarCambio.V1;
 using July.Services.Conversaciones.Features.AtenderMensaje.V1;
+using July.Services.Conversaciones.Features.ConsultarParametro.V1;
 using July.Services.Conversaciones.Features.EnviarMensajeAsesor.V1;
 using July.Services.Conversaciones.Features.ObtenerConversacion.V1;
 using July.Services.Conversaciones.Features.ObtenerPlantillasVigentes.V1;
+using July.Services.Conversaciones.Features.ProponerCambio.V1;
 using July.Services.Conversaciones.Features.PublicarPlantilla.V1;
+using July.Services.Conversaciones.Features.RechazarCambio.V1;
 using July.Services.Conversaciones.Features.TraspasarLead.V1;
 using July.Services.Conversaciones.Shared.Clients;
 using July.Services.Conversaciones.Shared.Data;
@@ -40,6 +44,7 @@ public static class ConversacionExtensions
         builder.Services.AddJulyOracle<ConversacionDbContext>(configuracion, NombresRecursos.Esquemas.Ms02);
         builder.Services.AddScoped<IConversacionRepositorio, ConversacionRepositorio>();
         builder.Services.AddScoped<IPlantillaRepositorio, PlantillaRepositorio>();
+        builder.Services.AddScoped<IParametroRepositorio, ParametroRepositorio>();
 
         // Los POST son repetibles (idempotentes en el destino): vale la resiliencia de ServiceDefaults.
         builder.Services.AddHttpClient<IProspectos, ProspectosHttp>(c =>
@@ -78,6 +83,14 @@ public static class ConversacionExtensions
             IQueryHandler<ObtenerPlantillasVigentesConsulta, IReadOnlyList<PlantillaDto>>,
             ObtenerPlantillasVigentesManejador
         >();
+        servicios.AddScoped<
+            IQueryHandler<ConsultarParametroConsulta, ParametroConsultaDto>,
+            ConsultarParametroManejador
+        >();
+        servicios.AddScoped<ICommandHandler<ProponerCambioComando, ParametroDto>, ProponerCambioManejador>();
+        servicios.AddScoped<ICommandHandler<AprobarCambioComando, ParametroDto>, AprobarCambioManejador>();
+        servicios.AddScoped<ICommandHandler<RechazarCambioComando, ParametroDto>, RechazarCambioManejador>();
+        servicios.AddSingleton<IValidator<ProponerCambioPeticion>, ProponerCambioValidador>();
         servicios.AddSingleton<IValidator<MensajeAsesorPeticion>, MensajeAsesorValidador>();
         servicios.AddSingleton<IValidator<PublicarPlantillaPeticion>, PublicarPlantillaValidador>();
         return servicios;
@@ -91,6 +104,12 @@ public static class ConversacionExtensions
         rutas.MapObtenerConversacion().RequireAuthorization(p => p.RequireRole(RolesPanel.Asesor));
         rutas.MapAceptarDerivacion().RequireAuthorization(p => p.RequireRole(RolesPanel.Asesor));
         rutas.MapEnviarMensajeAsesor().RequireAuthorization(p => p.RequireRole(RolesPanel.Asesor));
+        rutas
+            .MapConsultarParametro()
+            .RequireAuthorization(p => p.RequireRole(RolesPanel.Administrador, RolesPanel.ProductosCredito));
+        rutas.MapProponerCambio().RequireAuthorization(p => p.RequireRole(RolesPanel.Administrador));
+        rutas.MapAprobarCambio().RequireAuthorization(p => p.RequireRole(RolesPanel.ProductosCredito));
+        rutas.MapRechazarCambio().RequireAuthorization(p => p.RequireRole(RolesPanel.ProductosCredito));
         return rutas;
     }
 

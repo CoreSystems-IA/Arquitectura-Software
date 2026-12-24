@@ -1,11 +1,12 @@
 using System.Globalization;
 using System.Text;
+using System.Text.RegularExpressions;
 using July.Services.Shared.Enumeraciones;
 
 namespace July.Services.Conversaciones.Models;
 
 /// <summary>CLS-01 <c>PlantillaMensaje</c> (guiones, menús y preguntas frecuentes).</summary>
-public sealed class PlantillaMensaje
+public sealed partial class PlantillaMensaje
 {
     public const int LargoClave = 120;
     public const int LargoVersion = 20;
@@ -88,12 +89,19 @@ public sealed class PlantillaMensaje
         return string.Concat(limpio).Split(' ', StringSplitOptions.RemoveEmptyEntries);
     }
 
+    /// <summary>Los nombres que el texto pide entre llaves.</summary>
+    public static IReadOnlyList<string> VariablesDe(string texto) =>
+        [.. Variable().Matches(texto).Select(m => m.Groups[1].Value)];
+
     /// <summary>El texto con cada <c>{nombre}</c> sustituido.</summary>
     public string Componer(IReadOnlyDictionary<string, string> datos)
     {
         ArgumentNullException.ThrowIfNull(datos);
         return datos.Aggregate(Texto, (texto, d) => texto.Replace($"{{{d.Key}}}", d.Value, StringComparison.Ordinal));
     }
+
+    [GeneratedRegex(@"\{([^{}]+)\}")]
+    private static partial Regex Variable();
 }
 
 public sealed record OpcionPlantilla(int Orden, string Texto);

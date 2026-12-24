@@ -1,5 +1,7 @@
 using July.Services.Conversaciones.Features;
+using July.Services.Conversaciones.Features.AprobarCambio.V1;
 using July.Services.Conversaciones.Features.AtenderMensaje.V1;
+using July.Services.Conversaciones.Features.ProponerCambio.V1;
 using July.Services.Conversaciones.Models;
 using July.Services.Conversaciones.TestShared;
 using July.Services.Shared.Canales;
@@ -584,6 +586,72 @@ public sealed class AtenderMensajeTests
     }
 
     [Fact]
+    public async Task Una_pregunta_frecuente_responde_el_valor_viejo_hasta_que_se_aprueba_el_nuevo()
+    {
+        _e.Plantillas.Plantillas.Add(
+            Datos.Plantilla(TipoPlantilla.PreguntaFrecuente, "La tasa es {tasaConsumo} %.", clave: "tasa")
+        );
+        await _e.AprobarAsync(await _e.ProponerAsync("tasaConsumo", "16"));
+        await _e.LlegarAsync("Acepto");
+        _e.Comprension.Respuesta = new(Intencion.PreguntaFrecuente, null);
+
+        var propuesta = await _e.ProponerAsync("tasaConsumo", "15.60");
+        await _e.AtenderAsync(Datos.Recibido("¿Qué tasa tienen?"));
+        var antes = Ultimo.Contenido;
+        await _e.AprobarAsync(propuesta);
+        await _e.AtenderAsync(Datos.Recibido("¿Qué tasa tienen?"));
+
+        antes.Should().Be("La tasa es 16 %.");
+        Ultimo.Contenido.Should().Be("La tasa es 15.60 %.");
+    }
+
+    [Fact]
+    public async Task Una_pregunta_frecuente_con_una_variable_sin_valor_no_se_responde_y_se_registra()
+    {
+        _e.Plantillas.Plantillas.Add(
+            Datos.Plantilla(TipoPlantilla.PreguntaFrecuente, "La tasa es {tasaConsumo} %.", clave: "tasa")
+        );
+        await _e.LlegarAsync("Acepto");
+        _e.Comprension.Respuesta = new(Intencion.PreguntaFrecuente, null);
+        await _e.ProponerAsync("tasaConsumo", "16");
+
+        await _e.AtenderAsync(Datos.Recibido("¿Qué tasa tienen?"));
+
+        Ultimo.Contenido.Should().Be(Datos.Menu);
+        _e.Publicador.Enviados.Should().NotContain(m => m.Contenido.Contains('{'));
+        _e.Registro.Mensajes.Should().Contain(m => m.Contains("tasaConsumo"));
+    }
+
+    [Theory]
+    [InlineData(TipoPlantilla.Bienvenida)]
+    [InlineData(TipoPlantilla.Menu)]
+    [InlineData(TipoPlantilla.MenuBasico)]
+    public async Task El_guion_y_los_menus_usan_el_valor_vigente_y_sin_el_no_se_envian(TipoPlantilla tipo)
+    {
+        _e.Plantillas.Plantillas.Add(Datos.Plantilla(tipo, "Desde {tasaConsumo} %."));
+        var rechazar = tipo == TipoPlantilla.MenuBasico ? "No acepto" : "Acepto";
+
+        var sinValor = () => _e.LlegarAsync(rechazar);
+
+        await sinValor.Should().ThrowAsync<InvalidOperationException>().WithMessage("*tasaConsumo*");
+        _e.Publicador.Enviados.Should().NotContain(m => m.Contenido.Contains('{'));
+
+        await _e.AprobarAsync(await _e.ProponerAsync("tasaConsumo", "16"));
+        _e.Conversaciones.Conversaciones.Clear();
+        await _e.LlegarAsync(rechazar);
+
+        _e.Publicador.Enviados.Should().Contain(m => m.Contenido.Contains("Desde 16 %."));
+    }
+
+    [Fact]
+    public async Task Sin_variables_no_se_consultan_los_parametros()
+    {
+        await _e.LlegarAsync("Acepto");
+
+        _e.Parametros.Lecturas.Should().Be(0);
+    }
+
+    [Fact]
     public async Task Un_fallo_de_MS04_se_propaga_para_reintentar()
     {
         _e.Prospectos.Falla = new HttpRequestException("caído");
@@ -637,6 +705,8 @@ public sealed class AtenderMensajeTests
 
         public PlantillasEnMemoria Plantillas { get; } = new();
 
+        public ParametrosEnMemoria Parametros { get; } = new();
+
         public ProspectosDoble Prospectos { get; } = new();
 
         public LeadsDoble Leads { get; } = new();
@@ -654,6 +724,7 @@ public sealed class AtenderMensajeTests
             var manejador = new AtenderMensajeManejador(
                 Conversaciones,
                 Plantillas,
+                Parametros,
                 Prospectos,
                 Leads,
                 Comprension,
@@ -664,6 +735,22 @@ public sealed class AtenderMensajeTests
                 Registro
             );
             return (await manejador.HandleAsync(new(mensaje), Cancelacion)).Valor;
+        }
+
+        public async Task<Guid> ProponerAsync(string clave, string valor)
+        {
+            var manejador = new ProponerCambioManejador(Parametros, new PublicadorEnMemoria(), TimeProvider.System);
+            var id = Guid.NewGuid();
+            (await manejador.HandleAsync(new(new(id, clave, valor), Guid.NewGuid()), Cancelacion))
+                .Exito.Should()
+                .BeTrue();
+            return id;
+        }
+
+        public async Task AprobarAsync(Guid id)
+        {
+            var manejador = new AprobarCambioManejador(Parametros, new PublicadorEnMemoria());
+            (await manejador.HandleAsync(new(id, Guid.NewGuid()), Cancelacion)).Exito.Should().BeTrue();
         }
 
         /// <summary>Saludo y, después, cada texto en orden.</summary>

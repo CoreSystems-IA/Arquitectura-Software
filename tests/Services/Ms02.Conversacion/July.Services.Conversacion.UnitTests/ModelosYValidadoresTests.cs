@@ -122,6 +122,10 @@ public sealed class ModelosYValidadoresTests
     [InlineData(TipoPlantilla.Menu, null, "v1", "", null, null, false)]
     [InlineData(TipoPlantilla.Menu, null, "v1", "texto", "", null, false)]
     [InlineData(TipoPlantilla.Retoma, null, "v1", "texto", null, null, false)]
+    [InlineData(TipoPlantilla.AvisoPrivacidad, null, "v1", "Guardamos {dias} días.", null, null, false)]
+    [InlineData(TipoPlantilla.AvisoPrivacidad, null, "v1", "Guardamos {} datos.", null, null, true)]
+    [InlineData(TipoPlantilla.Menu, null, "v1", "Tasa {tasaConsumo}", null, null, true)]
+    [InlineData(TipoPlantilla.Menu, null, "v1", "texto", "Desde {tasaConsumo}", null, false)]
     public void Publicar_valida_las_reglas_de_DAT_02(
         TipoPlantilla? tipo,
         string? clave,

@@ -3,18 +3,24 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using July.BuildingBlocks.Core.Cqrs;
 using July.BuildingBlocks.Core.Messaging;
+using July.BuildingBlocks.Core.Results;
 using July.BuildingBlocks.Persistence.Oracle;
 using July.Services.Conversaciones.Contracts;
+using July.Services.Conversaciones.Dtos.V1;
 using July.Services.Conversaciones.Features;
 using July.Services.Conversaciones.Features.AceptarDerivacion.V1;
+using July.Services.Conversaciones.Features.AprobarCambio.V1;
 using July.Services.Conversaciones.Features.EnviarMensajeAsesor.V1;
+using July.Services.Conversaciones.Features.ProponerCambio.V1;
 using July.Services.Conversaciones.Models;
 using July.Services.Conversaciones.Shared.Data;
 using July.Services.Conversaciones.Shared.Extensions;
 using July.Services.Conversaciones.TestShared;
 using July.Services.Shared.Asignacion;
 using July.Services.Shared.Canales;
+using July.Services.Shared.Conversaciones;
 using July.Services.Shared.Enumeraciones;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -219,6 +225,130 @@ public sealed class ConversacionIntegracionTests(OracleFixture oracle, RabbitMqF
     }
 
     [Fact]
+    public async Task Aprobar_conserva_la_version_anterior_y_deja_el_evento_en_el_outbox()
+    {
+        var clave = ClaveNueva();
+        var primera = await ProponerAsync(clave, "16");
+
+        (await ParametrosAsync(r => r.BuscarVigenteAsync(clave, Cancelacion))).Should().BeNull();
+        (await AprobarAsync(primera.IdParametro)).Exito.Should().BeTrue();
+        var segunda = await ProponerAsync(clave, "15.60");
+        (await ParametrosAsync(r => r.BuscarVigenteAsync(clave, Cancelacion)))!.Valor.Should().Be("16");
+        var aprobada = await AprobarAsync(segunda.IdParametro);
+        (await AprobarAsync(segunda.IdParametro, aprobada.Valor.AprobadoPor)).Exito.Should().BeTrue();
+
+        var filas = await FilasAsync(clave);
+        filas.Select(p => (p.Version, p.Valor, p.Vigente)).Should().Equal(("v1", "16", false), ("v2", "15.60", true));
+        filas.Should().OnlyContain(p => p.AprobadoPor != null);
+        (await ParametrosAsync(r => r.VigentesAsync(Cancelacion))).Should().ContainSingle(p => p.Clave == clave);
+        (await EventosAsync(primera.IdParametro)).Should().Be(1);
+        (await EventosAsync(segunda.IdParametro)).Should().Be(1);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Entre_aprobar_y_rechazar_gana_el_primero_y_el_otro_no_deja_rastro(bool ganaRechazo)
+    {
+        var clave = ClaveNueva();
+        var propuesta = await ProponerAsync(clave, "16");
+        await using var uno = _host.Services.CreateAsyncScope();
+        await using var otro = _host.Services.CreateAsyncScope();
+        var aprueba = uno.ServiceProvider.GetRequiredService<IParametroRepositorio>();
+        var rechaza = otro.ServiceProvider.GetRequiredService<IParametroRepositorio>();
+        var a = (await aprueba.ObtenerAsync(propuesta.IdParametro, Cancelacion))!;
+        var r = (await rechaza.ObtenerAsync(propuesta.IdParametro, Cancelacion))!;
+        a.Publicar(Guid.NewGuid());
+        var perdedor = ganaRechazo ? uno : otro;
+        await perdedor
+            .ServiceProvider.GetRequiredService<IEventPublisher>()
+            .PublishAsync(
+                new ValorPublicado(propuesta.IdParametro, clave, "16", "v1", Guid.NewGuid(), Guid.NewGuid()),
+                Cancelacion
+            );
+
+        if (ganaRechazo)
+        {
+            (await rechaza.DescartarAsync(r, Cancelacion)).Should().BeTrue();
+            (await aprueba.PublicarAsync(a, Cancelacion)).Should().BeFalse();
+        }
+        else
+        {
+            (await aprueba.PublicarAsync(a, Cancelacion)).Should().BeTrue();
+            (await rechaza.DescartarAsync(r, Cancelacion)).Should().BeFalse();
+        }
+
+        (await FilasAsync(clave)).Should().HaveCount(ganaRechazo ? 0 : 1);
+        (await EventosAsync(propuesta.IdParametro)).Should().Be(0);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Dos_aprobaciones_simultaneas_de_una_clave_dejan_una_sola_vigente(bool conAnterior)
+    {
+        var clave = ClaveNueva();
+        if (conAnterior)
+        {
+            await AprobarAsync((await ProponerAsync(clave, "17")).IdParametro);
+        }
+
+        var una = await ProponerAsync(clave, "16");
+        var otra = await ProponerAsync(clave, "15");
+
+        var resultados = await Task.WhenAll(
+            Task.Run(() => AprobarAsync(una.IdParametro), Cancelacion),
+            Task.Run(() => AprobarAsync(otra.IdParametro), Cancelacion)
+        );
+
+        resultados.Should().Contain(r => r.Exito);
+        resultados.Where(r => !r.Exito).Should().OnlyContain(r => r.Error.Codigo == "MS02.PARAMETRO_CAMBIO");
+        (await FilasAsync(clave)).Should().ContainSingle(p => p.Vigente);
+        (await EventosAsync(una.IdParametro) + await EventosAsync(otra.IdParametro))
+            .Should()
+            .Be(resultados.Count(r => r.Exito));
+    }
+
+    [Fact]
+    public async Task Dos_propuestas_simultaneas_de_una_clave_toman_versiones_distintas()
+    {
+        var clave = ClaveNueva();
+
+        await Task.WhenAll(
+            Task.Run(() => ProponerAsync(clave, "16"), Cancelacion),
+            Task.Run(() => ProponerAsync(clave, "15"), Cancelacion)
+        );
+
+        var filas = await FilasAsync(clave);
+        filas.Select(p => p.Version).Should().Equal("v1", "v2");
+        (await ParametrosAsync(r => r.PendientesAsync(clave, Cancelacion))).Should().HaveCount(2);
+        (await ParametrosAsync(r => r.VersionesAsync(clave, Cancelacion))).Should().BeEquivalentTo("v1", "v2");
+    }
+
+    [Fact]
+    public async Task Las_restricciones_de_parametro_de_DAT_02_se_aplican()
+    {
+        var clave = ClaveNueva();
+        await AprobarAsync((await ProponerAsync(clave, "16")).IdParametro);
+        var pendiente = await ProponerAsync(clave, "15");
+
+        foreach (
+            var (cambio, restriccion) in new[]
+            {
+                ("VIGENTE = 1", "CK_PARAMETRO_APROBADO"),
+                ("APROBADO_POR = PUBLICADO_POR", "CK_PARAMETRO_DOS_PERSONAS"),
+                ("VIGENTE = 1, APROBADO_POR = SYS_GUID()", "UX_PARAMETRO_VIGENTE"),
+                ("VERSION = 'v1'", "UQ_PARAMETRO_VERSION"),
+            }
+        )
+        {
+            var actualizar = () => ActualizarAsync(pendiente.IdParametro, cambio, "PARAMETRO");
+
+            (await actualizar.Should().ThrowAsync<OracleException>()).Which.Message.Should().Contain(restriccion);
+        }
+    }
+
+    [Fact]
     public async Task Del_saludo_al_numero_de_seguimiento_y_un_reintento_no_duplica()
     {
         await PublicarGuionAsync();
@@ -385,6 +515,8 @@ public sealed class ConversacionIntegracionTests(OracleFixture oracle, RabbitMqF
         return c;
     }
 
+    private static string ClaveNueva() => "c" + Guid.NewGuid().ToString("N");
+
     private static async Task EscucharAsync(IChannel canal, string cola, string exchange, string clave)
     {
         await canal.QueueDeclareAsync(cola, durable: true, exclusive: false, autoDelete: false);
@@ -401,15 +533,12 @@ public sealed class ConversacionIntegracionTests(OracleFixture oracle, RabbitMqF
         }
     }
 
-    private static async Task ActualizarAsync(Guid id, string cambio)
+    private static async Task ActualizarAsync(Guid id, string cambio, string tabla = "CONVERSACION")
     {
         await using var conexion = new OracleConnection(_cadena);
         await conexion.OpenAsync(Cancelacion);
 #pragma warning disable CA2100 // El cambio es una constante de la prueba.
-        await using var comando = new OracleCommand(
-            $"UPDATE CONVERSACION SET {cambio} WHERE ID_CONVERSACION = :id",
-            conexion
-        );
+        await using var comando = new OracleCommand($"UPDATE {tabla} SET {cambio} WHERE ID_{tabla} = :id", conexion);
 #pragma warning restore CA2100
         comando.Parameters.Add("id", OracleDbType.Raw).Value = id.ToByteArray();
         (await comando.ExecuteNonQueryAsync(Cancelacion)).Should().Be(1);
@@ -503,6 +632,43 @@ public sealed class ConversacionIntegracionTests(OracleFixture oracle, RabbitMqF
     {
         await using var alcance = _host.Services.CreateAsyncScope();
         return await consulta(alcance.ServiceProvider.GetRequiredService<ConversacionDbContext>());
+    }
+
+    private async Task<ParametroDto> ProponerAsync(string clave, string valor)
+    {
+        await using var alcance = _host.Services.CreateAsyncScope();
+        var resultado = await alcance
+            .ServiceProvider.GetRequiredService<ICommandHandler<ProponerCambioComando, ParametroDto>>()
+            .HandleAsync(new(new(Guid.NewGuid(), clave, valor), Guid.NewGuid()), Cancelacion);
+        return resultado.Valor;
+    }
+
+    private async Task<Result<ParametroDto>> AprobarAsync(Guid id, Guid? aprobador = null)
+    {
+        await using var alcance = _host.Services.CreateAsyncScope();
+        return await alcance
+            .ServiceProvider.GetRequiredService<ICommandHandler<AprobarCambioComando, ParametroDto>>()
+            .HandleAsync(new(id, aprobador ?? Guid.NewGuid()), Cancelacion);
+    }
+
+    private async Task<T> ParametrosAsync<T>(Func<IParametroRepositorio, Task<T>> consulta)
+    {
+        await using var alcance = _host.Services.CreateAsyncScope();
+        return await consulta(alcance.ServiceProvider.GetRequiredService<IParametroRepositorio>());
+    }
+
+    private Task<List<Parametro>> FilasAsync(string clave) =>
+        ConsultarAsync(c =>
+            c.Parametros.AsNoTracking().Where(p => p.Clave == clave).OrderBy(p => p.Version).ToListAsync(Cancelacion)
+        );
+
+    /// <summary>Cuántos <c>ValorPublicado</c> de la propuesta quedaron en el outbox.</summary>
+    private async Task<int> EventosAsync(Guid idParametro)
+    {
+        var eventos = await ConsultarAsync(c =>
+            c.Outbox.AsNoTracking().Where(m => m.ClaveEnrutamiento == "ms02.valor-publicado").ToListAsync(Cancelacion)
+        );
+        return eventos.Count(m => m.Contenido.Contains(idParametro.ToString(), StringComparison.Ordinal));
     }
 
     private async Task<Conversacion> SembrarAsync(string paso)
