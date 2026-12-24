@@ -12,6 +12,13 @@ public sealed class CitaRepositorio(AgendaDbContext contexto) : ICitaRepositorio
     public Task<Models.Cita?> EnHorarioAsync(string agencia, DateTimeOffset fechaHora, CancellationToken cancelacion) =>
         contexto.Citas.SingleOrDefaultAsync(c => c.Agencia == agencia && c.FechaHora == fechaHora, cancelacion);
 
+    public async Task<IReadOnlyList<Models.Cita>> DeLeadAsync(Guid idLead, CancellationToken cancelacion) =>
+        await contexto
+            .Citas.Where(c => c.IdLead == idLead)
+            .OrderBy(c => c.FechaHora)
+            .ToListAsync(cancelacion)
+            .ConfigureAwait(false);
+
     public void Agregar(Models.Cita cita) => contexto.Citas.Add(cita);
 
     public Task<bool> GuardarAsync(CancellationToken cancelacion) => contexto.GuardarSinChoqueAsync(cancelacion);

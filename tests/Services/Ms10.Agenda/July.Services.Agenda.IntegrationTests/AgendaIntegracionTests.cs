@@ -122,6 +122,10 @@ public sealed class AgendaIntegracionTests(OracleFixture oracle, RabbitMqFixture
         (confirmada.Valor.Estado, confirmada.Valor.FechaHora).Should().Be((EstadoCita.Confirmada, Datos.Horario(6)));
         await EnAlcanceAsync(async s =>
         {
+            var idLead = confirmada.Valor.IdLead;
+            (await s.GetRequiredService<ICitaRepositorio>().DeLeadAsync(idLead, Cancelacion))
+                .Should()
+                .ContainSingle(c => c.IdCita == id);
             var agencias = s.GetRequiredService<IAgenciaRepositorio>();
             (await agencias.ActivasAsync(Cancelacion)).Select(a => a.Codigo).Should().Contain(_agencia);
             (await agencias.LibresAsync(_agencia, Datos.Ahora, Datos.Horario(5), 20, Cancelacion))
@@ -397,6 +401,9 @@ public sealed class AgendaIntegracionTests(OracleFixture oracle, RabbitMqFixture
             int maximo,
             CancellationToken cancelacion
         ) => agencias!.LibresAsync(agencia, desde, hasta, maximo, cancelacion);
+
+        public Task<IReadOnlyList<Cita>> DeLeadAsync(Guid idLead, CancellationToken cancelacion) =>
+            citas!.DeLeadAsync(idLead, cancelacion);
 
         public void Agregar(Models.Agencia agencia) => agencias!.Agregar(agencia);
 

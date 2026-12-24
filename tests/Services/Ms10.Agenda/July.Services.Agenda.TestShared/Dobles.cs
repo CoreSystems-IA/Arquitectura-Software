@@ -110,6 +110,11 @@ public sealed class AgendaEnMemoria : IAgenciaRepositorio, ICitaRepositorio, IEv
                 : null
         );
 
+    public Task<IReadOnlyList<Cita>> DeLeadAsync(Guid idLead, CancellationToken cancelacion) =>
+        Task.FromResult<IReadOnlyList<Cita>>([
+            .. Citas.Values.Where(c => c.IdLead == idLead).OrderBy(c => c.FechaHora).Select(Copia),
+        ]);
+
     public void Agregar(Models.Agencia agencia) => _cambios.Add(() => Agencias.Add(agencia.Codigo, agencia));
 
     public void Agregar(HorarioAgencia horario) =>

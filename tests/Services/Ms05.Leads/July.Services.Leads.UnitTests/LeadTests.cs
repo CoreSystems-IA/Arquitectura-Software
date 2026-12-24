@@ -90,6 +90,42 @@ public class LeadTests
         lead.Estado.Should().Be(estado);
     }
 
+    [Theory]
+    [InlineData(EstadoLead.Nuevo, EstadoLead.EnCaptura, true)]
+    [InlineData(EstadoLead.EnCaptura, EstadoLead.EnCaptura, false)]
+    [InlineData(EstadoLead.Precalificado, EstadoLead.Precalificado, false)]
+    [InlineData(EstadoLead.Asignado, EstadoLead.Asignado, false)]
+    [InlineData(EstadoLead.Perdido, EstadoLead.Perdido, false)]
+    public void Paso_2_iniciar_solo_pasa_de_NUEVO_a_EN_CAPTURA(EstadoLead antes, EstadoLead despues, bool cambia)
+    {
+        var lead = Datos.EnEstado(antes);
+
+        lead.IniciarCaptura().Should().Be(cambia);
+        lead.Estado.Should().Be(despues);
+    }
+
+    [Theory]
+    [InlineData(EstadoLead.Nuevo, true)]
+    [InlineData(EstadoLead.EnCaptura, true)]
+    [InlineData(EstadoLead.Precalificado, true)]
+    [InlineData(EstadoLead.Asignado, false)]
+    [InlineData(EstadoLead.EnGestion, false)]
+    [InlineData(EstadoLead.Desembolsado, false)]
+    [InlineData(EstadoLead.Perdido, false)]
+    public void Paso_58_la_linea_solo_cambia_antes_de_asignar(EstadoLead estado, bool admite)
+    {
+        var lead = Datos.EnEstado(estado);
+
+        lead.ElegirLinea("CONSUMO").Should().Be(admite);
+        lead.LineaCodigo.Should().Be(admite ? "CONSUMO" : Datos.Linea);
+    }
+
+    [Theory]
+    [InlineData(" ")]
+    [InlineData("LLLLLLLLLLLLLLLLLLLLL")]
+    public void Elegir_una_linea_no_valida_falla(string linea) =>
+        FluentActions.Invoking(() => Datos.Lead().ElegirLinea(linea)).Should().Throw<ArgumentException>();
+
     [Fact]
     public void Nada_de_Lead_se_escribe_desde_fuera()
     {

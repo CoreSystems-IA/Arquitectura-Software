@@ -55,6 +55,7 @@ public static class AgendaExtensions
         servicios.AddScoped<ICommandHandler<ReprogramarCitaComando, CitaDto>, ReprogramarCitaManejador>();
         servicios.AddScoped<ICommandHandler<ConfirmarCitaComando, CitaDto>, ConfirmarCitaManejador>();
         servicios.AddScoped<IQueryHandler<ObtenerCitaConsulta, CitaDto>, ObtenerCitaManejador>();
+        servicios.AddScoped<IQueryHandler<ListarCitasConsulta, IReadOnlyList<CitaDto>>, ListarCitasManejador>();
         servicios.AddSingleton<IValidator<PublicarAgenciaPeticion>, PublicarAgenciaValidador>();
         servicios.AddSingleton<IValidator<PublicarHorariosPeticion>, PublicarHorariosValidador>();
         servicios.AddSingleton<IValidator<ReservarCitaPeticion>, ReservarCitaValidador>();
@@ -82,6 +83,7 @@ public static class AgendaExtensions
         grupo.MapReprogramarCita().RequireAuthorization(conversacion);
         grupo.MapConfirmarCita().RequireAuthorization(conversacion);
         grupo.MapConsultarCita().RequireAuthorization(conversacion);
+        grupo.MapListarCitas().RequireAuthorization(conversacion);
         return rutas;
     }
 }

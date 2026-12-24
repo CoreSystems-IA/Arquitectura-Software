@@ -15,6 +15,58 @@ public static class Pasos
     public const string Derivada = "1·26f";
     public const string Registrado = "1·34";
     public const string Retirado = "1·37k";
+
+    // Flujo 2.
+    public const string Condiciones = "2·6";
+    public const string Identidad = "2·14";
+    public const string DatosSocio = "2·14a";
+    public const string Ingresos = "2·24";
+    public const string Resumen = "2·30";
+    public const string Correccion = "2·31d";
+    public const string Confirmada = "2·36";
+    public const string Simulada = "2·42";
+    public const string OtroEscenario = "2·45";
+    public const string Comparacion = "2·48";
+    public const string Elegida = "2·52";
+    public const string Lineas = "2·56";
+    public const string LineaCambiada = "2·60";
+    public const string Resultado = "2·72";
+    public const string NoApto = "2·74l";
+    public const string Documentos = "2·76";
+    public const string Agencias = "2·77";
+    public const string Horarios = "2·80";
+    public const string CitaReservada = "2·86";
+
+    /// <summary>
+    /// Donde July espera una respuesta y por eso corre el plazo (A5). Ni 1·26f (espera a un asesor) ni 2·86 (fin).
+    /// </summary>
+    public static readonly string[] EsperanRespuesta =
+    [
+        Menu,
+        ConfirmarLinea,
+        ElegirLinea,
+        Registrado,
+        Condiciones,
+        Identidad,
+        DatosSocio,
+        Ingresos,
+        Resumen,
+        Correccion,
+        Confirmada,
+        Simulada,
+        OtroEscenario,
+        Comparacion,
+        Elegida,
+        Lineas,
+        LineaCambiada,
+        Resultado,
+        NoApto,
+        Documentos,
+        Agencias,
+        Horarios,
+    ];
+
+    public static bool EsFlujoDos(string paso) => paso.StartsWith("2·", StringComparison.Ordinal);
 }
 
 /// <summary>CLS-01 <c>Conversacion</c>. <c>Version</c> impide que dos réplicas decidan sobre el mismo estado.</summary>
@@ -60,6 +112,15 @@ public sealed class Conversacion
 
     public long Version { get; private set; }
 
+    /// <summary>
+    /// El dato que July espera: el que pidió (2·6, 2·14, 2·24) o el que se corrige (2·31d). Se guarda para que un
+    /// reintento del mismo mensaje no lo registre en otro campo.
+    /// </summary>
+    public CampoSolicitud? CampoPorCorregir { get; private set; }
+
+    /// <summary>La agencia de la que se ofrecen horarios (2·80).</summary>
+    public string? AgenciaPropuesta { get; private set; }
+
     public IReadOnlyList<Mensaje> Historial => _historial;
 
     public static Conversacion Abrir(
@@ -104,7 +165,14 @@ public sealed class Conversacion
     public void GuardarAvance(string paso)
     {
         UltimoPaso = paso;
+        CampoPorCorregir = null;
         Version++;
+    }
+
+    public void Esperar(string paso, CampoSolicitud campo)
+    {
+        GuardarAvance(paso);
+        CampoPorCorregir = campo;
     }
 
     public void MostrarAviso(string version)
@@ -115,8 +183,27 @@ public sealed class Conversacion
 
     public void ProponerLinea(string? linea, string necesidad)
     {
+        // Con el lead registrado son las suyas: el flujo 2 las usa.
+        if (NumeroSeguimiento is not null)
+        {
+            return;
+        }
+
         LineaPropuesta = linea;
         Necesidad = Recortar(necesidad, LargoNecesidad);
+        Version++;
+    }
+
+    /// <summary>A8: con el lead registrado solo cambia por aquí, cuando MS-05 ya la aceptó.</summary>
+    public void CambiarLinea(string linea)
+    {
+        LineaPropuesta = linea;
+        Version++;
+    }
+
+    public void ProponerAgencia(string codigo)
+    {
+        AgenciaPropuesta = codigo;
         Version++;
     }
 
@@ -124,6 +211,27 @@ public sealed class Conversacion
     {
         NumeroSeguimiento = numero;
         GuardarAvance(Pasos.Registrado);
+    }
+
+    /// <summary>Activa, esperando respuesta y sin actividad desde antes del límite.</summary>
+    public bool Vencida(DateTimeOffset limite) =>
+        Estado == EstadoConversacion.Activa
+        && FechaUltimaActividad <= limite
+        && Pasos.EsperanRespuesta.Contains(UltimoPaso);
+
+    /// <summary>A5, paso 25e. No toca el avance: al volver se sigue desde ahí.</summary>
+    public void MarcarAbandonada()
+    {
+        Estado = EstadoConversacion.Abandonada;
+        Version++;
+    }
+
+    /// <summary>Paso 32e. Devuelve el último paso guardado.</summary>
+    public string Retomar()
+    {
+        Estado = EstadoConversacion.Activa;
+        Version++;
+        return UltimoPaso;
     }
 
     public void Traspasar(Guid asesor)

@@ -1,8 +1,8 @@
 # MS-02 · Conversación (orquestador)
 
-> **Estado:** construido para el flujo 1 (SCRUM-33, etapa 1) según [PLA-04](../../../Documentacion/Complementarios/planes/prompt-backend-por-epicas.md). Los parámetros con doble aprobación (SCRUM-94) están construidos. Abandono, retoma, cola (`EN_COLA`) y la orquestación del flujo 2 son de otras historias. MS-12 aún no existe: su contrato es una propuesta. MS-08 ya existe (SCRUM-40).
+> **Estado:** construido para el flujo 1 (SCRUM-33, etapa 1) y el flujo 2 hasta la cita, con abandono y retoma (SCRUM-38, pasos 1 a 86 y 24e a 33e) según [PLA-04](../../../Documentacion/Complementarios/planes/prompt-backend-por-epicas.md). Los parámetros con doble aprobación (SCRUM-94) están construidos. La cola (`EN_COLA`) es de otra historia. MS-12 aún no existe: su contrato es una propuesta. MS-08 ya existe (SCRUM-40).
 
-Orquesta la conversación: con cada `MensajeRecibido` pide la intención a MS-03 y, según el paso, llama a MS-04, MS-05 y MS-08. Guarda el historial y el avance y deriva al asesor con el contexto.
+Orquesta la conversación: con cada `MensajeRecibido` pide la intención a MS-03 y, según el paso, llama a MS-04, MS-05, MS-06, MS-07, MS-08, MS-09 y MS-10. Guarda el historial y el avance y deriva al asesor con el contexto.
 
 | Campo | Valor |
 |---|---|
@@ -32,7 +32,7 @@ Contratos: [OpenAPI](../../Contracts/openapi/ms02-conversacion/openapi.yaml) y [
 | `POST /v1/parametros/{id}/aprobacion`, `.../rechazo` | rol PRODUCTOS_CREDITO |
 | `GET /v1/conversaciones/{id}`, `POST .../aceptacion`, `POST .../mensajes` | rol ASESOR |
 
-Publica `ConversacionIniciada`, `ConversacionDerivada` y `ValorPublicado`, y los comandos `ms01.enviar-mensaje` y `ms13.enviar-aviso`, todo por outbox.
+Publica `ConversacionIniciada`, `ConversacionDerivada`, `ConversacionAbandonada`, `ConversacionRetomada` y `ValorPublicado`, y los comandos `ms01.enviar-mensaje` y `ms13.enviar-aviso`, todo por outbox.
 
 Si MS-08 falla o no publica líneas, July dice que no puede mostrarlas y ofrece el menú vigente (con el asesor), conservando la necesidad. `POST /v1/plantillas` con un token cuyo `sub` no identifica a un colaborador responde 403 `MS02.SIN_COLABORADOR` sin guardar.
 
@@ -62,17 +62,68 @@ Criterios de SCRUM-94: **C1** la propuesta no cambia lo que July responde; **C2*
 | `1·24` | la necesidad | línea detectada → `1·28`; sin línea o MS-03 caído → `1·28g`; asesor → `1·26f`; pregunta frecuente, responde |
 | `1·28` | Sí / No | Sí → `1·34`; No → `1·28g`; otra cosa como `1·24` |
 | `1·28g` | una línea | línea → `1·34`; otra cosa como `1·24` |
-| `1·34` | nada (lead registrado) | preguntas, asesor; en lo demás recuerda el número |
+| `1·34` | nada (lead registrado) | «Iniciar mi solicitud» (sin MS-03) o intención CREDITO → flujo 2; preguntas, asesor; en lo demás recuerda el número |
 | `1·26f` | un asesor | Volver al menú → `1·24`; aceptación → `1·28f` (DERIVADA) |
 | `1·24e`, `1·37k` | información general, sin MS-03 | Acepto → `1·24` (o `1·18` si el aviso cambió) |
 
 El retiro del consentimiento se atiende desde cualquier paso posterior a aceptar, también `1·26f` y DERIVADA → `1·37k`. Si MS-03 falla o responde `DESCONOCIDA`, basta con que el texto pida retirar o revocar el consentimiento o la autorización, sin negarlo (R2).
 
+### Flujo 2: captura (CU-08, pasos 1 a 36, `FlujoDos`)
+
+Al iniciar: `/v1/solicitudes` de MS-06 (identificador determinista por conversación), `/v1/leads/{id}/captura` de MS-05 y el campo pendiente de MS-06 dice por dónde seguir. El estado de la solicitud es de MS-06; aquí solo quedan el paso y `CAMPO_POR_CORREGIR`, el dato que July espera (así un reintento no escribe en otro campo). Un dato por mensaje.
+
+| Paso | July espera | Siguiente |
+|---|---|---|
+| `2·6` | monto, plazo y destino (MS-03 puede traer los tres) | completos → `2·14`, o `2·14a` si es socio por WhatsApp con sus cuatro datos (A1) |
+| `2·14` | nombres, cédula, correo o teléfono (MS-04) | rechazo del dato o core caído: se explica y se repite (A2, A3) |
+| `2·14a` | «Sí, son correctos» o «Corregir un dato» | `2·24` o `2·31d` |
+| `2·24` | ingresos y actividad (MS-06) | completa → `2·30` |
+| `2·30` | «Todo está correcto» o «Corregir un dato» | confirmación → `2·36`, o `2·31d` (A4) |
+| `2·31d` | qué dato y su valor | válido → resumen (o la captura, si faltan datos) |
+| `2·36` | «Simular mi crédito» | simulación → `2·42` |
+
+«Iniciar mi solicitud», con el lead registrado, se atiende en `1·24`, `1·34` y `1·26f` antes de mirar la intención (no en `1·18`, `1·24e` ni `1·37k`). Con el lead registrado, un texto que no se entiende repite el paso; ya no ofrece las líneas del flujo 1.
+
+### Flujo 2: simulación, precalificación y cita (pasos 37 a 86, `FlujoDosSimulacion` y `FlujoDosCierre`)
+
+Las simulaciones son de MS-07 (por solicitud y fecha) y la elegida, de MS-06. La comparación usa las de la línea actual: A es la penúltima y B la última; una alternativa SUGERIDA que no se eligió no cuenta. Aquí solo se añade `AGENCIA_PROPUESTA`.
+
+| Paso | July espera | Siguiente |
+|---|---|---|
+| `2·42` | ver el costo total, comparar o seguir | costo, sigue en `2·42`; comparar → `2·45`; seguir → `2·52` (A7) |
+| `2·45` | monto o plazo (MS-03); lo que falte sale de la última | `2·48`; fuera de rango se explica y se repite (A6) |
+| `2·48` | «Opción A», «Opción B» u otra comparación | elegir → `2·52` |
+| `2·52` | precalificar, ver líneas o requisitos | `2·72`, `2·74l` o `2·56` |
+| `2·56` | una línea | `2·60`; la misma con simulación elegida → `2·52`; no vigente → vigentes (A8) |
+| `2·60` | simular con la línea, requisitos u otra | `2·42` |
+| `2·72` | ver documentos o agendar | `2·76` o `2·77` |
+| `2·74l` | elegir la alternativa, simular otra vez o asesor (A12) | `2·52` o `2·45` |
+| `2·76` | agendar | `2·77` |
+| `2·77` | una agencia | `2·80`; sin horarios, otra agencia |
+| `2·80` | un horario u «Otra agencia» | `2·86`; ocupado, pasado o no publicado → se explica y se ofrecen los libres |
+| `2·86` | nada | preguntas, asesor y retiro; en lo demás recuerda la cita |
+
+Los identificadores salen del mensaje (`simulacion:`, `cita:`, `alternativa:{idMensaje}`; la solicitud, de la conversación): un reintento no duplica. El horario se lee del texto de la opción, no de la lista libre (en un reintento ya no está libre), en hora de Ecuador y con la agencia: una opción de otra agencia solo repite las libres. Una opción pulsada tarde repite la pregunta del paso. El resultado siempre se dice preliminar y no vinculante. Si MS-04 falla en `consulta-socio` se precalifica igual (A10). Un 409 de negocio se explica y deja salida; lo demás se reintenta. Si MS-06 responde `LINEA_NO_VIGENTE` al iniciar (A8), se ofrecen las vigentes y la solicitud se inicia con la elegida.
+
+En cada paso se atienden el retiro y pedir un asesor. MS-03 solo recibe texto en los pasos que no esperan identidad, ingresos o actividad (`2·6` y de `2·36` en adelante; «Iniciar mi solicitud» no pasa por él); en los demás se reconocen en local (asesor exige un verbo como «hablar» y «asesor», «persona» o «humano»: «asesor de ventas» es una actividad). Una pregunta frecuente exige «?». Volver del menú, de un asesor o con la solicitud a medias retoma con «Iniciar mi solicitud».
+
+Todo grupo de 10 o más dígitos que escribe el prospecto se guarda, se publica y llega a MS-03 enmascarado (`••••••` y los últimos 4); a MS-04 llega completo.
+
+### Abandono y retoma (CU-08 flujo 2, A5, pasos 24e a 33e)
+
+Un trabajo de Quartz (`AbandonoJob`, cada minuto, sin ejecuciones simultáneas, en memoria) solo dispara `VencerPlazoManejador`. Vence la conversación ACTIVA que espera una respuesta (`1·24`, `1·28`, `1·28g`, `1·34` y los `2·…` salvo `2·86`; no `1·26f`) y lleva `Conversacion:TiempoAbandono` sin actividad. La actividad es `FECHA_ULTIMA_ACTIVIDAD`, que mueve cada mensaje, también los de July: el plazo cuenta desde la última pregunta.
+
+Cada una va en su propio alcance y transacción (estado ABANDONADA, `ConversacionAbandonada` y la plantilla RETOMA vigente como mensaje de tipo PLANTILLA); la concurrencia de `conversacion` deja un solo ganador entre réplicas o contra un mensaje que llega a la vez. La plantilla admite `{nombre}` (el primer nombre, o «de nuevo») y los parámetros. Sin plantilla o sin un valor que pide, se marca igual, se registra un aviso y no se envía. Una que falla se reintenta al minuto y no detiene a las demás.
+
+Al llegar un mensaje vuelve a ACTIVA y publica `ConversacionRetomada`. Un saludo o una opción de la plantilla repiten la pregunta del último paso; cualquier otra cosa se atiende como respuesta a ese paso. Pedir asesor y el retiro mandan.
+
+En el flujo 2, pulsar una opción del último mensaje de texto de July (las plantillas no cuentan) no pasa por MS-03. Una cita cuya hora pasó no se recuerda como vigente: July lo dice y ofrece «Agendar una cita» (`2·76`).
+
 ## Configuración
 
-`ConnectionStrings:ms02` y `ConnectionStrings:rabbitmq`, `JwtInterno`, `RabbitMq:Servicio` y `Cifrado` (las mismas llaves que MS-01 y MS-04). Las direcciones de MS-03, MS-04, MS-05 y MS-08 salen del descubrimiento de servicios. **El token de servicio de esas llamadas no está implementado** (Seguridad, SCRUM-62): se añade con un `DelegatingHandler`; hasta entonces los destinos responden 401. Para que July converse, el Administrador debe publicar `BIENVENIDA`, `AVISO_PRIVACIDAD`, `MENU` y `MENU_BASICO`; si falta una, el mensaje se reintenta y va a la cola de fallidos.
+`ConnectionStrings:ms02` y `ConnectionStrings:rabbitmq`, `JwtInterno`, `RabbitMq:Servicio`, `Cifrado` (las mismas llaves que MS-01 y MS-04) y `Conversacion:TiempoAbandono` (`hh:mm:ss`, 15 minutos por defecto; fuera de 0 a 1 día no arranca). El temporizador lo añade `AddConversacionAbandono`, que solo llama el host. Las direcciones de MS-03, MS-04, MS-05, MS-06, MS-07, MS-08, MS-09 y MS-10 salen del descubrimiento de servicios. **El token de servicio de esas llamadas no está implementado** (Seguridad, SCRUM-62): se añade con un `DelegatingHandler`; hasta entonces los destinos responden 401. Para que July converse, el Administrador debe publicar `BIENVENIDA`, `AVISO_PRIVACIDAD`, `MENU` y `MENU_BASICO`; si falta una, el mensaje se reintenta y va a la cola de fallidos.
 
-Resiliencia: los POST salientes son repetibles en su destino (`/v1/prospectos` por identificador o teléfono, consentimiento sin cambio, `consulta-socio`, `/v1/leads` por conversación), así que se deja la de ServiceDefaults; repetir `/v1/intenciones` solo duplica su evento informativo.
+Resiliencia: los POST salientes son repetibles en su destino (`/v1/prospectos` por identificador o teléfono, consentimiento sin cambio, `consulta-socio`, `/v1/leads` por conversación; en MS-06, iniciar por identificador, datos y confirmación; simulaciones y citas por identificador), así que se deja la de ServiceDefaults; repetir `/v1/intenciones` solo duplica su evento informativo.
 
 ## Función, prueba y criterio
 
@@ -104,19 +155,54 @@ Criterios de SCRUM-33: **C1** decide el siguiente paso con cada `MensajeRecibido
 | Permisos, 400 y contrato | E `Sin_token_es_401…`, `Una_peticion_no_valida…`, `Los_endpoints_coinciden…` | — |
 | Capas | `DependencyTests` | — |
 
+Criterio de SCRUM-38 en esta parte: **C1** cada paso guarda el avance en la misma transacción que el mensaje.
+
+| Función | Prueba | Criterio |
+|---|---|---|
+| `FlujoDos`: iniciar y condiciones | U `Paso_1_…`, `Del_monto_a_la_confirmacion…`, `Paso_8_…`, `Sin_MS08…` | C1 |
+| Identidad, socio y correcciones (A1 a A4) | U `A2_y_A3…`, `A1_…`, `A4_…` | C1 |
+| Retiro, asesor, preguntas, audio y retoma | U `El_retiro_y_el_asesor…`, `Una_pregunta_frecuente_exige…`, `Un_audio_repite…`, `Volver_del_asesor…`, `Retomar_una_solicitud…` | C1 |
+| `Mensaje.Enmascarar`, tablas, outbox, registros y reintento | U `Las_cedulas_y_telefonos…`; I `La_captura_del_flujo_2…` | C1 |
+| `ProspectosHttp`, `LeadsHttp`, `SolicitudesHttp`, `CatalogoLineasHttp` | pactos con MS-03, MS-04, MS-05, MS-06 y MS-08 (`tests/Contrato`) | — |
+| `FlujoDos`: «Iniciar mi solicitud» y línea no vigente al iniciar | U `B0_…` | C1 |
+| `FlujoDosSimulacion`: simular, costo, comparar y elegir | U `Pasos_37_a_42…`, `Una_tabla_larga…`, `Pasos_43_a_52…`, `Pasos_45_a_51…`, `El_mismo_mensaje_no_duplica…`, `A6_…` | C1 |
+| Líneas y requisitos | U `Pasos_53_a_62…`, `A8_…` | C1 |
+| `FlujoDosCierre`: precalificación y alternativa | U `Pasos_63_a_72…`, `Un_rechazo_de_MS09…`, `A12_…` | C1 |
+| Documentos, agencia, horario y cita | U `Pasos_73_a_86…`, `El_reintento_de_la_reserva…`, `Un_horario_ocupado…`, `Una_opcion_tardia…` | C1 |
+| Pasos nuevos: repetir, asesor y retiro | U `Los_pasos_nuevos…` | C1 |
+| `SimulacionesHttp`, `PrecalificacionesHttp`, `AgendaHttp` y lo nuevo de `SolicitudesHttp` y `CatalogoLineasHttp` | pactos con MS-06, MS-07, MS-08, MS-09 y MS-10 (`ContratosFlujoDosTests`) | — |
+
+Criterios de SCRUM-38 sobre la retoma: **C2** una conversación sin actividad pasa a abandonada y publica `ConversacionAbandonada`; **C3** al volver, July retoma desde el último paso y publica `ConversacionRetomada`.
+
+| Función | Prueba | Criterio |
+|---|---|---|
+| `VencerPlazoManejador` (plazo, lotes, fallos) y `AbandonoJob` | U `A5_al_cumplirse_el_plazo…`, `A5_el_fallo_de_una…`; I `El_temporizador_de_Quartz…` | C2 |
+| `AbandonarConversacionManejador` (pasos, plantilla, destino) | U `A5_al_cumplirse_el_plazo…`, `A5_en_la_web…`, `A5_solo_corre_el_plazo…`, `A5_una_derivada…`, `A5_sin_plantilla…`, `A5_si_otra_peticion_gana…` | C2 |
+| Carrera entre réplicas y contra un mensaje (Oracle) | I `Dos_replicas…`, `Si_el_mensaje_llega_mientras…`, `Si_el_trabajo_guarda_primero…` | C2, C3 |
+| Retomar | U `Paso_33e_…`, `A5_la_respuesta_directa…`, `A5_al_retomar_siguen…`, `A5_un_audio…`, `A5_la_asignacion…` | C3 |
+| `Conversacion:TiempoAbandono` | U `El_tiempo_de_abandono…`, `Un_tiempo_de_abandono_no_valido…` | C2 |
+| Opciones ofrecidas sin MS-03 | U `C0_una_opcion_ofrecida…`, `C0_el_asesor_ofrecido…`, `C0_tras_la_plantilla…`; I `Las_opciones_ofrecidas…` | C1 |
+| Alternativa ya elegida y cita pasada | U `C0_la_alternativa…`, `C0_el_reintento_de_elegir…`, `C0_una_cita_pasada…`, `C0_sin_ninguna_cita…` | C1 |
+
 ## Concurrencia
 
 `conversacion.VERSION` es de concurrencia optimista: si dos réplicas deciden sobre el mismo estado, una falla y reintenta (o 409 en la API). Índices únicos: una conversación no CERRADA por prospecto y canal, `mensaje.id_externo` una plantilla vigente por tipo y clave, una versión de parámetro por clave y un solo parámetro vigente por clave. `parametro.APROBADO_POR` es de concurrencia: entre aprobar y rechazar gana el primero y el otro recibe 404 o 409.
 
 ## Pendiente para Arquitectura y Base de datos
 
-- Columnas provisionales que DAT-02 no tiene: `LINEA_PROPUESTA`, `NECESIDAD`, `NUMERO_SEGUIMIENTO`, `VERSION_AVISO` y `VERSION`. `mensaje.CONTENIDO` y `plantilla_mensaje.CLAVE` admiten nulo porque Oracle trata `''` como nulo.
+- Columnas provisionales que DAT-02 no tiene: `LINEA_PROPUESTA`, `NECESIDAD`, `NUMERO_SEGUIMIENTO`, `VERSION_AVISO`, `CAMPO_POR_CORREGIR`, `AGENCIA_PROPUESTA` y `VERSION`. `mensaje.CONTENIDO` y `plantilla_mensaje.CLAVE` admiten nulo porque Oracle trata `''` como nulo.
 - El aviso al Delegado del retiro (paso 38k) lo publica MS-04 al registrar el retiro; MS-02 no envía otro para no duplicarlo.
 - La derivación no cambia el estado (DAT-02 exige asesor para DERIVADA): se marca con `ultimo_paso = 1·26f`.
 - La ficha que ve el asesor es solo lo que MS-02 conoce; la completa es de MS-11.
 - `etiquetarOrigen()` recibe etiqueta y código (propuesta B-06).
-- Textos fijos en código (confirmación de línea, número de seguimiento, derivación, retiro, traspaso): solo el guion, el aviso y los menús son publicables. Las opciones «Acepto», «No acepto», «Sí», «No» y «Volver al menú» son fijas.
+- Textos fijos en código (las preguntas y respuestas del flujo 2, confirmación de línea, número de seguimiento, derivación, retiro, traspaso): solo el guion, el aviso y los menús son publicables. Las opciones «Acepto», «No acepto», «Sí», «No» y «Volver al menú» son fijas.
 - El mensaje de un asesor se envía aunque el prospecto haya retirado el consentimiento: falta definir la regla.
 - Parámetros: rechazar borra la propuesta (DAT-02) y solo queda el aviso a quien propuso; repetir entonces el mismo `idParametro` crea otra. El formato de `tasa…`, los nombres reservados (`nombre`, `fechaCita`, `agencia`, `documentos`) y la prohibición de variables en aviso y opciones se decidieron aquí.
 - `Parametro` no hereda de `Configuracion` (CLS-01), como `PlantillaMensaje`; la inmutabilidad de lo aprobado la garantiza el modelo, sin el trigger ni la clave foránea a `colaborador` de DAT-02.
+- Flujo 2: MS-10 no limita las citas por lead; July solo ofrece otra si el lead no tiene ninguna futura al volver a iniciar. Dos agencias con el mismo nombre se distinguen por el código al elegir agencia, pero no en la opción de horario.
+- Flujo 2: tras derivar, el texto libre sigue yendo a MS-03 como en el flujo 1 (enmascarado, pero puede llevar nombres o ingresos).
+- Quartz usa almacén en memoria: SAD-05 pide clúster con almacén en Oracle. Con varias réplicas todas recorren las vencidas; no hay envíos dobles, pero sí trabajo repetido.
+- El primer arranque del temporizador envía la retoma a todas las conversaciones vencidas, sin tope de antigüedad ni de la ventana de 24 horas de WhatsApp: falta definir la regla.
+- `EnviarMensaje` no lleva `plantillaProveedor`: hace falta para enviar la plantilla por la API real de WhatsApp.
+- Tras 15 minutos también vence el menú `1·24` y la confirmación `2·36`; el plazo es único para todos los pasos.
 - Migración de EF Core provisional (PO-04, SCRUM-52).

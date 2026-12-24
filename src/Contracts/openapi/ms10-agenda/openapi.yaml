@@ -87,6 +87,19 @@ paths:
         '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
         '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
   /v1/citas:
+    get:
+      summary: Las citas de un lead, por fecha; con esto July la recuerda (flujo 2, paso 86). Solo ms02.
+      parameters:
+        - { name: lead, in: query, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Las citas.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Cita' } }
+        '400': { $ref: '../comun/errores.yaml#/components/responses/Validacion' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
     post:
       summary: Cita.reservar (flujo 2, pasos 82 a 86). Solo ms02.
       description: >-

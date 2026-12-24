@@ -8,11 +8,12 @@ using July.Services.Shared.Canales;
 using July.Services.Shared.Conversaciones;
 using July.Services.Shared.Enumeraciones;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace July.Services.Conversaciones.UnitTests;
 
 /// <summary>CU-08 flujo 1: un caso por paso y por alternativo de la máquina de estados.</summary>
-public sealed class AtenderMensajeTests
+public sealed partial class AtenderMensajeTests
 {
     private const string Necesidad = "Quiero un préstamo secreto para mi tienda";
 
@@ -336,7 +337,6 @@ public sealed class AtenderMensajeTests
         _e.Plantillas.Plantillas.Add(Datos.Plantilla(TipoPlantilla.PreguntaFrecuente, "De 8 a 17.", clave: "horario"));
         await _e.LlegarAsync("Acepto", Necesidad, "Consumo");
 
-        _e.Comprension.Respuesta = new(Intencion.Credito, "MICRO");
         await _e.AtenderAsync(Datos.Recibido("quiero otro"));
         Ultimo.Contenido.Should().Contain(LeadsDoble.Numero);
         _e.Comprension.Respuesta = new(Intencion.PreguntaFrecuente, null);
@@ -717,7 +717,19 @@ public sealed class AtenderMensajeTests
 
         public PublicadorEnMemoria Publicador { get; } = new();
 
-        public RegistroEnMemoria Registro { get; } = new();
+        private SolicitudesDoble? _solicitudes;
+
+        public SolicitudesDoble Solicitudes => _solicitudes ??= new(Prospectos);
+
+        public RegistroEnMemoria<AtenderMensajeManejador> Registro { get; } = new();
+
+        public RelojDoble Reloj { get; } = new();
+
+        public SimulacionesDoble Simulaciones { get; } = new();
+
+        public PrecalificacionesDoble Precalificaciones { get; } = new();
+
+        public AgendaDoble Agenda { get; } = new();
 
         public async Task<bool> AtenderAsync(MensajeRecibido mensaje)
         {
@@ -729,9 +741,10 @@ public sealed class AtenderMensajeTests
                 Leads,
                 Comprension,
                 Catalogo,
-                new Salida(Publicador, Prospectos, Datos.Cifrador, TimeProvider.System),
+                new Salida(Publicador, Prospectos, Datos.Cifrador, Reloj),
                 Publicador,
                 Datos.Cifrador,
+                FlujoDos(),
                 Registro
             );
             return (await manejador.HandleAsync(new(mensaje), Cancelacion)).Valor;
@@ -762,9 +775,33 @@ public sealed class AtenderMensajeTests
                 await AtenderAsync(Datos.Recibido(texto));
             }
         }
+
+        private FlujoDos FlujoDos()
+        {
+            var simulacion = new FlujoDosSimulacion(Solicitudes, Simulaciones, Leads, Prospectos, Catalogo);
+            var cierre = new FlujoDosCierre(
+                Solicitudes,
+                Simulaciones,
+                Precalificaciones,
+                Agenda,
+                Prospectos,
+                simulacion,
+                Reloj,
+                NullLogger<FlujoDosCierre>.Instance
+            );
+            return new FlujoDos(
+                Solicitudes,
+                Prospectos,
+                Leads,
+                Catalogo,
+                simulacion,
+                cierre,
+                NullLogger<FlujoDos>.Instance
+            );
+        }
     }
 
-    private sealed class RegistroEnMemoria : ILogger<AtenderMensajeManejador>
+    private sealed class RegistroEnMemoria<T> : ILogger<T>
     {
         public List<string> Mensajes { get; } = [];
 

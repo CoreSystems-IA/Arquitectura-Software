@@ -1,9 +1,10 @@
+using System.Text.RegularExpressions;
 using July.Services.Shared.Enumeraciones;
 
 namespace July.Services.Conversaciones.Models;
 
 /// <summary>CLS-01 <c>Mensaje</c>.</summary>
-public sealed class Mensaje
+public sealed partial class Mensaje
 {
     public const int LargoOpcion = 120;
     public const int LargoAdjunto = 1000;
@@ -59,6 +60,16 @@ public sealed class Mensaje
             Opciones = (opciones ?? []).Select((o, i) => new OpcionMensaje(i + 1, Recortar(o, LargoOpcion))).ToList(),
             Adjuntos = (adjuntos ?? []).Select((a, i) => new AdjuntoMensaje(i + 1, Recortar(a, LargoAdjunto))).ToList(),
         };
+
+    /// <summary>Cédulas y teléfonos (10 dígitos o más) quedan con sus 4 últimos.</summary>
+    public static string Enmascarar(string texto)
+    {
+        ArgumentNullException.ThrowIfNull(texto);
+        return Identificador().Replace(texto, m => "••••••" + string.Concat(m.Value.Where(char.IsAsciiDigit))[^4..]);
+    }
+
+    [GeneratedRegex("[0-9](?:[ -]*[0-9]){9,}")]
+    private static partial Regex Identificador();
 
     private static string Recortar(string texto, int largo) => texto.Length <= largo ? texto : texto[..largo];
 }

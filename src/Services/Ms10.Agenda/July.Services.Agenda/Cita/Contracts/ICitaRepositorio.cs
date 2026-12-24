@@ -9,6 +9,9 @@ public interface ICitaRepositorio
     /// <summary>La cita que ocupa ese horario, si la hay.</summary>
     Task<Cita?> EnHorarioAsync(string agencia, DateTimeOffset fechaHora, CancellationToken cancelacion);
 
+    /// <summary>Las del lead, por fecha.</summary>
+    Task<IReadOnlyList<Cita>> DeLeadAsync(Guid idLead, CancellationToken cancelacion);
+
     void Agregar(Cita cita);
 
     /// <summary>

@@ -94,6 +94,12 @@ namespace July.Services.Conversaciones.Shared.Data.Migrations
                         .HasColumnType("TIMESTAMP(7) WITH TIME ZONE")
                         .HasColumnName("ABIERTA_EN");
 
+                    b.Property<string>("AgenciaPropuesta")
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("VARCHAR2(10)")
+                        .HasColumnName("AGENCIA_PROPUESTA");
+
                     b.Property<string>("CampanaCodigo")
                         .HasMaxLength(60)
                         .HasColumnType("NVARCHAR2(60)")
@@ -103,6 +109,12 @@ namespace July.Services.Conversaciones.Shared.Data.Migrations
                         .HasMaxLength(120)
                         .HasColumnType("NVARCHAR2(120)")
                         .HasColumnName("CAMPANA_ETIQUETA");
+
+                    b.Property<string>("CampoPorCorregir")
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("VARCHAR2(20)")
+                        .HasColumnName("CAMPO_POR_CORREGIR");
 
                     b.Property<string>("Canal")
                         .IsRequired()
@@ -170,9 +182,14 @@ namespace July.Services.Conversaciones.Shared.Data.Migrations
                     b.HasIndex("IdProspecto")
                         .HasDatabaseName("IX_CONVERSACION_PROSPECTO");
 
+                    b.HasIndex("Estado", "FechaUltimaActividad")
+                        .HasDatabaseName("IX_CONVERSACION_ABANDONO");
+
                     b.ToTable("CONVERSACION", "MS02", t =>
                         {
                             t.HasCheckConstraint("CK_CONVERSACION_CAMPANA", "CAMPANA_CODIGO IS NULL OR CAMPANA_ETIQUETA IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_CONVERSACION_CAMPO", "CAMPO_POR_CORREGIR IN (''MONTO'', ''PLAZO'', ''DESTINO'', ''NOMBRES'', ''CEDULA'', ''CORREO'', ''TELEFONO'', ''INGRESOS_MENSUALES'', ''ACTIVIDAD_ECONOMICA'')");
 
                             t.HasCheckConstraint("CK_CONVERSACION_CANAL", "CANAL IN (''WHATSAPP'', ''WEB'')");
 

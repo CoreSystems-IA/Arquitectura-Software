@@ -25,7 +25,10 @@ public sealed class LeadRepositorio(LeadsDbContext contexto) : ILeadRepositorio
             await contexto.SaveChangesAsync(cancelacion).ConfigureAwait(false);
             return true;
         }
-        catch (DbUpdateException ex) when (ex.InnerException is OracleException { Number: RestriccionUnica })
+        catch (DbUpdateException ex)
+            when (ex is DbUpdateConcurrencyException
+                || ex.InnerException is OracleException { Number: RestriccionUnica }
+            )
         {
             // El lead y su evento seguirían pendientes y volverían a fallar.
             contexto.ChangeTracker.Clear();

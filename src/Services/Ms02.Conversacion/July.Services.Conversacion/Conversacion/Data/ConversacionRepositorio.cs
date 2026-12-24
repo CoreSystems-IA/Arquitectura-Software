@@ -30,6 +30,37 @@ public sealed class ConversacionRepositorio(ConversacionDbContext contexto) : IC
     public Task<Mensaje?> ObtenerMensajeAsync(Guid idMensaje, CancellationToken cancelacion) =>
         contexto.Mensajes.SingleOrDefaultAsync(m => m.IdMensaje == idMensaje, cancelacion);
 
+    public async Task<IReadOnlyList<string>> OpcionesOfrecidasAsync(Guid idConversacion, CancellationToken cancelacion)
+    {
+        var ultimo = await contexto
+            .Mensajes.AsNoTracking()
+            .Where(m => m.IdConversacion == idConversacion && m.Emisor == Emisor.July && m.Tipo == TipoMensaje.Texto)
+            .OrderByDescending(m => m.FechaHora)
+            .FirstOrDefaultAsync(cancelacion)
+            .ConfigureAwait(false);
+        return ultimo is null ? [] : [.. ultimo.Opciones.Select(o => o.Texto)];
+    }
+
+    public async Task<IReadOnlyList<Guid>> VencidasAsync(
+        DateTimeOffset limite,
+        int omitir,
+        int cuantas,
+        CancellationToken cancelacion
+    ) =>
+        await contexto
+            .Conversaciones.Where(c =>
+                c.Estado == EstadoConversacion.Activa
+                && c.FechaUltimaActividad <= limite
+                && Pasos.EsperanRespuesta.Contains(c.UltimoPaso)
+            )
+            .OrderBy(c => c.FechaUltimaActividad)
+            .ThenBy(c => c.IdConversacion)
+            .Select(c => c.IdConversacion)
+            .Skip(omitir)
+            .Take(cuantas)
+            .ToListAsync(cancelacion)
+            .ConfigureAwait(false);
+
     public void Agregar(Conversacion conversacion) => contexto.Conversaciones.Add(conversacion);
 
     public async Task<bool> GuardarAsync(CancellationToken cancelacion)

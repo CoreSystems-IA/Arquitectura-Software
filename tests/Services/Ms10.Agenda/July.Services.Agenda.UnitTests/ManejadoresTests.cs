@@ -163,6 +163,25 @@ public class ManejadoresTests
     }
 
     [Fact]
+    public async Task Las_citas_de_un_lead_salen_por_fecha()
+    {
+        var lead = Guid.NewGuid();
+        foreach (var dia in new[] { 7, 5 })
+        {
+            var cita = Models.Cita.Reservar(Guid.NewGuid(), lead, Datos.Agencia, Datos.Horario(dia), Datos.Ahora);
+            _agenda.Citas.Add(cita.IdCita, cita);
+        }
+
+        var manejador = new ListarCitasManejador(_agenda);
+
+        (await manejador.HandleAsync(new(lead), Cancelacion))
+            .Valor.Select(c => c.FechaHora)
+            .Should()
+            .Equal(Datos.Horario(5), Datos.Horario(7));
+        (await manejador.HandleAsync(new(Guid.NewGuid()), Cancelacion)).Valor.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task C1_la_agenda_da_los_libres_y_futuros_por_fecha_hasta_20()
     {
         var muchos = AgendaEnMemoria.Con([.. Enumerable.Range(5, 25).Select(d => Datos.Horario(d))]);

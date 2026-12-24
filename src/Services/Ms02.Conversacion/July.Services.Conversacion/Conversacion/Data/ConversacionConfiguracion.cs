@@ -13,6 +13,7 @@ public sealed class ConversacionConfiguracion : IEntityTypeConfiguration<Convers
         ArgumentNullException.ThrowIfNull(builder);
         builder.ToTable("CONVERSACION", t =>
         {
+            t.HasCheckConstraint("CK_CONVERSACION_CAMPO", $"CAMPO_POR_CORREGIR IN ({Sql.Lista<CampoSolicitud>()})");
             t.HasCheckConstraint("CK_CONVERSACION_CANAL", $"CANAL IN ({Sql.Lista<TipoCanal>()})");
             t.HasCheckConstraint("CK_CONVERSACION_ESTADO", $"ESTADO IN ({Sql.Lista<EstadoConversacion>()})");
             t.HasCheckConstraint("CK_CONVERSACION_TOKEN", "CANAL = ''WEB'' OR TOKEN_SESION_HASH IS NULL");
@@ -54,9 +55,18 @@ public sealed class ConversacionConfiguracion : IEntityTypeConfiguration<Convers
         builder.Property(c => c.NumeroSeguimiento).HasColumnName("NUMERO_SEGUIMIENTO").HasMaxLength(20);
         builder.Property(c => c.VersionAviso).HasColumnName("VERSION_AVISO").HasMaxLength(20);
         builder.Property(c => c.Version).HasColumnName("VERSION").IsConcurrencyToken();
+        builder
+            .Property(c => c.CampoPorCorregir)
+            .HasColumnName("CAMPO_POR_CORREGIR")
+            .HasConversion(v => ValorCls.De(v!.Value), v => ValorCls.A<CampoSolicitud>(v))
+            .HasMaxLength(20)
+            .IsUnicode(false);
+
+        builder.Property(c => c.AgenciaPropuesta).HasColumnName("AGENCIA_PROPUESTA").HasMaxLength(10).IsUnicode(false);
 
         builder.HasMany(c => c.Historial).WithOne().HasForeignKey(m => m.IdConversacion);
         builder.HasIndex(c => c.IdProspecto).HasDatabaseName("IX_CONVERSACION_PROSPECTO");
+        builder.HasIndex(c => new { c.Estado, c.FechaUltimaActividad }).HasDatabaseName("IX_CONVERSACION_ABANDONO");
     }
 }
 

@@ -12,8 +12,10 @@ using July.Services.Conversaciones.Dtos.V1;
 using July.Services.Conversaciones.Features;
 using July.Services.Conversaciones.Features.AceptarDerivacion.V1;
 using July.Services.Conversaciones.Features.AprobarCambio.V1;
+using July.Services.Conversaciones.Features.AtenderMensaje.V1;
 using July.Services.Conversaciones.Features.EnviarMensajeAsesor.V1;
 using July.Services.Conversaciones.Features.ProponerCambio.V1;
+using July.Services.Conversaciones.Features.VencerPlazo.V1;
 using July.Services.Conversaciones.Models;
 using July.Services.Conversaciones.Shared.Data;
 using July.Services.Conversaciones.Shared.Extensions;
@@ -112,6 +114,10 @@ public sealed class ConversacionIntegracionTests(OracleFixture oracle, RabbitMqF
 
     public async ValueTask DisposeAsync()
     {
+        // Lo que quede sin publicar saldría en la prueba siguiente, después de purgar las colas.
+        await EsperarAsync(async () =>
+            await ConsultarAsync(db => db.Outbox.CountAsync(m => m.PublicadoEn == null, CancellationToken.None)) == 0
+        );
         await _host.StopAsync();
         _host.Dispose();
     }
@@ -144,6 +150,7 @@ public sealed class ConversacionIntegracionTests(OracleFixture oracle, RabbitMqF
             )
         );
         c.ProponerLinea("MICRO", new string('ñ', Conversacion.LargoNecesidad));
+        c.ProponerAgencia("LOJA");
         c.MostrarAviso("v1");
         await ConRepositorioAsync(async r =>
         {
@@ -401,6 +408,89 @@ public sealed class ConversacionIntegracionTests(OracleFixture oracle, RabbitMqF
     }
 
     [Fact]
+    public async Task La_captura_del_flujo_2_no_deja_cedula_ni_telefono_en_claro_y_un_reintento_no_duplica()
+    {
+        await PublicarGuionAsync();
+        var telefono = "09" + Random.Shared.Next(10_000_000, 99_999_999);
+        const string Cedula = "1710034065";
+        MensajeRecibido Entrada(string texto) =>
+            Datos.Recibido(texto) with
+            {
+                TelefonoCifrado = Datos.TelefonoCifrado(telefono),
+            };
+
+        var saludo = Entrada("hola");
+        await PublicarEventoAsync(saludo);
+        await SalidaAsync();
+        foreach (
+            var texto in new[]
+            {
+                "Acepto",
+                "un préstamo",
+                "Microcrédito",
+                "Iniciar mi solicitud",
+                "5000",
+                "24",
+                "mercadería",
+                "Ana Prueba",
+                Cedula,
+                "ana@prueba.ec",
+                telefono,
+                "1400",
+            }
+        )
+        {
+            await PublicarEventoAsync(Entrada(texto));
+            await SalidaAsync();
+        }
+
+        var guardada = await ConsultarAsync(db =>
+            db.Conversaciones.AsNoTracking()
+                .SingleAsync(x => x.Historial.Any(m => m.IdExterno == saludo.IdExterno), Cancelacion)
+        );
+        (guardada.UltimoPaso, guardada.CampoPorCorregir)
+            .Should()
+            .Be((Pasos.Ingresos, CampoSolicitud.ActividadEconomica));
+
+        // El dato queda en MS-06 pero el resumen falla: el mensaje se vuelve a atender.
+        _http.FallosDeResumen = 1;
+        await PublicarEventoAsync(Entrada("tienda"));
+        var resumen = await SalidaAsync();
+        await Task.Delay(TimeSpan.FromSeconds(1), Cancelacion);
+
+        resumen.Opciones.Should().Equal("Todo está correcto", "Corregir un dato");
+        resumen.Contenido.Should().Contain("••••••4065").And.Contain($"••••••{telefono[^4..]}");
+        (await RecibirAsync("prueba.salida")).Should().BeNull();
+        await PublicarEventoAsync(Entrada("Todo está correcto"));
+        (await SalidaAsync()).Opciones.Should().Equal("Simular mi crédito");
+        (await RecibirAsync("fallidos")).Should().BeNull();
+
+        var mensajes = await ConsultarAsync(db =>
+            db.Mensajes.AsNoTracking()
+                .Where(m => m.IdConversacion == guardada.IdConversacion)
+                .Select(m => m.Contenido)
+                .ToListAsync(Cancelacion)
+        );
+        // 15 del prospecto y 15 de July: el reintento no duplicó ninguno.
+        mensajes.Should().HaveCount(30);
+        var outbox = await ConsultarAsync(db => db.Outbox.Select(m => m.Contenido).ToListAsync(Cancelacion));
+        foreach (var donde in new[] { mensajes.Select(m => m!), outbox, _http.Registros.AsEnumerable() })
+        {
+            donde.Should().NotContain(t => t.Contains(Cedula) || t.Contains(telefono));
+        }
+
+        _http.Peticiones.Should().Contain(p => p.Ruta.EndsWith("/identidad") && p.Cuerpo.Contains(Cedula));
+        _http.Peticiones.Should().Contain(p => p.Ruta.EndsWith("/captura"));
+        _http.Peticiones.Should().Contain(p => p.Ruta.EndsWith("/confirmacion"));
+        _http.Peticiones.Where(p => p.Ruta == "/v1/solicitudes").Should().ContainSingle();
+        _http.Peticiones.Count(p => p.Cuerpo.Contains("\"valor\":\"tienda\"")).Should().Be(2);
+        _http
+            .Peticiones.Where(p => p.Ruta == "/v1/intenciones")
+            .Should()
+            .NotContain(p => p.Cuerpo.Contains("Ana Prueba") || p.Cuerpo.Contains("1400"));
+    }
+
+    [Fact]
     public async Task Dos_aceptaciones_simultaneas_deja_ganar_a_una_sola()
     {
         var c = await SembrarAsync(Pasos.Derivada);
@@ -506,6 +596,155 @@ public sealed class ConversacionIntegracionTests(OracleFixture oracle, RabbitMqF
         leida.IdAsesorAsignado.Should().Be(evento.IdAsesor);
     }
 
+    [Fact]
+    public async Task El_temporizador_de_Quartz_abandona_la_vencida_y_envia_la_retoma()
+    {
+        await PublicarRetomaAsync();
+        var vencida = await SembrarAsync(Pasos.Menu, TimeSpan.FromHours(1));
+        var reciente = await SembrarAsync(Pasos.Menu);
+        var builder = Host.CreateApplicationBuilder();
+        builder.Logging.ClearProviders();
+        builder.Configuration.AddInMemoryCollection(Datos.Cifrado());
+        builder.Configuration.AddInMemoryCollection(
+            new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:ms02"] = _cadena,
+                ["ConnectionStrings:rabbitmq"] = rabbitmq.CadenaConexion,
+                ["RabbitMq:Servicio"] = "ms02-conversacion",
+                ["JwtInterno:Autoridad"] = "https://identity.july.prueba",
+                ["JwtInterno:Audiencia"] = "ms02-conversacion",
+            }
+        );
+        builder.AddConversacion();
+        builder.AddConversacionAbandono();
+        builder.Services.ConfigureHttpClientDefaults(h => h.ConfigurePrimaryHttpMessageHandler(() => _http.Nuevo()));
+        using var temporizador = builder.Build();
+
+        await temporizador.StartAsync(Cancelacion);
+        await EsperarAsync(async () => (await LeerAsync(vencida)).Estado == EstadoConversacion.Abandonada);
+        await temporizador.StopAsync(Cancelacion);
+
+        (await LeerAsync(reciente)).Estado.Should().Be(EstadoConversacion.Activa);
+        (await SalidasDeAsync(vencida)).Should().ContainSingle(m => m.Contains("Sigamos"));
+        (await EventosDeAsync(vencida, "ms02.conversacion-abandonada")).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Las_opciones_ofrecidas_son_las_del_ultimo_texto_de_July_y_no_las_de_la_plantilla()
+    {
+        var c = Nueva(Guid.NewGuid(), Guid.NewGuid().ToString("N"));
+        foreach (
+            var (tipo, opcion, minuto) in new[]
+            {
+                (TipoMensaje.Texto, "vieja", 1),
+                (TipoMensaje.Texto, "Agendar una cita", 2),
+                (TipoMensaje.Plantilla, "Sí, continuar", 3),
+            }
+        )
+        {
+            c.RegistrarMensaje(
+                Mensaje.Crear(Emisor.July, tipo, "x", DateTimeOffset.UtcNow.AddMinutes(minuto), [opcion])
+            );
+        }
+
+        await ConRepositorioAsync(async r =>
+        {
+            r.Agregar(c);
+            (await r.GuardarAsync(Cancelacion)).Should().BeTrue();
+        });
+
+        await ConRepositorioAsync(async r =>
+        {
+            (await r.OpcionesOfrecidasAsync(c.IdConversacion, Cancelacion)).Should().Equal("Agendar una cita");
+            (await r.OpcionesOfrecidasAsync(Guid.NewGuid(), Cancelacion)).Should().BeEmpty();
+        });
+    }
+
+    [Fact]
+    public async Task Si_el_mensaje_llega_mientras_el_trabajo_decide_gana_el_mensaje()
+    {
+        await PublicarGuionAsync();
+        await PublicarRetomaAsync();
+        var (c, mensaje) = await SembrarConMensajeAsync();
+
+        var abandonada = await AbandonarAsync(c, async () =>
+        {
+            await using var otro = _host.Services.CreateAsyncScope();
+            await AtenderAsync(otro, mensaje);
+            await otro.ServiceProvider.GetRequiredService<ConversacionDbContext>().SaveChangesAsync(Cancelacion);
+        });
+
+        abandonada.Should().BeFalse();
+        (await LeerAsync(c)).Estado.Should().Be(EstadoConversacion.Activa);
+        (await ExisteAsync(mensaje.IdExterno)).Should().BeTrue();
+        (await EventosDeAsync(c, "ms02.conversacion-abandonada")).Should().Be(0);
+        (await SalidasDeAsync(c)).Should().NotContain(m => m.StartsWith("Sigamos,", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Si_el_trabajo_guarda_primero_el_mensaje_relee_y_retoma()
+    {
+        await PublicarGuionAsync();
+        await PublicarRetomaAsync();
+        var (c, mensaje) = await SembrarConMensajeAsync();
+        await using (var primero = _host.Services.CreateAsyncScope())
+        {
+            await AtenderAsync(primero, mensaje);
+            (await AbandonarAsync(c)).Should().BeTrue();
+
+            var guardar = () =>
+                primero.ServiceProvider.GetRequiredService<ConversacionDbContext>().SaveChangesAsync(Cancelacion);
+
+            await guardar.Should().ThrowAsync<DbUpdateConcurrencyException>();
+        }
+
+        // Lo que hace el consumidor: reintenta en un alcance nuevo.
+        await using (var reintento = _host.Services.CreateAsyncScope())
+        {
+            await AtenderAsync(reintento, mensaje);
+            await reintento.ServiceProvider.GetRequiredService<ConversacionDbContext>().SaveChangesAsync(Cancelacion);
+        }
+
+        (await LeerAsync(c)).Estado.Should().Be(EstadoConversacion.Activa);
+        (await ExisteAsync(mensaje.IdExterno)).Should().BeTrue();
+        (await EventosDeAsync(c, "ms02.conversacion-abandonada")).Should().Be(1);
+        (await EventosDeAsync(c, "ms02.conversacion-retomada")).Should().Be(1);
+        (await SalidasDeAsync(c)).Should().ContainSingle(m => m.Contains("Sigamos donde lo dejamos."));
+    }
+
+    [Fact]
+    public async Task Dos_replicas_a_la_vez_abandonan_una_sola_vez()
+    {
+        await PublicarRetomaAsync();
+        var c = await SembrarAsync(Pasos.Menu);
+        var ambas = new TaskCompletionSource();
+        var leidas = 0;
+        Task Barrera()
+        {
+            if (Interlocked.Increment(ref leidas) == 2)
+            {
+                ambas.SetResult();
+            }
+
+            return ambas.Task;
+        }
+
+        var resultados = await Task.WhenAll(AbandonarAsync(c, Barrera), AbandonarAsync(c, Barrera));
+
+        resultados.Count(r => r).Should().Be(1);
+        (await EventosDeAsync(c, "ms02.conversacion-abandonada")).Should().Be(1);
+        (await SalidasDeAsync(c)).Should().ContainSingle();
+    }
+
+    private static async Task AtenderAsync(AsyncServiceScope alcance, MensajeRecibido mensaje) =>
+        (
+            await alcance
+                .ServiceProvider.GetRequiredService<ICommandHandler<AtenderMensajeComando, bool>>()
+                .HandleAsync(new(mensaje), Cancelacion)
+        )
+            .Valor.Should()
+            .BeTrue();
+
     private static Conversacion Nueva(Guid prospecto, string idExterno)
     {
         var c = Conversacion.Abrir(prospecto, TipoCanal.Whatsapp, null, DateTimeOffset.UtcNow);
@@ -543,6 +782,72 @@ public sealed class ConversacionIntegracionTests(OracleFixture oracle, RabbitMqF
         comando.Parameters.Add("id", OracleDbType.Raw).Value = id.ToByteArray();
         (await comando.ExecuteNonQueryAsync(Cancelacion)).Should().Be(1);
     }
+
+    private Task<bool> PublicarRetomaAsync() =>
+        PublicarAsync(
+            Datos.Plantilla(TipoPlantilla.Retoma, "Sigamos, {nombre}. ¿Seguimos?", opciones: "Sí, continuar")
+        );
+
+    private async Task<bool> AbandonarAsync(Conversacion c, Func<Task>? trasLeer = null)
+    {
+        await using var alcance = _host.Services.CreateAsyncScope();
+        var s = alcance.ServiceProvider;
+        var manejador = new AbandonarConversacionManejador(
+            new EsperaTrasLeer(s.GetRequiredService<IConversacionRepositorio>(), () => Task.CompletedTask, trasLeer),
+            s.GetRequiredService<IPlantillaRepositorio>(),
+            s.GetRequiredService<IParametroRepositorio>(),
+            s.GetRequiredService<IProspectos>(),
+            s.GetRequiredService<Salida>(),
+            s.GetRequiredService<IEventPublisher>(),
+            s.GetRequiredService<ILogger<AbandonarConversacionManejador>>()
+        );
+        // El límite en el futuro: la recién sembrada ya cuenta como vencida.
+        return (
+            await manejador.HandleAsync(new(c.IdConversacion, DateTimeOffset.UtcNow.AddHours(1)), Cancelacion)
+        ).Valor;
+    }
+
+    private async Task<(Conversacion Conversacion, MensajeRecibido Mensaje)> SembrarConMensajeAsync()
+    {
+        var telefono = "09" + Random.Shared.Next(10_000_000, 99_999_999);
+        Guid prospecto;
+        await using (var alcance = _host.Services.CreateAsyncScope())
+        {
+            var alta = await alcance
+                .ServiceProvider.GetRequiredService<IProspectos>()
+                .CrearAsync(Guid.NewGuid(), TipoCanal.Whatsapp, telefono, Cancelacion);
+            prospecto = alta.IdProspecto;
+        }
+
+        var c = await SembrarAsync(Pasos.Menu, prospecto: prospecto);
+        return (c, Datos.Recibido("hola") with { TelefonoCifrado = Datos.TelefonoCifrado(telefono) });
+    }
+
+    private Task<Conversacion> LeerAsync(Conversacion c) =>
+        ConsultarAsync(db =>
+            db.Conversaciones.AsNoTracking().SingleAsync(x => x.IdConversacion == c.IdConversacion, Cancelacion)
+        );
+
+    private Task<bool> ExisteAsync(string idExterno) =>
+        ConsultarAsync(db => db.Mensajes.AnyAsync(m => m.IdExterno == idExterno, Cancelacion));
+
+    private async Task<List<string>> OutboxDeAsync(Conversacion c, string clave)
+    {
+        var filas = await ConsultarAsync(db =>
+            db.Outbox.AsNoTracking().Where(m => m.ClaveEnrutamiento == clave).ToListAsync(Cancelacion)
+        );
+        return
+        [
+            .. filas
+                .Select(m => JsonDocument.Parse(m.Contenido).RootElement)
+                .Where(e => e.GetProperty("idConversacion").GetGuid() == c.IdConversacion)
+                .Select(e => e.TryGetProperty("contenido", out var texto) ? texto.GetString()! : string.Empty),
+        ];
+    }
+
+    private async Task<int> EventosDeAsync(Conversacion c, string clave) => (await OutboxDeAsync(c, clave)).Count;
+
+    private Task<List<string>> SalidasDeAsync(Conversacion c) => OutboxDeAsync(c, EnviarMensaje.Clave);
 
     private Task LimpiarAsync() =>
         ConCanalAsync(async canal =>
@@ -671,9 +976,13 @@ public sealed class ConversacionIntegracionTests(OracleFixture oracle, RabbitMqF
         return eventos.Count(m => m.Contenido.Contains(idParametro.ToString(), StringComparison.Ordinal));
     }
 
-    private async Task<Conversacion> SembrarAsync(string paso)
+    private async Task<Conversacion> SembrarAsync(string paso, TimeSpan hace = default, Guid? prospecto = null)
     {
-        var c = Nueva(Guid.NewGuid(), Guid.NewGuid().ToString("N"));
+        var fecha = DateTimeOffset.UtcNow - hace;
+        var c = Conversacion.Abrir(prospecto ?? Guid.NewGuid(), TipoCanal.Whatsapp, null, fecha);
+        c.RegistrarMensaje(
+            Mensaje.Crear(Emisor.Prospecto, TipoMensaje.Texto, "hola", fecha, idExterno: Guid.NewGuid().ToString("N"))
+        );
         c.GuardarAvance(paso);
         await ConRepositorioAsync(async r =>
         {
@@ -683,10 +992,28 @@ public sealed class ConversacionIntegracionTests(OracleFixture oracle, RabbitMqF
         return c;
     }
 
-    private sealed class EsperaTrasLeer(IConversacionRepositorio real, Func<Task> esperar) : IConversacionRepositorio
+    private sealed class EsperaTrasLeer(
+        IConversacionRepositorio real,
+        Func<Task> esperar,
+        Func<Task>? trasObtener = null
+    ) : IConversacionRepositorio
     {
-        public Task<Conversacion?> ObtenerAsync(Guid idConversacion, CancellationToken cancelacion) =>
-            real.ObtenerAsync(idConversacion, cancelacion);
+        public async Task<Conversacion?> ObtenerAsync(Guid idConversacion, CancellationToken cancelacion)
+        {
+            var leida = await real.ObtenerAsync(idConversacion, cancelacion);
+            await (trasObtener?.Invoke() ?? Task.CompletedTask);
+            return leida;
+        }
+
+        public Task<IReadOnlyList<string>> OpcionesOfrecidasAsync(Guid idConversacion, CancellationToken cancelacion) =>
+            real.OpcionesOfrecidasAsync(idConversacion, cancelacion);
+
+        public Task<IReadOnlyList<Guid>> VencidasAsync(
+            DateTimeOffset limite,
+            int omitir,
+            int cuantas,
+            CancellationToken cancelacion
+        ) => real.VencidasAsync(limite, omitir, cuantas, cancelacion);
 
         public async Task<Conversacion?> ObtenerConHistorialAsync(Guid idConversacion, CancellationToken cancelacion)
         {
@@ -720,7 +1047,7 @@ public sealed class ConversacionIntegracionTests(OracleFixture oracle, RabbitMqF
         public Task<bool> GuardarAsync(CancellationToken cancelacion) => real.GuardarAsync(cancelacion);
     }
 
-    /// <summary>MS-03, MS-04, MS-05 y MS-08 simulados por HTTP, y los registros del host.</summary>
+    /// <summary>MS-03, MS-04, MS-05, MS-06 y MS-08 simulados por HTTP, y los registros del host.</summary>
     private sealed class ServiciosHttp : ILoggerProvider, ILogger
     {
         private readonly ConcurrentDictionary<string, Guid> _porTelefono = new();
@@ -730,6 +1057,8 @@ public sealed class ConversacionIntegracionTests(OracleFixture oracle, RabbitMqF
         public ConcurrentQueue<string> Registros { get; } = new();
 
         public int FallosDeLeads { get; set; }
+
+        public int FallosDeResumen { get; set; }
 
         public HttpMessageHandler Nuevo() => new Manejador(this);
 
@@ -763,6 +1092,30 @@ public sealed class ConversacionIntegracionTests(OracleFixture oracle, RabbitMqF
             // Nada que liberar.
         }
 
+        /// <summary>Lo que guardan MS-04 y MS-06, por su nombre en CLS-01.</summary>
+        private ConcurrentDictionary<string, string> Capturado { get; } = new();
+
+        private string? Pendiente() =>
+            Enum.GetValues<CampoSolicitud>().Select(c => ValorCls.De(c)).FirstOrDefault(c => !Capturado.ContainsKey(c));
+
+        private void Capturar(string ruta, string cuerpo)
+        {
+            if (ruta.EndsWith("/identidad", StringComparison.Ordinal))
+            {
+                foreach (var dato in JsonDocument.Parse(cuerpo).RootElement.EnumerateObject())
+                {
+                    Capturado[dato.Name.ToUpperInvariant()] = dato.Value.GetString()!;
+                }
+            }
+            else if (ruta.EndsWith("/datos", StringComparison.Ordinal))
+            {
+                foreach (var dato in JsonDocument.Parse(cuerpo).RootElement.GetProperty("datos").EnumerateArray())
+                {
+                    Capturado[dato.GetProperty("campo").GetString()!] = dato.GetProperty("valor").GetString()!;
+                }
+            }
+        }
+
         private sealed class Manejador(ServiciosHttp servicios) : HttpMessageHandler
         {
             protected override async Task<HttpResponseMessage> SendAsync(
@@ -781,7 +1134,39 @@ public sealed class ConversacionIntegracionTests(OracleFixture oracle, RabbitMqF
                     return new(HttpStatusCode.ServiceUnavailable);
                 }
 
-                object respuesta = ruta switch
+                if (ruta.EndsWith("/resumen", StringComparison.Ordinal) && servicios.FallosDeResumen > 0)
+                {
+                    // 409: no lo reintenta la resiliencia HTTP, sino el consumidor.
+                    servicios.FallosDeResumen--;
+                    return new(HttpStatusCode.Conflict);
+                }
+
+                servicios.Capturar(ruta, cuerpo);
+                object respuesta = ruta.Split('/')[^1] switch
+                {
+                    "campo-pendiente" or "datos" => new
+                    {
+                        errores = Array.Empty<object>(),
+                        campoPendiente = servicios.Pendiente(),
+                    },
+                    "resumen" => new
+                    {
+                        resumen = $"Cédula: {servicios.Capturado["CEDULA"]}\nTeléfono: {servicios.Capturado["TELEFONO"]}",
+                    },
+                    "solicitudes" => new { estado = "EN_CAPTURA" },
+                    "MICRO" => new
+                    {
+                        montoMinimo = 500,
+                        montoMaximo = 20000,
+                        plazos = new[] { 12, 24 },
+                    },
+                    _ => General(ruta, cuerpo),
+                };
+                return new(HttpStatusCode.OK) { Content = JsonContent.Create(respuesta) };
+            }
+
+            private object General(string ruta, string cuerpo) =>
+                ruta switch
                 {
                     "/v1/intenciones" => new { intencion = "DESCONOCIDA" },
                     "/v1/leads" => new
@@ -794,8 +1179,6 @@ public sealed class ConversacionIntegracionTests(OracleFixture oracle, RabbitMqF
                     "/v1/prospectos" => new { idProspecto = servicios.Prospecto(cuerpo) },
                     _ => new { idProspecto = Guid.NewGuid(), telefono = Datos.Telefono },
                 };
-                return new(HttpStatusCode.OK) { Content = JsonContent.Create(respuesta) };
-            }
         }
     }
 }

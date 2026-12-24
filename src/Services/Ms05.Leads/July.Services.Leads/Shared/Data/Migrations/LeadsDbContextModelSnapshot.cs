@@ -91,6 +91,7 @@ namespace July.Services.Leads.Shared.Data.Migrations
                         .HasColumnName("ID_LEAD");
 
                     b.Property<string>("Estado")
+                        .IsConcurrencyToken()
                         .IsRequired()
                         .HasMaxLength(20)
                         .IsUnicode(false)

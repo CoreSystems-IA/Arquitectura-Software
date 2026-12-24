@@ -1,6 +1,8 @@
 using System.Text.Json;
 using July.BuildingBlocks.Core.Results;
 using July.Services.Leads.Dtos.V1;
+using July.Services.Leads.Features.ElegirLinea.V1;
+using July.Services.Leads.Features.IniciarCaptura.V1;
 using July.Services.Leads.Features.PrecalificarLead.V1;
 using July.Services.Leads.Features.RegistrarLead.V1;
 using July.Services.Leads.Models;
@@ -15,10 +17,90 @@ public class ManejadoresTests
 {
     private readonly PublicadorEnMemoria _publicador = new();
     private readonly RepositorioEnMemoria _repositorio;
+    private readonly CatalogoFalso _catalogo = new();
 
     public ManejadoresTests() => _repositorio = new(_publicador);
 
     private static CancellationToken Cancelacion => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task Paso_2_la_captura_guarda_una_vez_y_repetir_no_cambia_nada()
+    {
+        var id = (await RegistrarAsync(Comando())).Valor.IdLead;
+
+        var primero = await CapturarAsync(id);
+        var segundo = await CapturarAsync(id);
+
+        primero.Valor.Estado.Should().Be(EstadoLead.EnCaptura);
+        segundo.Valor.Should().Be(primero.Valor);
+        _repositorio.Guardados.Should().Be(2);
+        _publicador.Eventos.Should().HaveCount(1);
+    }
+
+    [Theory]
+    [InlineData(1, null)]
+    [InlineData(3, "MS05.LEAD_CAMBIO")]
+    public async Task Si_la_captura_pierde_la_carrera_se_relee(int choques, string? codigo)
+    {
+        var id = (await RegistrarAsync(Comando())).Valor.IdLead;
+        _repositorio.CambiosQueChocan = choques;
+
+        var resultado = await CapturarAsync(id);
+
+        (resultado.Exito ? null : resultado.Error.Codigo).Should().Be(codigo);
+    }
+
+    [Fact]
+    public async Task La_captura_o_la_linea_de_un_lead_que_no_existe_es_404()
+    {
+        (await CapturarAsync(Guid.NewGuid())).Error.Codigo.Should().Be("MS05.LEAD_NO_ENCONTRADO");
+        (await ElegirAsync(Guid.NewGuid(), "CONSUMO")).Error.Codigo.Should().Be("MS05.LEAD_NO_ENCONTRADO");
+    }
+
+    [Theory]
+    [InlineData("CONSUMO", false, null)]
+    [InlineData("NADA", false, "MS05.LINEA_NO_VIGENTE")]
+    [InlineData("CONSUMO", true, "MS05.CATALOGO_NO_DISPONIBLE")]
+    public async Task Paso_58_y_A8_elegir_la_linea_pregunta_a_MS08(string linea, bool caido, string? codigo)
+    {
+        var id = (await RegistrarAsync(Comando())).Valor.IdLead;
+        _catalogo.Falla = caido ? new HttpRequestException("caído") : null;
+
+        var resultado = await ElegirAsync(id, linea);
+
+        (resultado.Exito ? null : resultado.Error.Codigo).Should().Be(codigo);
+        _repositorio.Leads.Single().LineaCodigo.Should().Be(codigo is null ? linea : Datos.Linea);
+    }
+
+    [Theory]
+    [InlineData(1, null)]
+    [InlineData(3, "MS05.LEAD_CAMBIO")]
+    public async Task Si_elegir_la_linea_pierde_la_carrera_se_relee(int choques, string? codigo)
+    {
+        var id = (await RegistrarAsync(Comando())).Valor.IdLead;
+        _repositorio.CambiosQueChocan = choques;
+
+        var resultado = await ElegirAsync(id, "CONSUMO");
+
+        (resultado.Exito ? null : resultado.Error.Codigo).Should().Be(codigo);
+    }
+
+    [Fact]
+    public async Task Un_lead_ya_asignado_no_cambia_de_linea()
+    {
+        var lead = Datos.EnEstado(EstadoLead.Asignado);
+        _repositorio.Leads.Add(lead);
+
+        (await ElegirAsync(lead.IdLead, "CONSUMO")).Error.Codigo.Should().Be("MS05.LEAD_NO_EDITABLE");
+    }
+
+    [Theory]
+    [InlineData("MICRO", true)]
+    [InlineData(null, false)]
+    [InlineData("", false)]
+    [InlineData("LLLLLLLLLLLLLLLLLLLLL", false)]
+    public void El_validador_de_la_linea(string? linea, bool valida) =>
+        new ElegirLineaValidador().Validate(new ElegirLineaPeticion(linea)).IsValid.Should().Be(valida);
 
     [Fact]
     public async Task Paso_32_y_33_registra_el_lead_publica_LeadRegistrado_y_devuelve_el_numero()
@@ -178,4 +260,13 @@ public class ManejadoresTests
             _publicador,
             NullLogger<PrecalificarLeadManejador>.Instance
         ).HandleAsync(new(id, resultado), Cancelacion);
+
+    private Task<Result<LeadDto>> CapturarAsync(Guid id) =>
+        new IniciarCapturaManejador(_repositorio).HandleAsync(new(id), Cancelacion);
+
+    private Task<Result<LeadDto>> ElegirAsync(Guid id, string linea) =>
+        new ElegirLineaManejador(_repositorio, _catalogo, NullLogger<ElegirLineaManejador>.Instance).HandleAsync(
+            new(id, linea),
+            Cancelacion
+        );
 }

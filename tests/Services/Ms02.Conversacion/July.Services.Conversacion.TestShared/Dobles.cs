@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using July.BuildingBlocks.Core.Messaging;
 using July.BuildingBlocks.Security.Cifrado;
@@ -121,8 +122,37 @@ public sealed class ConversacionesEnMemoria : IConversacionRepositorio
 
     public int Guardados { get; private set; }
 
+    /// <summary>Leer esta conversación falla.</summary>
+    public Guid? Rota { get; set; }
+
     public Task<Conversacion?> ObtenerAsync(Guid idConversacion, CancellationToken cancelacion) =>
-        Task.FromResult(Conversaciones.Find(c => c.IdConversacion == idConversacion));
+        idConversacion == Rota
+            ? Task.FromException<Conversacion?>(new InvalidOperationException("rota"))
+            : Task.FromResult(Conversaciones.Find(c => c.IdConversacion == idConversacion));
+
+    public Task<IReadOnlyList<string>> OpcionesOfrecidasAsync(Guid idConversacion, CancellationToken cancelacion) =>
+        Task.FromResult<IReadOnlyList<string>>([
+            .. Conversaciones
+                .Find(c => c.IdConversacion == idConversacion)
+                ?.Historial.LastOrDefault(m => m.Emisor == Emisor.July && m.Tipo == TipoMensaje.Texto)
+                ?.Opciones.Select(o => o.Texto)
+                ?? [],
+        ]);
+
+    public Task<IReadOnlyList<Guid>> VencidasAsync(
+        DateTimeOffset limite,
+        int omitir,
+        int cuantas,
+        CancellationToken cancelacion
+    ) =>
+        Task.FromResult<IReadOnlyList<Guid>>([
+            .. Conversaciones
+                .Where(c => c.Vencida(limite))
+                .OrderBy(c => c.FechaUltimaActividad)
+                .Select(c => c.IdConversacion)
+                .Skip(omitir)
+                .Take(cuantas),
+        ]);
 
     public Task<Conversacion?> ObtenerConHistorialAsync(Guid idConversacion, CancellationToken cancelacion) =>
         ObtenerAsync(idConversacion, cancelacion);
@@ -309,7 +339,16 @@ public sealed class ProspectosDoble : IProspectos
     public Task<ProspectoRespuesta> ObtenerAsync(Guid idProspecto, CancellationToken cancelacion)
     {
         Lanzar(Falla);
-        return Task.FromResult(new ProspectoRespuesta(idProspecto, Telefono));
+        return Task.FromResult(
+            new ProspectoRespuesta(
+                idProspecto,
+                Identidad.GetValueOrDefault(CampoSolicitud.Telefono, Telefono!),
+                Identidad.GetValueOrDefault(CampoSolicitud.Nombres),
+                Identidad.GetValueOrDefault(CampoSolicitud.Cedula),
+                Identidad.GetValueOrDefault(CampoSolicitud.Correo),
+                Condicion
+            )
+        );
     }
 
     public Task RegistrarConsentimientoAsync(
@@ -331,6 +370,32 @@ public sealed class ProspectosDoble : IProspectos
         return Task.CompletedTask;
     }
 
+    /// <summary>Lo guardado en MS-04, sin enmascarar.</summary>
+    public Dictionary<CampoSolicitud, string> Identidad { get; } = [];
+
+    public CondicionSocio Condicion { get; set; } = CondicionSocio.NoSocio;
+
+    /// <summary>El siguiente dato de identidad se rechaza así.</summary>
+    public Rechazo? Rechazo { get; set; }
+
+    public Task<Rechazo?> RegistrarIdentidadAsync(
+        Guid idProspecto,
+        CampoSolicitud campo,
+        string valor,
+        CancellationToken cancelacion
+    )
+    {
+        Lanzar(Falla);
+        if (Rechazo is { } rechazo)
+        {
+            Rechazo = null;
+            return Task.FromResult<Rechazo?>(rechazo);
+        }
+
+        Identidad[campo] = valor;
+        return Task.FromResult<Rechazo?>(null);
+    }
+
     private static void Lanzar(Exception? falla)
     {
         if (falla is not null)
@@ -348,7 +413,29 @@ public sealed class LeadsDoble : ILeads
 
     public Exception? Falla { get; set; }
 
-    public Task<string> RegistrarAsync(
+    public static readonly Guid IdLead = new("77777777-7777-7777-7777-777777777777");
+
+    public List<Guid> Capturas { get; } = [];
+
+    public Task IniciarCapturaAsync(Guid idLead, CancellationToken cancelacion)
+    {
+        Capturas.Add(idLead);
+        return Task.CompletedTask;
+    }
+
+    public List<string> Lineas { get; } = [];
+
+    public Rechazo? RechazoLinea { get; set; }
+
+    public Task<Rechazo?> ElegirLineaAsync(Guid idLead, string linea, CancellationToken cancelacion)
+    {
+        Lineas.Add(linea);
+        var rechazo = RechazoLinea;
+        RechazoLinea = null;
+        return Task.FromResult(rechazo);
+    }
+
+    public Task<LeadRespuesta> RegistrarAsync(
         Guid idProspecto,
         Guid idConversacion,
         string linea,
@@ -362,7 +449,7 @@ public sealed class LeadsDoble : ILeads
         }
 
         Registrados.Add((idProspecto, idConversacion, linea, necesidad));
-        return Task.FromResult(Numero);
+        return Task.FromResult(new LeadRespuesta(IdLead, Numero));
     }
 }
 
@@ -387,8 +474,330 @@ public sealed class CatalogoDoble : ICatalogoLineas
 
     public Exception? Falla { get; set; }
 
+    public Task<LineaCondiciones> ObtenerAsync(string codigo, CancellationToken cancelacion) =>
+        Falla is null
+            ? Task.FromResult(new LineaCondiciones(500, 20000, [12, 24], 0.16m, codigo))
+            : Task.FromException<LineaCondiciones>(Falla);
+
+    public List<CondicionSocio> CondicionesPedidas { get; } = [];
+
+    public IReadOnlyList<string>? Requisitos { get; set; } = ["Cédula", "Planilla de luz"];
+
+    public Task<IReadOnlyList<string>?> RequisitosAsync(
+        string codigo,
+        CondicionSocio condicion,
+        CancellationToken cancelacion
+    )
+    {
+        CondicionesPedidas.Add(condicion);
+        return Task.FromResult(Requisitos);
+    }
+
     public Task<IReadOnlyList<LineaOferta>> VigentesAsync(CancellationToken cancelacion) =>
         Falla is null
             ? Task.FromResult<IReadOnlyList<LineaOferta>>(Lineas)
             : Task.FromException<IReadOnlyList<LineaOferta>>(Falla);
+}
+
+/// <summary>
+/// Como MS-06: guarda sus cinco datos y lee la identidad de MS-04. El dinero y el plazo solo se leen si empiezan
+/// con un número.
+/// </summary>
+public sealed class SolicitudesDoble(ProspectosDoble prospectos) : ISolicitudes
+{
+    public List<(Guid Solicitud, Guid Lead, Guid Prospecto, string Linea)> Iniciadas { get; } = [];
+
+    public Dictionary<CampoSolicitud, string> Datos { get; } = [];
+
+    public List<DatoSolicitud> Registrados { get; } = [];
+
+    public int Confirmaciones { get; private set; }
+
+    public EstadoSolicitud Estado { get; set; } = EstadoSolicitud.EnCaptura;
+
+    public Rechazo? RechazoInicio { get; set; }
+
+    public string? Linea { get; private set; }
+
+    public Guid? Elegida { get; set; }
+
+    public List<Guid> Elecciones { get; } = [];
+
+    public string? MotivoCambio { get; set; }
+
+    public Rechazo? RechazoCambio { get; set; }
+
+    public Task<SolicitudRespuesta?> ObtenerAsync(Guid idSolicitud, CancellationToken cancelacion) =>
+        Task.FromResult(Linea is null ? null : Respuesta());
+
+    public Task<Contestacion<CambioLineaRespuesta>> CambiarLineaAsync(
+        Guid idSolicitud,
+        string linea,
+        CancellationToken cancelacion
+    )
+    {
+        if (RechazoCambio is { } rechazo)
+        {
+            RechazoCambio = null;
+            return Task.FromResult(new Contestacion<CambioLineaRespuesta>(null, rechazo));
+        }
+
+        (Linea, Elegida) = (linea, null);
+        return Task.FromResult(new Contestacion<CambioLineaRespuesta>(new(MotivoCambio)));
+    }
+
+    public Task ElegirAsync(Guid idSolicitud, Guid idSimulacion, CancellationToken cancelacion)
+    {
+        Elegida = idSimulacion;
+        Elecciones.Add(idSimulacion);
+        return Task.CompletedTask;
+    }
+
+    public Task<Contestacion<SolicitudRespuesta>> IniciarAsync(
+        Guid idSolicitud,
+        Guid idLead,
+        Guid idProspecto,
+        string linea,
+        CancellationToken cancelacion
+    )
+    {
+        if (RechazoInicio is { } rechazo)
+        {
+            RechazoInicio = null;
+            return Task.FromResult(new Contestacion<SolicitudRespuesta>(null, rechazo));
+        }
+
+        Iniciadas.Add((idSolicitud, idLead, idProspecto, linea));
+        Linea ??= linea;
+        return Task.FromResult(new Contestacion<SolicitudRespuesta>(Respuesta()));
+    }
+
+    public Task<CampoSolicitud?> CampoPendienteAsync(Guid idSolicitud, CancellationToken cancelacion) =>
+        Task.FromResult(Pendiente());
+
+    public Task<RegistroRespuesta> RegistrarAsync(
+        Guid idSolicitud,
+        IReadOnlyList<DatoSolicitud> datos,
+        CancellationToken cancelacion
+    )
+    {
+        var errores = new List<ErrorDato>();
+        foreach (var dato in datos)
+        {
+            Registrados.Add(dato);
+            var numerico =
+                dato.Campo is CampoSolicitud.Monto or CampoSolicitud.Plazo or CampoSolicitud.IngresosMensuales;
+            if (numerico && !char.IsAsciiDigit(dato.Valor[0]))
+            {
+                errores.Add(new(dato.Campo, "Necesito el dato en números."));
+            }
+            else
+            {
+                Datos[dato.Campo] = dato.Valor;
+            }
+        }
+
+        return Task.FromResult(new RegistroRespuesta(errores, Pendiente()));
+    }
+
+    public Task<string> ResumenAsync(Guid idSolicitud, CancellationToken cancelacion) =>
+        Task.FromResult(
+            string.Join('\n', Datos.Concat(prospectos.Identidad).Select(d => $"{ValorCls.De(d.Key)}: {d.Value}"))
+        );
+
+    public Task ConfirmarAsync(Guid idSolicitud, CancellationToken cancelacion)
+    {
+        Confirmaciones++;
+        Estado = EstadoSolicitud.Confirmada;
+        return Task.CompletedTask;
+    }
+
+    private SolicitudRespuesta Respuesta() =>
+        new(
+            Estado,
+            LeadsDoble.IdLead,
+            Linea ?? string.Empty,
+            Numero(CampoSolicitud.Monto),
+            (int?)Numero(CampoSolicitud.Plazo),
+            Elegida
+        );
+
+    private decimal? Numero(CampoSolicitud campo) =>
+        Datos.TryGetValue(campo, out var valor) ? decimal.Parse(valor, CultureInfo.InvariantCulture) : null;
+
+    private CampoSolicitud? Pendiente() =>
+        Enum.GetValues<CampoSolicitud>()
+            .Where(c => !Datos.ContainsKey(c) && !prospectos.Identidad.ContainsKey(c))
+            .Select(c => (CampoSolicitud?)c)
+            .FirstOrDefault();
+}
+
+/// <summary>Como MS-07: repetir el identificador devuelve la guardada. La cuota es monto/plazo.</summary>
+public sealed class SimulacionesDoble : ISimulaciones
+{
+    public List<SimulacionRespuesta> Guardadas { get; } = [];
+
+    public Rechazo? Rechazo { get; set; }
+
+    /// <summary>La que sugiere como alternativa; <c>null</c>: ninguna cabe.</summary>
+    public (decimal Monto, int Plazo)? Alternativa { get; set; } = (3000, 24);
+
+    public static SimulacionRespuesta Nueva(
+        Guid id,
+        string linea,
+        decimal monto,
+        int plazo,
+        string origen = "COMPARADA"
+    )
+    {
+        var cuota = Math.Round(monto / plazo, 2);
+        return new(id, linea, origen, monto, plazo, 0.16m, cuota, 100, 0, 0, monto + 100);
+    }
+
+    public Task<IReadOnlyList<SimulacionRespuesta>> ListarAsync(Guid idSolicitud, CancellationToken cancelacion) =>
+        Task.FromResult<IReadOnlyList<SimulacionRespuesta>>([.. Guardadas]);
+
+    public Task<Contestacion<SimulacionRespuesta>> CalcularAsync(
+        Guid idSimulacion,
+        Guid idSolicitud,
+        string linea,
+        decimal monto,
+        int plazo,
+        CancellationToken cancelacion
+    )
+    {
+        if (Rechazo is { } rechazo)
+        {
+            Rechazo = null;
+            return Task.FromResult(new Contestacion<SimulacionRespuesta>(null, rechazo));
+        }
+
+        var guardada = Guardadas.Find(s => s.IdSimulacion == idSimulacion);
+        if (guardada is null)
+        {
+            guardada = Nueva(idSimulacion, linea, monto, plazo);
+            Guardadas.Add(guardada);
+        }
+
+        return Task.FromResult(new Contestacion<SimulacionRespuesta>(guardada));
+    }
+
+    public Task<IReadOnlyList<CuotaRespuesta>> TablaAsync(Guid idSimulacion, CancellationToken cancelacion)
+    {
+        var s = Guardadas.Single(x => x.IdSimulacion == idSimulacion);
+        return Task.FromResult<IReadOnlyList<CuotaRespuesta>>([
+            .. Enumerable.Range(1, s.Plazo).Select(n => new CuotaRespuesta(n, s.CuotaMensual, s.CuotaMensual, 1, 0)),
+        ]);
+    }
+
+    public Task<SimulacionRespuesta?> AlternativaAsync(
+        Guid idBase,
+        Guid idSimulacion,
+        decimal capacidadPago,
+        CancellationToken cancelacion
+    )
+    {
+        if (Alternativa is not { } a)
+        {
+            return Task.FromResult<SimulacionRespuesta?>(null);
+        }
+
+        var guardada = Guardadas.Find(s => s.IdSimulacion == idSimulacion);
+        if (guardada is null)
+        {
+            var linea = Guardadas.Single(s => s.IdSimulacion == idBase).Linea;
+            guardada = Nueva(idSimulacion, linea, a.Monto, a.Plazo, "SUGERIDA");
+            Guardadas.Add(guardada);
+        }
+
+        return Task.FromResult<SimulacionRespuesta?>(guardada);
+    }
+}
+
+public sealed class PrecalificacionesDoble : IPrecalificaciones
+{
+    public PrecalificacionRespuesta Respuesta { get; set; } =
+        new(ResultadoPrecalificacion.Apto, 500, "Tu cuota entra. Es preliminar y no vinculante.");
+
+    public Rechazo? Rechazo { get; set; }
+
+    public List<Guid> Pedidas { get; } = [];
+
+    public Task<Contestacion<PrecalificacionRespuesta>> PrecalificarAsync(
+        Guid idSolicitud,
+        CancellationToken cancelacion
+    )
+    {
+        Pedidas.Add(idSolicitud);
+        return Task.FromResult(
+            Rechazo is { } rechazo
+                ? new Contestacion<PrecalificacionRespuesta>(null, rechazo)
+                : new Contestacion<PrecalificacionRespuesta>(Respuesta)
+        );
+    }
+}
+
+/// <summary>Como MS-10: un horario, una cita; repetir el identificador devuelve la reservada.</summary>
+public sealed class AgendaDoble : IAgenda
+{
+    /// <summary>10:00 y 11:00 en Ecuador.</summary>
+    public static readonly DateTimeOffset Diez = new(2027, 1, 5, 15, 0, 0, TimeSpan.Zero);
+
+    public static readonly DateTimeOffset Once = Diez.AddHours(1);
+
+    public List<AgenciaRespuesta> Agencias { get; } = [new("LOJA", "Matriz Loja"), new("CATA", "Catamayo")];
+
+    public Dictionary<string, List<DateTimeOffset>> Libres { get; } = new() { ["LOJA"] = [Diez, Once], ["CATA"] = [] };
+
+    public Dictionary<Guid, (Guid Lead, CitaRespuesta Cita)> Citas { get; } = [];
+
+    public Task<IReadOnlyList<AgenciaRespuesta>> AgenciasAsync(CancellationToken cancelacion) =>
+        Task.FromResult<IReadOnlyList<AgenciaRespuesta>>([.. Agencias]);
+
+    public Task<IReadOnlyList<DateTimeOffset>?> HorariosAsync(
+        string agencia,
+        DateTimeOffset desde,
+        CancellationToken cancelacion
+    ) =>
+        Task.FromResult<IReadOnlyList<DateTimeOffset>?>(
+            Libres.TryGetValue(agencia, out var libres) ? [.. libres] : null
+        );
+
+    public Task<Contestacion<CitaRespuesta>> ReservarAsync(
+        Guid idCita,
+        Guid idLead,
+        string agencia,
+        DateTimeOffset fechaHora,
+        CancellationToken cancelacion
+    )
+    {
+        if (Citas.TryGetValue(idCita, out var previa))
+        {
+            return Task.FromResult(new Contestacion<CitaRespuesta>(previa.Cita));
+        }
+
+        if (!Libres[agencia].Remove(fechaHora))
+        {
+            return Task.FromResult(
+                new Contestacion<CitaRespuesta>(null, new("MS10.HORARIO_OCUPADO", "Ese horario ya está reservado."))
+            );
+        }
+
+        var cita = new CitaRespuesta(agencia, fechaHora);
+        Citas.Add(idCita, (idLead, cita));
+        return Task.FromResult(new Contestacion<CitaRespuesta>(cita));
+    }
+
+    public Task<IReadOnlyList<CitaRespuesta>> CitasAsync(Guid idLead, CancellationToken cancelacion) =>
+        Task.FromResult<IReadOnlyList<CitaRespuesta>>([
+            .. Citas.Values.Where(c => c.Lead == idLead).Select(c => c.Cita).OrderBy(c => c.FechaHora),
+        ]);
+}
+
+/// <summary>El reloj real, salvo que la prueba lo fije.</summary>
+public sealed class RelojDoble : TimeProvider
+{
+    public DateTimeOffset? Fijo { get; set; }
+
+    public override DateTimeOffset GetUtcNow() => Fijo ?? base.GetUtcNow();
 }

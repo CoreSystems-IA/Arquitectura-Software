@@ -96,6 +96,10 @@ public sealed class AgendaApiTests : IAsyncLifetime
         reprogramada.GetProperty("fechaHora").GetDateTimeOffset().Should().Be(Datos.Horario(6));
         confirmada.GetProperty("estado").GetString().Should().Be("CONFIRMADA");
         leida.GetRawText().Should().Be(confirmada.GetRawText());
+        var delLead = await LeerAsync(
+            await EnviarAsync(HttpMethod.Get, $"{Citas}?lead={confirmada.GetProperty("idLead").GetString()}")
+        );
+        delLead.EnumerateArray().Single().GetRawText().Should().Be(confirmada.GetRawText());
     }
 
     [Theory]
@@ -143,6 +147,20 @@ public sealed class AgendaApiTests : IAsyncLifetime
         );
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("?lead=x")]
+    public async Task Listar_sin_lead_es_400(string consulta)
+    {
+        Como("ms02-conversacion");
+
+        await (await EnviarAsync(HttpMethod.Get, Citas + consulta)).DebeSerProblemaAsync(
+            HttpStatusCode.BadRequest,
+            "MS10.VALIDACION",
+            Cancelacion
+        );
+    }
+
     [Fact]
     public async Task Lo_que_no_existe_es_404_y_un_horario_no_disponible_409()
     {
@@ -184,6 +202,7 @@ public sealed class AgendaApiTests : IAsyncLifetime
     [InlineData("POST", Horarios, "AGENCIA")]
     [InlineData("GET", Horarios, "ms02-conversacion")]
     [InlineData("POST", Citas, "ms02-conversacion")]
+    [InlineData("GET", Citas, "ms02-conversacion")]
     [InlineData("GET", Citas + "/11111111-1111-1111-1111-111111111111", "ms02-conversacion")]
     [InlineData("POST", Citas + "/11111111-1111-1111-1111-111111111111/reprogramacion", "ms02-conversacion")]
     [InlineData("POST", Citas + "/11111111-1111-1111-1111-111111111111/confirmacion", "ms02-conversacion")]

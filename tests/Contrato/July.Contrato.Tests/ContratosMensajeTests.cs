@@ -269,10 +269,16 @@ public sealed class ContratosMensajeTests
         servicios.AddSingleton<IConversacionRepositorio>(conversaciones);
         servicios.AddSingleton<IPlantillaRepositorio>(new Conversaciones.PlantillasEnMemoria());
         servicios.AddSingleton<IParametroRepositorio>(new Conversaciones.ParametrosEnMemoria());
-        servicios.AddSingleton<IProspectos>(new Conversaciones.ProspectosDoble());
+        var prospectos = new Conversaciones.ProspectosDoble();
+        servicios.AddSingleton<IProspectos>(prospectos);
+        servicios.AddSingleton<ISolicitudes>(new Conversaciones.SolicitudesDoble(prospectos));
         servicios.AddSingleton<ILeads>(new Conversaciones.LeadsDoble());
         servicios.AddSingleton<IComprension>(new Conversaciones.ComprensionDoble());
         servicios.AddSingleton<ICatalogoLineas>(new Conversaciones.CatalogoDoble());
+        servicios.AddSingleton<ISimulaciones>(new Conversaciones.SimulacionesDoble());
+        servicios.AddSingleton<IPrecalificaciones>(new Conversaciones.PrecalificacionesDoble());
+        servicios.AddSingleton<IAgenda>(new Conversaciones.AgendaDoble());
+        servicios.AddSingleton(TimeProvider.System);
         servicios.AddSingleton<IEventPublisher>(publicador);
         await using var proveedor = servicios.BuildServiceProvider();
         await using var alcance = proveedor.CreateAsyncScope();

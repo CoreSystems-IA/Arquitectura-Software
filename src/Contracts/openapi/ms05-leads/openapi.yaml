@@ -1,4 +1,4 @@
-# Propuesta para Arquitectura (SCRUM-28). Operación entre servicios: JWT interno con azp ms02-conversacion.
+# Propuesta para Arquitectura (SCRUM-28). Operaciones entre servicios: JWT interno con azp ms02-conversacion.
 openapi: 3.1.0
 info:
   title: July · MS-05 Leads
@@ -37,7 +37,58 @@ paths:
         '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
         '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
         '409': { $ref: '../comun/errores.yaml#/components/responses/Conflicto' }
+  /v1/leads/{id}/captura:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      summary: iniciar (CU-08 flujo 2, paso 2). NUEVO pasa a EN_CAPTURA; repetir o ir más adelante no cambia nada.
+      responses:
+        '200': { $ref: '#/components/responses/Lead' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+        '409': { $ref: '../comun/errores.yaml#/components/responses/Conflicto' }
+  /v1/leads/{id}/linea:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      summary: elegirLinea (pasos 58, 59 y A8). Solo NUEVO, EN_CAPTURA o PRECALIFICADO.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [linea]
+              properties:
+                linea: { type: string, maxLength: 20 }
+      responses:
+        '200': { $ref: '#/components/responses/Lead' }
+        '400': { $ref: '../comun/errores.yaml#/components/responses/Validacion' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+        '409': { $ref: '../comun/errores.yaml#/components/responses/Conflicto' }
+        '503': { $ref: '../comun/errores.yaml#/components/responses/NoDisponible' }
 components:
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+  responses:
+    Lead:
+      description: El lead.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [idLead, numeroSeguimiento, estado]
+            properties:
+              idLead: { type: string, format: uuid }
+              numeroSeguimiento: { type: string, pattern: '^PJL-[2-9A-HJKMNP-Z]{8}$' }
+              estado: { $ref: '#/components/schemas/EstadoLead' }
   securitySchemes:
     jwtInterno: { type: http, scheme: bearer, bearerFormat: JWT }
   schemas:

@@ -17,6 +17,7 @@ public sealed class LeadConfiguracion : IEntityTypeConfiguration<Lead>
         builder.ToTable("LEAD", t => t.HasCheckConstraint("CK_LEAD_ESTADO", $"ESTADO IN ({estados})"));
 
         builder.HasKey(l => l.IdLead);
+        builder.Ignore(l => l.AdmiteLinea);
         builder.Property(l => l.IdLead).HasColumnName("ID_LEAD").ValueGeneratedNever();
         builder
             .Property(l => l.NumeroSeguimiento)
@@ -32,7 +33,9 @@ public sealed class LeadConfiguracion : IEntityTypeConfiguration<Lead>
             .HasColumnName("ESTADO")
             .HasConversion(estado => ValorCls.De(estado), texto => ValorCls.A<EstadoLead>(texto))
             .HasMaxLength(20)
-            .IsUnicode(false);
+            .IsUnicode(false)
+            // Dos escrituras a la vez: la segunda relee y no devuelve atrás el estado.
+            .IsConcurrencyToken();
         builder.Property(l => l.FechaRegistro).HasColumnName("FECHA_REGISTRO");
 
         builder.HasIndex(l => l.NumeroSeguimiento).IsUnique().HasDatabaseName("UQ_LEAD_NUMERO");

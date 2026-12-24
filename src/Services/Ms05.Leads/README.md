@@ -22,7 +22,7 @@ Crea el lead y es el único que cambia su estado (`EstadoLead`). Recibe comandos
 Ms05.Leads/
 ├── July.Services.Leads/
 │   ├── Lead/          Models, Features/<Caso>/v1, Contracts, Data, Dtos/v1
-│   └── Shared/        Data (DbContext, migraciones), Extensions
+│   └── Shared/        Clients, Data (DbContext, migraciones), Extensions
 ├── July.Services.Leads.Api/   host: solo compone
 └── Dockerfile         docker build -f src/Services/Ms05.Leads/Dockerfile .
 ```
@@ -34,6 +34,10 @@ Los espacios de nombres omiten el segmento `Lead` para no chocar con la clase. P
 | Operación | Quién | Cuerpo | Respuesta y errores |
 |---|---|---|---|
 | `POST /v1/leads` | JWT interno con `azp` = `ms02-conversacion` | `idProspecto`, `idConversacion`, `linea` (≤ 20), `necesidad` (≤ 2000) | `idLead`, `numeroSeguimiento`, `estado`; 400 `MS05.VALIDACION`, 409 `MS05.CONVERSACION_DE_OTRO_PROSPECTO` |
+| `POST /v1/leads/{id}/captura` | `ms02-conversacion` | — | el lead; NUEVO pasa a EN_CAPTURA y repetir no cambia nada; 404, 409 `MS05.LEAD_CAMBIO` |
+| `PUT /v1/leads/{id}/linea` | `ms02-conversacion` | `linea` (≤ 20) | el lead; 404, 409 `MS05.LINEA_NO_VIGENTE`, `MS05.LEAD_NO_EDITABLE` o `MS05.LEAD_CAMBIO`, 503 `MS05.CATALOGO_NO_DISPONIBLE` |
+
+`elegirLinea` lee la línea vigente en MS-08 (su dirección sale del descubrimiento de servicios; el token de servicio es de SCRUM-62) y solo vale en NUEVO, EN_CAPTURA o PRECALIFICADO. Ninguna de las dos publica eventos.
 
 - Publica `LeadRegistrado` (sin la necesidad ni el número de seguimiento) y `LeadPrecalificado`, que activa MS-11.
 - Consume `PrecalificacionEmitida` (contrato propuesto en `src/Contracts/asyncapi/ms09-precalificacion/`), con cualquier resultado. MS-11 solo entrega APTO y A_REVISAR. Un lead ASIGNADO o posterior no cambia y queda en el log; si el lead no existe o falta el resultado, el mensaje va a `july.fallidos`.
@@ -63,6 +67,8 @@ Clases de prueba: `LeadTests`, `ManejadoresTests` (unitarias), `LeadsIntegracion
 | `RegistrarLeadValidador` | `El_validador_de_registro` | CA1 |
 | Endpoint `POST /v1/leads` | `Registrar_devuelve_el_numero…`, `La_conversacion_de_otro_prospecto_es_409…`, `Una_peticion_no_valida…`, `Sin_token_es_401…`, `Los_endpoints_coinciden…` | CA1, CA4 |
 | `PrecalificarLeadManejador` | `Paso_68_precalifica…`, `Una_precalificacion_tardia…`, `Precalificar_un_lead_que_no_existe…` | CA3 |
+| `Lead.IniciarCaptura`, `IniciarCapturaManejador` y su endpoint | `Paso_2_iniciar_solo_pasa…`, `Paso_2_la_captura_guarda_una_vez…`, `Si_la_captura_pierde…`, `La_captura_o_la_linea_de_un_lead…`, `La_captura_y_la_linea_cambian…`, `Las_rutas_del_flujo_2…`, `La_captura_y_la_linea_quedan_guardadas…` | CA1 |
+| `Lead.ElegirLinea`, `ElegirLineaManejador`, validador, `CatalogoLineasHttp` y endpoint | `Paso_58_la_linea_solo_cambia…`, `Elegir_una_linea_no_valida…`, `Paso_58_y_A8…`, `Si_elegir_la_linea_pierde…`, `Un_lead_ya_asignado…`, `El_validador_de_la_linea`, los pactos MS-05 → MS-08 | CA1 |
 | `PrecalificacionEmitidaConsumidor` | `PrecalificacionEmitida_entregada_dos_veces…`, `Una_precalificacion_tardia_se_confirma…`, `Sin_lead_o_sin_resultado…` | CA3 |
 | `LeadRegistrado` en el broker | `LeadRegistrado_sale_al_broker` | CA2 |
 | `LeadRepositorio.ObtenerAsync`, `BuscarPorConversacionAsync`, `Agregar`, `GuardarAsync` | `Todas_las_columnas…`, `Una_restriccion_unica_rechaza…` | CA1 |
@@ -73,11 +79,12 @@ Clases de prueba: `LeadTests`, `ManejadoresTests` (unitarias), `LeadsIntegracion
 
 ## Concurrencia
 
-No hay control de versión. La única transición es hacia PRECALIFICADO, así que dos `PrecalificacionEmitida` simultáneas dejan el mismo estado (cada una publica su `LeadPrecalificado`, que son dos precalificaciones distintas). Cuando exista otro escritor del estado (`asignar()`, `cerrar()`), `ESTADO` debe pasar a ser token de concurrencia: si no, una precalificación en curso podría devolver atrás un lead recién asignado.
+`ESTADO` es token de concurrencia: si la captura, el cambio de línea o la precalificación se cruzan, la segunda escritura falla y relee (la API responde 409 tras tres choques; el consumidor reintenta). Dos cambios de línea a la vez sin cambio de estado dejan el último.
 
 ## Pendiente para Arquitectura
 
 - `Lead` cambia a PRECALIFICADO con un método que CLS-01 atribuye a `SolicitudCredito.precalificar()`.
 - `LeadPrecalificado`, `LeadRegistrado` y `PrecalificacionEmitida` son contratos propuestos.
 - `NECESIDAD` es texto libre sin cifrar, como en DAT-02; puede llevar datos personales.
-- Solo están las columnas que usa esta historia; `LINEA_CODIGO` no se valida contra el catálogo de MS-08.
+- Solo están las columnas que usa esta historia; al registrar, `LINEA_CODIGO` no se valida contra el catálogo de MS-08 (al cambiarla, sí).
+- `IniciarCaptura()` no está en CLS-01.

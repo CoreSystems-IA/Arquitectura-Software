@@ -18,7 +18,8 @@ namespace July.Services.Conversaciones.Features.AtenderMensaje.V1;
 public sealed record AtenderMensajeComando(MensajeRecibido Mensaje) : ICommand<bool>;
 
 /// <summary>
-/// <c>July.atender()</c> (CU-08 flujo 1, pasos 5 a 34 y A2, A5 a A11): según <c>ultimo_paso</c> decide el
+/// <c>July.atender()</c> (CU-08 flujo 1, pasos 5 a 34 y A2, A5 a A11; el flujo 2 lo lleva <see cref="FlujoDos"/>,
+/// y aquí se retoma la abandonada, pasos 31e a 33e): según <c>ultimo_paso</c> decide el
 /// siguiente. No guarda: lo hace el consumidor junto con el outbox y el inbox. Los dobles efectos en MS-04 y
 /// MS-05 se pueden repetir sin duplicar nada.
 /// </summary>
@@ -33,6 +34,7 @@ public sealed partial class AtenderMensajeManejador(
     Salida salida,
     IEventPublisher publicador,
     CifradorColumna cifrador,
+    FlujoDos flujoDos,
     ILogger<AtenderMensajeManejador> registro
 ) : ICommandHandler<AtenderMensajeComando, bool>
 {
@@ -41,6 +43,22 @@ public sealed partial class AtenderMensajeManejador(
     private const string Si = "Sí";
     private const string No = "No";
     private const string VolverAlMenu = "Volver al menú";
+    private const string Iniciar = "Iniciar mi solicitud";
+    private const string PedirAsesor = "Hablar con un asesor";
+
+    private static readonly string[] Saludos = ["hola", "holi", "buenas", "buenos", "buen", "saludos"];
+    private static readonly string[] TrasElSaludo =
+    [
+        "dia",
+        "dias",
+        "tarde",
+        "tardes",
+        "noche",
+        "noches",
+        "july",
+        "que",
+        "tal",
+    ];
 
     public async Task<Result<bool>> HandleAsync(AtenderMensajeComando comando, CancellationToken cancelacion)
     {
@@ -67,9 +85,9 @@ public sealed partial class AtenderMensajeManejador(
             Mensaje.Crear(
                 Emisor.Prospecto,
                 entrada.Tipo,
-                entrada.Contenido,
+                Mensaje.Enmascarar(entrada.Contenido),
                 entrada.FechaHora,
-                entrada.Opciones,
+                entrada.Opciones.Select(Mensaje.Enmascarar),
                 entrada.Adjuntos,
                 entrada.IdExterno,
                 colaboradorDestino: derivada ? conversacion.IdAsesorAsignado : null
@@ -83,7 +101,8 @@ public sealed partial class AtenderMensajeManejador(
             // En un botón, MS-01 trae el identificador en las opciones y el título en el contenido.
             entrada.Opciones.Count > 0
                 ? entrada.Opciones[0]
-                : entrada.Contenido
+                : entrada.Contenido,
+            entrada.IdMensaje
         );
 
         if (nueva)
@@ -95,6 +114,10 @@ public sealed partial class AtenderMensajeManejador(
         {
             await DerivadaAsync(turno, cancelacion).ConfigureAwait(false);
         }
+        else if (conversacion.Estado == EstadoConversacion.Abandonada)
+        {
+            await RetomarAsync(turno, cancelacion).ConfigureAwait(false);
+        }
         else
         {
             await DecidirAsync(turno, cancelacion).ConfigureAwait(false);
@@ -103,11 +126,139 @@ public sealed partial class AtenderMensajeManejador(
         return true;
     }
 
-    private static Guid IdDeterminista(string origen) =>
+    internal static Guid IdDeterminista(string origen) =>
         new(SHA256.HashData(Encoding.UTF8.GetBytes(origen)).AsSpan(0, 16));
 
-    private static bool Es(string eleccion, string opcion) =>
+    internal static bool Es(string eleccion, string opcion) =>
         PlantillaMensaje.Palabras(eleccion).SequenceEqual(PlantillaMensaje.Palabras(opcion));
+
+    /// <summary>Lo que se reconoce sin MS-03: el retiro y pedir un asesor.</summary>
+    internal static IntencionRespuesta SinMs03(string texto)
+    {
+        if (PideRetiro(texto))
+        {
+            return new(Intencion.RetirarConsentimiento, null);
+        }
+
+        return new(PideAsesor(texto) ? Intencion.HablarConAsesor : Intencion.Desconocida, null);
+    }
+
+    internal async Task<IntencionRespuesta> DetectarAsync(
+        Conversacion conversacion,
+        string texto,
+        CancellationToken cancelacion
+    )
+    {
+        IntencionRespuesta detectada;
+        try
+        {
+            detectada = await comprension
+                .DetectarAsync(conversacion.IdConversacion, Mensaje.Enmascarar(texto), cancelacion)
+                .ConfigureAwait(false);
+        }
+        catch (Exception ex) when (!cancelacion.IsCancellationRequested)
+        {
+            // Solo el tipo: el mensaje de la excepción puede traer el texto.
+            SinComprension(registro, ex.GetType().Name);
+            detectada = new(Intencion.Desconocida, null);
+        }
+
+        // R2: MS-03 también responde DESCONOCIDA cuando fallan su modelo o su catálogo; el retiro no depende de él.
+        // Tampoco pedir un asesor. Los valores de MS-03 se conservan.
+        if (detectada.Intencion == Intencion.Desconocida)
+        {
+            detectada = detectada with { Intencion = SinMs03(texto).Intencion };
+        }
+
+        return detectada;
+    }
+
+    /// <summary>A6, pasos 25f y 26f. Sigue ACTIVA: DAT-02 exige un asesor para DERIVADA.</summary>
+    internal async Task DerivarAsync(Turno turno, CancellationToken cancelacion)
+    {
+        var c = turno.Conversacion;
+        c.GuardarAvance(Pasos.Derivada);
+        await publicador
+            .PublishAsync(new ConversacionDerivada(c.IdConversacion, c.IdProspecto, c.Canal), cancelacion)
+            .ConfigureAwait(false);
+        await AvisarAsync(
+                RolColaborador.Asesor,
+                null,
+                $"Un prospecto pide hablar con un asesor. Conversación {c.IdConversacion}.",
+                cancelacion
+            )
+            .ConfigureAwait(false);
+        await DecirAsync(turno, "Avisé a un asesor. Te escribirá por este mismo medio.", [VolverAlMenu], cancelacion)
+            .ConfigureAwait(false);
+    }
+
+    /// <summary>A11, pasos 35k a 38k. El aviso al delegado (38k) lo envía MS-04 al registrar el retiro.</summary>
+    internal async Task RetirarAsync(Turno turno, CancellationToken cancelacion)
+    {
+        var c = turno.Conversacion;
+        await prospectos
+            .RegistrarConsentimientoAsync(c.IdProspecto, false, c.VersionAviso!, cancelacion)
+            .ConfigureAwait(false);
+        c.GuardarAvance(Pasos.Retirado);
+        await DecirAsync(
+                turno,
+                "Registré el retiro de tu consentimiento. Ya no te pediré datos personales.",
+                null,
+                cancelacion
+            )
+            .ConfigureAwait(false);
+        await MostrarMenuBasicoAsync(turno, cancelacion).ConfigureAwait(false);
+    }
+
+    /// <summary><c>null</c> si no hay respuesta publicada o le falta un valor.</summary>
+    internal async Task<string?> RespuestaFrecuenteAsync(string texto, CancellationToken cancelacion)
+    {
+        var vigentes = await plantillas.VigentesAsync(cancelacion).ConfigureAwait(false);
+        var frecuente = PlantillaMensaje.BuscarRespuesta(
+            vigentes.Where(p => p.Tipo == TipoPlantilla.PreguntaFrecuente),
+            texto
+        );
+        if (frecuente is null)
+        {
+            return null;
+        }
+
+        var (respuesta, falta) = await ComponerAsync(frecuente, cancelacion).ConfigureAwait(false);
+        if (falta is not null)
+        {
+            SinParametro(registro, falta);
+            return null;
+        }
+
+        return respuesta;
+    }
+
+    internal Task DecirAsync(
+        Turno turno,
+        string texto,
+        IReadOnlyList<string>? opciones,
+        CancellationToken cancelacion
+    ) => salida.DecirAsync(turno.Conversacion, turno.Destino, texto, opciones, cancelacion);
+
+    /// <summary>Pulsar lo que July ofreció es una elección explícita: no hace falta interpretarla.</summary>
+    internal async Task<bool> EsOfrecidaAsync(Turno turno, CancellationToken cancelacion) =>
+        (
+            await conversaciones
+                .OpcionesOfrecidasAsync(turno.Conversacion.IdConversacion, cancelacion)
+                .ConfigureAwait(false)
+        ).Any(o => Es(turno.Eleccion, o));
+
+    /// <summary>Exige las dos cosas: «asesor de ventas» es una actividad.</summary>
+    private static bool PideAsesor(string texto)
+    {
+        var palabras = PlantillaMensaje.Palabras(texto).ToList();
+        return palabras.Exists(p => p is "asesor" or "asesora" or "persona" or "humano")
+            && palabras.Exists(p =>
+                Array.Exists(["habl", "comunic", "comuniq", "contact", "llam", "pasa", "pase"], v =>
+                    p.StartsWith(v, StringComparison.Ordinal)
+                )
+            );
+    }
 
     private static bool PideRetiro(string texto)
     {
@@ -199,6 +350,51 @@ public sealed partial class AtenderMensajeManejador(
         }
     }
 
+    /// <summary>
+    /// Pasos 31e a 33e. Un saludo o la opción de la plantilla repiten la pregunta pendiente; cualquier otra cosa ya es
+    /// su respuesta y no se pierde.
+    /// </summary>
+    private async Task RetomarAsync(Turno turno, CancellationToken cancelacion)
+    {
+        var c = turno.Conversacion;
+        var paso = c.Retomar();
+        await publicador
+            .PublishAsync(new ConversacionRetomada(c.IdConversacion, c.IdProspecto, c.Canal, paso), cancelacion)
+            .ConfigureAwait(false);
+        if (
+            turno.Tipo is TipoMensaje.Texto or TipoMensaje.Plantilla
+            && await SoloPideSeguirAsync(turno, cancelacion).ConfigureAwait(false)
+        )
+        {
+            await DecirAsync(turno, "Sigamos donde lo dejamos.", null, cancelacion).ConfigureAwait(false);
+            await RepetirAsync(turno, cancelacion).ConfigureAwait(false);
+            return;
+        }
+
+        await DecidirAsync(turno, cancelacion).ConfigureAwait(false);
+    }
+
+    private async Task<bool> SoloPideSeguirAsync(Turno turno, CancellationToken cancelacion)
+    {
+        // El asesor y el retiro mandan, aunque la plantilla los ofrezca como opción.
+        if (SinMs03(turno.Texto).Intencion != Intencion.Desconocida)
+        {
+            return false;
+        }
+
+        var palabras = PlantillaMensaje.Palabras(turno.Texto).ToList();
+        if (
+            palabras.Exists(Saludos.Contains)
+            && palabras.TrueForAll(p => Saludos.Contains(p) || TrasElSaludo.Contains(p))
+        )
+        {
+            return true;
+        }
+
+        var retoma = await plantillas.VigenteAsync(TipoPlantilla.Retoma, cancelacion).ConfigureAwait(false);
+        return retoma is not null && retoma.Opciones.Exists(o => Es(turno.Eleccion, o.Texto));
+    }
+
     private async Task DecidirAsync(Turno turno, CancellationToken cancelacion)
     {
         var c = turno.Conversacion;
@@ -214,6 +410,15 @@ public sealed partial class AtenderMensajeManejador(
 
         switch (c.UltimoPaso)
         {
+            case var paso when Pasos.EsFlujoDos(paso):
+                await flujoDos.AtenderAsync(this, turno, cancelacion).ConfigureAwait(false);
+                break;
+            // Con consentimiento y lead, la opción explícita no necesita a MS-03.
+            case Pasos.Menu
+            or Pasos.Registrado
+            or Pasos.Derivada when c.NumeroSeguimiento is not null && Es(turno.Eleccion, Iniciar):
+                await flujoDos.IniciarAsync(this, turno, cancelacion).ConfigureAwait(false);
+                break;
             case Pasos.Aviso:
                 await ResponderAvisoAsync(turno, cancelacion).ConfigureAwait(false);
                 break;
@@ -330,8 +535,14 @@ public sealed partial class AtenderMensajeManejador(
                 return;
         }
 
-        // Con el lead registrado, lo demás lo atiende el flujo 2 (SCRUM-9).
-        if (paso == Pasos.Registrado)
+        if (c.NumeroSeguimiento is not null && detectada.Intencion == Intencion.Credito)
+        {
+            await flujoDos.IniciarAsync(this, turno, cancelacion).ConfigureAwait(false);
+            return;
+        }
+
+        // Con el lead registrado, una línea elegida en la lista del flujo 1 se ignoraría.
+        if (c.NumeroSeguimiento is not null)
         {
             await RepetirAsync(turno, cancelacion).ConfigureAwait(false);
             return;
@@ -343,7 +554,7 @@ public sealed partial class AtenderMensajeManejador(
             && lineas.FirstOrDefault(l => l.Codigo == codigo) is { } linea
         )
         {
-            c.ProponerLinea(linea.Codigo, turno.Texto);
+            c.ProponerLinea(linea.Codigo, Mensaje.Enmascarar(turno.Texto));
             await ConfirmarLineaAsync(turno, linea, cancelacion).ConfigureAwait(false);
             return;
         }
@@ -351,36 +562,10 @@ public sealed partial class AtenderMensajeManejador(
         // Sin catálogo, lo escrito al elegir o confirmar es un nombre de línea: no reemplaza la necesidad.
         if (lineas.Count > 0 || paso is not (Pasos.ElegirLinea or Pasos.ConfirmarLinea))
         {
-            c.ProponerLinea(null, turno.Texto);
+            c.ProponerLinea(null, Mensaje.Enmascarar(turno.Texto));
         }
 
         await OfrecerLineasAsync(turno, lineas, cancelacion).ConfigureAwait(false);
-    }
-
-    private async Task<IntencionRespuesta> DetectarAsync(
-        Conversacion conversacion,
-        string texto,
-        CancellationToken cancelacion
-    )
-    {
-        IntencionRespuesta detectada;
-        try
-        {
-            detectada = await comprension
-                .DetectarAsync(conversacion.IdConversacion, texto, cancelacion)
-                .ConfigureAwait(false);
-        }
-        catch (Exception ex) when (!cancelacion.IsCancellationRequested)
-        {
-            // Solo el tipo: el mensaje de la excepción puede traer el texto.
-            SinComprension(registro, ex.GetType().Name);
-            detectada = new(Intencion.Desconocida, null);
-        }
-
-        // R2: MS-03 también responde DESCONOCIDA cuando fallan su modelo o su catálogo; el retiro no depende de él.
-        return detectada.Intencion == Intencion.Desconocida && PideRetiro(texto)
-            ? new(Intencion.RetirarConsentimiento, null)
-            : detectada;
     }
 
     private async Task RepetirAsync(Turno turno, CancellationToken cancelacion)
@@ -388,6 +573,9 @@ public sealed partial class AtenderMensajeManejador(
         var c = turno.Conversacion;
         switch (c.UltimoPaso)
         {
+            case var paso when Pasos.EsFlujoDos(paso):
+                await flujoDos.RepetirAsync(this, turno, cancelacion).ConfigureAwait(false);
+                break;
             case Pasos.Aviso:
                 await PedirConsentimientoAsync(turno, cancelacion).ConfigureAwait(false);
                 break;
@@ -418,7 +606,7 @@ public sealed partial class AtenderMensajeManejador(
                 await DecirAsync(
                         turno,
                         $"Tu solicitud está registrada con el número de seguimiento {c.NumeroSeguimiento}.",
-                        null,
+                        [Iniciar, PedirAsesor],
                         cancelacion
                     )
                     .ConfigureAwait(false);
@@ -446,7 +634,11 @@ public sealed partial class AtenderMensajeManejador(
         await DecirAsync(
                 turno,
                 await ComponerObligatoriaAsync(menu, cancelacion).ConfigureAwait(false),
-                [.. menu.Opciones.OrderBy(o => o.Orden).Select(o => o.Texto)],
+                [
+                    .. menu.Opciones.OrderBy(o => o.Orden).Select(o => o.Texto),
+                    // Con el lead registrado, desde el menú se retoma la solicitud.
+                    .. turno.Conversacion.NumeroSeguimiento is null ? Array.Empty<string>() : [Iniciar],
+                ],
                 cancelacion
             )
             .ConfigureAwait(false);
@@ -530,72 +722,21 @@ public sealed partial class AtenderMensajeManejador(
             }
         }
 
-        var numero = await leads
-            .RegistrarAsync(c.IdProspecto, c.IdConversacion, linea, c.Necesidad!, cancelacion)
-            .ConfigureAwait(false);
+        // La elegida en la lista también es la de la solicitud.
+        c.ProponerLinea(linea, c.Necesidad!);
+        var numero = (
+            await leads
+                .RegistrarAsync(c.IdProspecto, c.IdConversacion, linea, c.Necesidad!, cancelacion)
+                .ConfigureAwait(false)
+        ).NumeroSeguimiento;
         c.RegistrarSeguimiento(numero);
-        await DecirAsync(turno, $"Registré tu solicitud. Tu número de seguimiento es {numero}.", null, cancelacion)
-            .ConfigureAwait(false);
-    }
-
-    /// <summary>A6, pasos 25f y 26f. Sigue ACTIVA: DAT-02 exige un asesor para DERIVADA.</summary>
-    private async Task DerivarAsync(Turno turno, CancellationToken cancelacion)
-    {
-        var c = turno.Conversacion;
-        c.GuardarAvance(Pasos.Derivada);
-        await publicador
-            .PublishAsync(new ConversacionDerivada(c.IdConversacion, c.IdProspecto, c.Canal), cancelacion)
-            .ConfigureAwait(false);
-        await AvisarAsync(
-                RolColaborador.Asesor,
-                null,
-                $"Un prospecto pide hablar con un asesor. Conversación {c.IdConversacion}.",
-                cancelacion
-            )
-            .ConfigureAwait(false);
-        await DecirAsync(turno, "Avisé a un asesor. Te escribirá por este mismo medio.", [VolverAlMenu], cancelacion)
-            .ConfigureAwait(false);
-    }
-
-    /// <summary>A11, pasos 35k a 38k. El aviso al delegado (38k) lo envía MS-04 al registrar el retiro.</summary>
-    private async Task RetirarAsync(Turno turno, CancellationToken cancelacion)
-    {
-        var c = turno.Conversacion;
-        await prospectos
-            .RegistrarConsentimientoAsync(c.IdProspecto, false, c.VersionAviso!, cancelacion)
-            .ConfigureAwait(false);
-        c.GuardarAvance(Pasos.Retirado);
         await DecirAsync(
                 turno,
-                "Registré el retiro de tu consentimiento. Ya no te pediré datos personales.",
-                null,
+                $"Registré tu solicitud. Tu número de seguimiento es {numero}.",
+                [Iniciar, PedirAsesor],
                 cancelacion
             )
             .ConfigureAwait(false);
-        await MostrarMenuBasicoAsync(turno, cancelacion).ConfigureAwait(false);
-    }
-
-    /// <summary><c>null</c> si no hay respuesta publicada o le falta un valor.</summary>
-    private async Task<string?> RespuestaFrecuenteAsync(string texto, CancellationToken cancelacion)
-    {
-        var vigentes = await plantillas.VigentesAsync(cancelacion).ConfigureAwait(false);
-        var frecuente = PlantillaMensaje.BuscarRespuesta(
-            vigentes.Where(p => p.Tipo == TipoPlantilla.PreguntaFrecuente),
-            texto
-        );
-        if (frecuente is null)
-        {
-            return null;
-        }
-
-        var (respuesta, falta) = await ComponerAsync(frecuente, cancelacion).ConfigureAwait(false);
-        if (falta is not null)
-        {
-            SinParametro(registro, falta);
-            return null;
-        }
-
-        return respuesta;
     }
 
     /// <summary>Con los parámetros vigentes; <c>Falta</c> es la primera variable sin valor.</summary>
@@ -629,13 +770,6 @@ public sealed partial class AtenderMensajeManejador(
         await plantillas.VigenteAsync(tipo, cancelacion).ConfigureAwait(false)
         ?? throw new InvalidOperationException($"Falta publicar la plantilla {ValorCls.De(tipo)}.");
 
-    private Task DecirAsync(
-        Turno turno,
-        string texto,
-        IReadOnlyList<string>? opciones,
-        CancellationToken cancelacion
-    ) => salida.DecirAsync(turno.Conversacion, turno.Destino, texto, opciones, cancelacion);
-
     private Task AvisarAsync(RolColaborador? rol, Guid? colaborador, string contenido, CancellationToken cancelacion) =>
         publicador.PublishAsync(
             new EnviarAviso
@@ -647,11 +781,12 @@ public sealed partial class AtenderMensajeManejador(
             cancelacion
         );
 
-    private sealed record Turno(
+    internal sealed record Turno(
         Conversacion Conversacion,
         Destino Destino,
         TipoMensaje Tipo,
         string Texto,
-        string Eleccion
+        string Eleccion,
+        Guid IdMensaje
     );
 }

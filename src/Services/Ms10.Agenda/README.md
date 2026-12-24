@@ -22,6 +22,7 @@ El Personal de agencia publica sus horarios; MS-02 los consulta y reserva, repro
 | `GET /v1/agencias/{codigo}/horarios?desde=&hasta=` | MS-02 | Libres y futuros, por fecha, hasta 20; `hasta` es opcional (A14) |
 | `POST /v1/citas` {`idCita`, `idLead`, `agencia`, `fechaHora`} | MS-02 | RESERVADA; repetir devuelve la cita |
 | `GET /v1/citas/{id}` | MS-02 | La cita |
+| `GET /v1/citas?lead={id}` | MS-02 | Las del lead, por fecha (U `Las_citas_de_un_lead_salen_por_fecha`; E `C1_a_C3…`, `Listar_sin_lead_es_400`; I `C1_a_C3_la_agenda…`) |
 | `POST /v1/citas/{id}/reprogramacion` {`fechaHora`} | MS-02 | REPROGRAMADA; libera el horario anterior |
 | `POST /v1/citas/{id}/confirmacion` | MS-02 | CONFIRMADA |
 

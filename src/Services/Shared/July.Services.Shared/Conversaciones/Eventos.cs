@@ -25,3 +25,15 @@ public sealed record ConversacionDerivada(Guid IdConversacion, Guid IdProspecto,
 {
     public override string ClaveEnrutamiento => "ms02.conversacion-derivada";
 }
+
+public sealed record ConversacionAbandonada(Guid IdConversacion, Guid IdProspecto, TipoCanal Canal, string UltimoPaso)
+    : IntegrationEvent
+{
+    public override string ClaveEnrutamiento => "ms02.conversacion-abandonada";
+}
+
+public sealed record ConversacionRetomada(Guid IdConversacion, Guid IdProspecto, TipoCanal Canal, string UltimoPaso)
+    : IntegrationEvent
+{
+    public override string ClaveEnrutamiento => "ms02.conversacion-retomada";
+}

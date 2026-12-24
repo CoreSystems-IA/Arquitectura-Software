@@ -121,6 +121,31 @@ public sealed class LeadsIntegracionTests(OracleFixture oracle, RabbitMqFixture 
         (await ConRepositorioAsync(r => r.BuscarPorConversacionAsync(Guid.NewGuid(), Cancelacion))).Should().BeNull();
     }
 
+    [Fact]
+    public async Task La_captura_y_la_linea_quedan_guardadas_y_dos_escrituras_no_se_pisan()
+    {
+        var lead = Datos.Lead();
+        await GuardarAsync(lead);
+        await using var uno = _host.Services.CreateAsyncScope();
+        await using var otro = _host.Services.CreateAsyncScope();
+        var primero = uno.ServiceProvider.GetRequiredService<ILeadRepositorio>();
+        var segundo = otro.ServiceProvider.GetRequiredService<ILeadRepositorio>();
+        var a = (await primero.ObtenerAsync(lead.IdLead, Cancelacion))!;
+        var b = (await segundo.ObtenerAsync(lead.IdLead, Cancelacion))!;
+
+        a.IniciarCaptura();
+        (await primero.GuardarAsync(Cancelacion)).Should().BeTrue();
+        b.ElegirLinea("CONSUMO");
+        // Leyó NUEVO y ya no lo está: relee.
+        (await segundo.GuardarAsync(Cancelacion)).Should().BeFalse();
+        b = (await segundo.ObtenerAsync(lead.IdLead, Cancelacion))!;
+        b.ElegirLinea("CONSUMO");
+        (await segundo.GuardarAsync(Cancelacion)).Should().BeTrue();
+
+        var leido = (await ConRepositorioAsync(r => r.ObtenerAsync(lead.IdLead, Cancelacion)))!;
+        (leido.Estado, leido.LineaCodigo).Should().Be((EstadoLead.EnCaptura, "CONSUMO"));
+    }
+
     [Theory]
     [InlineData("ESTADO = 'OTRO'", "CK_LEAD_ESTADO")]
     [InlineData("NECESIDAD = NULL", "NECESIDAD")]

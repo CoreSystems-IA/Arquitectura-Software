@@ -46,17 +46,48 @@ public sealed class RepositorioEnMemoria(PublicadorEnMemoria publicador) : ILead
 
     public int Guardados { get; private set; }
 
-    public Task<Lead?> ObtenerAsync(Guid idLead, CancellationToken cancelacion) =>
-        Task.FromResult(Leads.Find(l => l.IdLead == idLead));
+    private Action? _deshacer;
+
+    public Task<Lead?> ObtenerAsync(Guid idLead, CancellationToken cancelacion)
+    {
+        var lead = Leads.Find(l => l.IdLead == idLead);
+        if (lead is not null)
+        {
+            var (estado, linea) = (lead.Estado, lead.LineaCodigo);
+            _deshacer = () =>
+            {
+                typeof(Lead).GetProperty(nameof(Lead.Estado))!.SetValue(lead, estado);
+                typeof(Lead).GetProperty(nameof(Lead.LineaCodigo))!.SetValue(lead, linea);
+            };
+        }
+
+        return Task.FromResult(lead);
+    }
 
     public Task<Lead?> BuscarPorConversacionAsync(Guid idConversacion, CancellationToken cancelacion) =>
         Task.FromResult(Leads.Find(l => l.IdConversacion == idConversacion));
 
     public void Agregar(Lead lead) => _pendiente = lead;
 
+    /// <summary>El próximo cambio de un lead ya guardado pierde contra otra petición.</summary>
+    public int CambiosQueChocan { get; set; }
+
     public Task<bool> GuardarAsync(CancellationToken cancelacion)
     {
-        var lead = _pendiente!;
+        if (_pendiente is not { } lead)
+        {
+            if (CambiosQueChocan > 0)
+            {
+                CambiosQueChocan--;
+                // Como la base: la relectura no trae el cambio que perdió.
+                _deshacer?.Invoke();
+                return Task.FromResult(false);
+            }
+
+            Guardados++;
+            return Task.FromResult(true);
+        }
+
         _pendiente = null;
         if (Choques.TryDequeue(out var choque))
         {
@@ -71,4 +102,13 @@ public sealed class RepositorioEnMemoria(PublicadorEnMemoria publicador) : ILead
         Guardados++;
         return Task.FromResult(true);
     }
+}
+
+/// <summary>MICRO y CONSUMO están vigentes.</summary>
+public sealed class CatalogoFalso : ICatalogoLineas
+{
+    public Exception? Falla { get; set; }
+
+    public Task<bool> VigenteAsync(string codigo, CancellationToken cancelacion) =>
+        Falla is null ? Task.FromResult(codigo is "MICRO" or "CONSUMO") : Task.FromException<bool>(Falla);
 }

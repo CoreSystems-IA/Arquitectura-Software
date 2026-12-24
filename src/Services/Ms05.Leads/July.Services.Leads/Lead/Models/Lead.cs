@@ -62,13 +62,41 @@ public sealed class Lead
         };
     }
 
+    /// <summary>Flujo 2, paso 2: NUEVO pasa a EN_CAPTURA. <c>false</c> si ya estaba o iba más adelante.</summary>
+    public bool IniciarCaptura()
+    {
+        if (Estado != EstadoLead.Nuevo)
+        {
+            return false;
+        }
+
+        Estado = EstadoLead.EnCaptura;
+        return true;
+    }
+
+    /// <summary>CLS-01 <c>elegirLinea</c> (pasos 58 y 59, A8). <c>false</c> si el lead ya no la admite.</summary>
+    public bool ElegirLinea(string linea)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(linea);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(linea.Length, LargoLinea, nameof(linea));
+        if (!AdmiteLinea)
+        {
+            return false;
+        }
+
+        LineaCodigo = linea;
+        return true;
+    }
+
+    public bool AdmiteLinea => Estado is EstadoLead.Nuevo or EstadoLead.EnCaptura or EstadoLead.Precalificado;
+
     /// <summary>
     /// No está en CLS-01, que atribuye el cambio a <c>SolicitudCredito.precalificar()</c>. Devuelve
     /// <c>false</c> si el lead ya pasó de esa etapa: un evento tardío no lo devuelve atrás.
     /// </summary>
     public bool Precalificar()
     {
-        if (Estado is not (EstadoLead.Nuevo or EstadoLead.EnCaptura or EstadoLead.Precalificado))
+        if (!AdmiteLinea)
         {
             return false;
         }

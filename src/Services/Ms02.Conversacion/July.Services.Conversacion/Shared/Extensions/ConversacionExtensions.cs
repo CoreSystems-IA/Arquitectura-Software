@@ -19,15 +19,18 @@ using July.Services.Conversaciones.Features.ProponerCambio.V1;
 using July.Services.Conversaciones.Features.PublicarPlantilla.V1;
 using July.Services.Conversaciones.Features.RechazarCambio.V1;
 using July.Services.Conversaciones.Features.TraspasarLead.V1;
+using July.Services.Conversaciones.Features.VencerPlazo.V1;
 using July.Services.Conversaciones.Shared.Clients;
 using July.Services.Conversaciones.Shared.Data;
 using July.Services.Shared.Recursos;
 using July.Services.Shared.Seguridad;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using Quartz;
 
 namespace July.Services.Conversaciones.Shared.Extensions;
 
@@ -51,11 +54,24 @@ public static class ConversacionExtensions
             Configurar(c, NombresRecursos.Servicios.Ms04Prospectos, 10)
         );
         builder.Services.AddHttpClient<ILeads, LeadsHttp>(c => Configurar(c, NombresRecursos.Servicios.Ms05Leads, 10));
+        builder.Services.AddHttpClient<ISolicitudes, SolicitudesHttp>(c =>
+            Configurar(c, NombresRecursos.Servicios.Ms06Solicitud, 10)
+        );
         builder.Services.AddHttpClient<IComprension, ComprensionHttp>(c =>
             Configurar(c, NombresRecursos.Servicios.Ms03Comprension, 15)
         );
         builder.Services.AddHttpClient<ICatalogoLineas, CatalogoLineasHttp>(c =>
             Configurar(c, NombresRecursos.Servicios.Ms08Catalogo, 5)
+        );
+
+        builder.Services.AddHttpClient<ISimulaciones, SimulacionesHttp>(c =>
+            Configurar(c, NombresRecursos.Servicios.Ms07Simulacion, 10)
+        );
+        builder.Services.AddHttpClient<IPrecalificaciones, PrecalificacionesHttp>(c =>
+            Configurar(c, NombresRecursos.Servicios.Ms09Precalificacion, 15)
+        );
+        builder.Services.AddHttpClient<IAgenda, AgendaHttp>(c =>
+            Configurar(c, NombresRecursos.Servicios.Ms10Agenda, 10)
         );
 
         builder.Services.AddJulyMensajeria<ConversacionDbContext>(configuracion);
@@ -65,12 +81,43 @@ public static class ConversacionExtensions
         return builder;
     }
 
+    /// <summary>
+    /// El temporizador de abandono (A5). Va aparte para que solo corra donde se pide (el host de MS-02) y no en las
+    /// pruebas que componen el servicio.
+    /// </summary>
+    public static IHostApplicationBuilder AddConversacionAbandono(this IHostApplicationBuilder builder)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        var tiempo = builder.Configuration.GetValue<TimeSpan?>("Conversacion:TiempoAbandono")
+            ?? TimeSpan.FromMinutes(15);
+
+        // «15» se leería como 15 días: el tope lo detiene.
+        if (tiempo <= TimeSpan.Zero || tiempo > TimeSpan.FromDays(1))
+        {
+            throw new InvalidOperationException("Conversacion:TiempoAbandono debe estar entre 00:00:01 y 1.00:00:00.");
+        }
+
+        builder.Services.AddSingleton(new OpcionesAbandono(tiempo));
+        builder.Services.AddScoped<ICommandHandler<VencerPlazoComando, int>, VencerPlazoManejador>();
+        builder.Services.AddQuartz(q =>
+            q.ScheduleJob<AbandonoJob>(t =>
+                t.StartNow().WithSimpleSchedule(s => s.WithIntervalInMinutes(1).RepeatForever())
+            )
+        );
+        builder.Services.AddQuartzHostedService(o => o.WaitForJobsToComplete = true);
+        return builder;
+    }
+
     /// <summary>Manejadores y validadores, sin infraestructura: las pruebas la sustituyen por dobles.</summary>
     public static IServiceCollection AddConversacionCasosDeUso(this IServiceCollection servicios)
     {
         servicios.TryAddSingleton(TimeProvider.System);
         servicios.AddScoped<Salida>();
+        servicios.AddScoped<FlujoDos>();
+        servicios.AddScoped<FlujoDosSimulacion>();
+        servicios.AddScoped<FlujoDosCierre>();
         servicios.AddScoped<ICommandHandler<AtenderMensajeComando, bool>, AtenderMensajeManejador>();
+        servicios.AddScoped<ICommandHandler<AbandonarConversacionComando, bool>, AbandonarConversacionManejador>();
         servicios.AddScoped<ICommandHandler<TraspasarLeadComando, bool>, TraspasarLeadManejador>();
         servicios.AddScoped<ICommandHandler<AceptarDerivacionComando, ConversacionDto>, AceptarDerivacionManejador>();
         servicios.AddScoped<ICommandHandler<EnviarMensajeAsesorComando, MensajeDto>, EnviarMensajeAsesorManejador>();

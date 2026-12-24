@@ -6,8 +6,11 @@ using July.BuildingBlocks.Security.Jwt;
 using July.Services.Leads.Contracts;
 using July.Services.Leads.Data;
 using July.Services.Leads.Dtos.V1;
+using July.Services.Leads.Features.ElegirLinea.V1;
+using July.Services.Leads.Features.IniciarCaptura.V1;
 using July.Services.Leads.Features.PrecalificarLead.V1;
 using July.Services.Leads.Features.RegistrarLead.V1;
+using July.Services.Leads.Shared.Clients;
 using July.Services.Leads.Shared.Data;
 using July.Services.Shared.Recursos;
 using Microsoft.AspNetCore.Builder;
@@ -27,6 +30,11 @@ public static class LeadsExtensions
         builder.Services.AddLeadsCasosDeUso();
         builder.Services.AddJulyOracle<LeadsDbContext>(configuracion, NombresRecursos.Esquemas.Ms05);
         builder.Services.AddScoped<ILeadRepositorio, LeadRepositorio>();
+        builder.Services.AddHttpClient<ICatalogoLineas, CatalogoLineasHttp>(c =>
+        {
+            c.BaseAddress = new Uri($"https+http://{NombresRecursos.Servicios.Ms08Catalogo}");
+            c.Timeout = TimeSpan.FromSeconds(5);
+        });
         builder.Services.AddJulyMensajeria<LeadsDbContext>(configuracion);
         builder.Services.AddHostedService<PrecalificacionEmitidaConsumidor<LeadsDbContext>>();
         builder.Services.AddJulyJwtInterno(configuracion);
@@ -38,15 +46,19 @@ public static class LeadsExtensions
     {
         servicios.AddScoped<ICommandHandler<RegistrarLeadComando, LeadDto>, RegistrarLeadManejador>();
         servicios.AddScoped<ICommandHandler<PrecalificarLeadComando, bool>, PrecalificarLeadManejador>();
+        servicios.AddScoped<ICommandHandler<IniciarCapturaComando, LeadDto>, IniciarCapturaManejador>();
+        servicios.AddScoped<ICommandHandler<ElegirLineaComando, LeadDto>, ElegirLineaManejador>();
+        servicios.AddSingleton<IValidator<ElegirLineaPeticion>, ElegirLineaValidador>();
         servicios.AddSingleton<IValidator<RegistrarLeadComando>, RegistrarLeadValidador>();
         return servicios;
     }
 
     public static IEndpointRouteBuilder MapLeadsEndpoints(this IEndpointRouteBuilder rutas)
     {
-        rutas
-            .MapRegistrarLead()
-            .RequireAuthorization(PoliticasJuly.SoloServicios(NombresRecursos.Servicios.Ms02Conversacion));
+        var conversacion = PoliticasJuly.SoloServicios(NombresRecursos.Servicios.Ms02Conversacion);
+        rutas.MapRegistrarLead().RequireAuthorization(conversacion);
+        rutas.MapIniciarCaptura().RequireAuthorization(conversacion);
+        rutas.MapElegirLinea().RequireAuthorization(conversacion);
         return rutas;
     }
 }

@@ -57,6 +57,40 @@ channels:
                 version: { type: string }
                 publicadoPor: { type: string, format: uuid, description: Quien propuso. }
                 aprobadoPor: { type: string, format: uuid }
+  ConversacionAbandonada:
+    address: ms02.conversacion-abandonada
+    description: Se venció el plazo de respuesta del prospecto (paso 25e).
+    messages:
+      ConversacionAbandonada:
+        traits:
+          - $ref: '../comun/evento.yaml#/components/messageTraits/EventoJuly'
+        payload:
+          allOf:
+            - $ref: '../comun/evento.yaml#/components/schemas/EventoBase'
+            - type: object
+              required: [idConversacion, idProspecto, canal, ultimoPaso]
+              properties:
+                idConversacion: { type: string, format: uuid }
+                idProspecto: { type: string, format: uuid }
+                canal: { type: string, enum: [WHATSAPP, WEB] }
+                ultimoPaso: { type: string, maxLength: 12 }
+  ConversacionRetomada:
+    address: ms02.conversacion-retomada
+    description: El prospecto volvió a escribir (paso 32e).
+    messages:
+      ConversacionRetomada:
+        traits:
+          - $ref: '../comun/evento.yaml#/components/messageTraits/EventoJuly'
+        payload:
+          allOf:
+            - $ref: '../comun/evento.yaml#/components/schemas/EventoBase'
+            - type: object
+              required: [idConversacion, idProspecto, canal, ultimoPaso]
+              properties:
+                idConversacion: { type: string, format: uuid }
+                idProspecto: { type: string, format: uuid }
+                canal: { type: string, enum: [WHATSAPP, WEB] }
+                ultimoPaso: { type: string, maxLength: 12 }
 operations:
   publicarValorPublicado:
     action: send
@@ -71,5 +105,15 @@ operations:
   publicarConversacionDerivada:
     action: send
     channel: { $ref: '#/channels/ConversacionDerivada' }
+    traits:
+      - $ref: '../comun/evento.yaml#/components/operationTraits/ExchangeJuly'
+  publicarConversacionAbandonada:
+    action: send
+    channel: { $ref: '#/channels/ConversacionAbandonada' }
+    traits:
+      - $ref: '../comun/evento.yaml#/components/operationTraits/ExchangeJuly'
+  publicarConversacionRetomada:
+    action: send
+    channel: { $ref: '#/channels/ConversacionRetomada' }
     traits:
       - $ref: '../comun/evento.yaml#/components/operationTraits/ExchangeJuly'

@@ -57,17 +57,18 @@ var ms04 = Servicio(
 );
 ms04.WithEnvironment("Cifrado__Llaves__1", llaveCifrado).WithEnvironment("Cifrado__LlaveIndice", llaveIndice);
 
-var ms05 = Servicio(
-    NombresRecursos.Servicios.Ms05Leads,
-    "../../Services/Ms05.Leads/July.Services.Leads.Api",
-    NombresRecursos.Esquemas.Ms05
-);
-
 var ms08 = Servicio(
     NombresRecursos.Servicios.Ms08Catalogo,
     "../../Services/Ms08.Catalogo/July.Services.Catalogo.Api",
     NombresRecursos.Esquemas.Ms08
 );
+
+var ms05 = Servicio(
+    NombresRecursos.Servicios.Ms05Leads,
+    "../../Services/Ms05.Leads/July.Services.Leads.Api",
+    NombresRecursos.Esquemas.Ms05
+);
+ms05.WithReference(ms08);
 
 var ms07 = Servicio(
     NombresRecursos.Servicios.Ms07Simulacion,

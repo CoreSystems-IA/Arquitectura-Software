@@ -26,14 +26,15 @@ public sealed class Salida(
         IReadOnlyList<string>? opciones,
         CancellationToken cancelacion,
         Guid? asesor = null,
-        Guid? idMensaje = null
+        Guid? idMensaje = null,
+        TipoMensaje tipo = TipoMensaje.Texto
     )
     {
         ArgumentNullException.ThrowIfNull(conversacion);
         ArgumentNullException.ThrowIfNull(destino);
         var mensaje = Mensaje.Crear(
             asesor is null ? Emisor.July : Emisor.Asesor,
-            TipoMensaje.Texto,
+            tipo,
             texto,
             reloj.GetUtcNow(),
             opciones,
@@ -49,7 +50,7 @@ public sealed class Salida(
                     conversacion.Canal,
                     destino.TelefonoCifrado,
                     destino.HuellaSesion,
-                    TipoMensaje.Texto,
+                    tipo,
                     texto,
                     opciones ?? [],
                     []

@@ -37,6 +37,7 @@ public sealed class LeadsApiTests : IAsyncLifetime
                 builder.Services.AddLeadsCasosDeUso();
                 builder.Services.AddSingleton<ILeadRepositorio>(new RepositorioEnMemoria(_publicador));
                 builder.Services.AddSingleton<IEventPublisher>(_publicador);
+                builder.Services.AddSingleton<ICatalogoLineas>(new CatalogoFalso());
             },
             app =>
             {
@@ -116,6 +117,55 @@ public sealed class LeadsApiTests : IAsyncLifetime
         }
 
         _publicador.Eventos.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task La_captura_y_la_linea_cambian_el_lead_registrado()
+    {
+        var lead = await LeerAsync(await EnviarAsync(Cuerpo(Guid.NewGuid(), Guid.NewGuid())));
+        var ruta = $"{Ruta}/{lead.GetProperty("idLead").GetGuid()}";
+
+        var captura = await LeerAsync(await _api.EnviarAsync(HttpMethod.Post, $"{ruta}/captura", null, Cancelacion));
+        var linea = await LeerAsync(
+            await _api.EnviarAsync(HttpMethod.Put, $"{ruta}/linea", new { linea = "CONSUMO" }, Cancelacion)
+        );
+        var noVigente = await _api.EnviarAsync(HttpMethod.Put, $"{ruta}/linea", new { linea = "NADA" }, Cancelacion);
+        var sinLinea = await _api.EnviarAsync(
+            HttpMethod.Put,
+            $"{ruta}/linea",
+            new { linea = string.Empty },
+            Cancelacion
+        );
+
+        captura.GetProperty("estado").GetString().Should().Be("EN_CAPTURA");
+        linea.GetProperty("estado").GetString().Should().Be("EN_CAPTURA");
+        await noVigente.DebeSerProblemaAsync(HttpStatusCode.Conflict, "MS05.LINEA_NO_VIGENTE", Cancelacion);
+        await sinLinea.DebeSerProblemaAsync(HttpStatusCode.BadRequest, "MS05.VALIDACION", Cancelacion);
+    }
+
+    [Theory]
+    [InlineData("POST", "captura")]
+    [InlineData("PUT", "linea")]
+    public async Task Las_rutas_del_flujo_2_exigen_el_token_de_MS02(string metodo, string accion)
+    {
+        (string?, HttpStatusCode)[] casos =
+        [
+            (null, HttpStatusCode.Unauthorized),
+            (TokensPrueba.Para(RolColaborador.Administrador, Audiencia), HttpStatusCode.Forbidden),
+            (TokensPrueba.ParaServicio("ms09-precalificacion", Audiencia), HttpStatusCode.Forbidden),
+        ];
+
+        foreach (var (token, esperado) in casos)
+        {
+            _api.Autenticar(token);
+            var respuesta = await _api.EnviarAsync(
+                new HttpMethod(metodo),
+                $"{Ruta}/{Guid.NewGuid()}/{accion}",
+                new { linea = "CONSUMO" },
+                Cancelacion
+            );
+            respuesta.StatusCode.Should().Be(esperado);
+        }
     }
 
     [Fact]
