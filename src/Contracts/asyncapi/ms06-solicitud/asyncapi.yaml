@@ -1,4 +1,4 @@
-# Propuesta para Arquitectura (SCRUM-28). Eventos de MS-06.
+# Propuesta para Arquitectura (SCRUM-28). Eventos de MS-06. Consume PrecalificacionEmitida (asyncapi/ms09-precalificacion).
 asyncapi: 3.0.0
 info:
   title: July · eventos de MS-06 Solicitud de crédito

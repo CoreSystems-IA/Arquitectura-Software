@@ -23,7 +23,8 @@ public sealed class ElegirSimulacionValidador : AbstractValidator<ElegirSimulaci
 public sealed class ElegirSimulacionManejador(
     ISolicitudRepositorio solicitudes,
     ISimulaciones simulaciones,
-    IEventPublisher publicador
+    IEventPublisher publicador,
+    TimeProvider reloj
 ) : ICommandHandler<ElegirSimulacionComando, SolicitudDto>
 {
     public async Task<Result<SolicitudDto>> HandleAsync(ElegirSimulacionComando comando, CancellationToken cancelacion)
@@ -53,7 +54,7 @@ public sealed class ElegirSimulacionManejador(
                 return Errores.SimulacionAjena;
             }
 
-            solicitud.Elegir(comando.IdSimulacion);
+            solicitud.Elegir(comando.IdSimulacion, reloj.GetUtcNow());
             await publicador
                 .PublishAsync(
                     new EscenarioElegido(solicitud.IdSolicitud, solicitud.IdLead, comando.IdSimulacion),

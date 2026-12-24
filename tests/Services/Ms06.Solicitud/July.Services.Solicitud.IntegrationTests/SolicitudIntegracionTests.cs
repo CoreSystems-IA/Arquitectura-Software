@@ -2,6 +2,7 @@ using System.Text.Json;
 using July.BuildingBlocks.Core.Messaging;
 using July.BuildingBlocks.Persistence.Oracle;
 using July.Services.Shared.Enumeraciones;
+using July.Services.Shared.Precalificacion;
 using July.Services.Solicitudes.Contracts;
 using July.Services.Solicitudes.Dtos.V1;
 using July.Services.Solicitudes.Features.ConfirmarSolicitud.V1;
@@ -28,6 +29,8 @@ namespace July.Services.Solicitudes.IntegrationTests;
 /// <summary>MS-06 tal como lo compone <c>AddSolicitud</c>, con Oracle y RabbitMQ reales.</summary>
 public sealed class SolicitudIntegracionTests(OracleFixture oracle, RabbitMqFixture rabbitmq) : IAsyncLifetime
 {
+    private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web);
+
     private static string? _cadena;
 
     private readonly ProspectosFalso _prospectos = new();
@@ -54,13 +57,31 @@ public sealed class SolicitudIntegracionTests(OracleFixture oracle, RabbitMqFixt
         builder.AddSolicitud();
         _host = builder.Build();
         await _host.Services.MigrarAsync<SolicitudDbContext>(Cancelacion);
+        await rabbitmq.ControlarAsync(
+            "set_policy",
+            "--apply-to",
+            "queues",
+            "fallidos",
+            "^ms06-solicitud\\.",
+            "{\"dead-letter-exchange\":\"july.fallidos\"}"
+        );
         await ConCanalAsync(async canal =>
         {
             await canal.ExchangeDeclareAsync("july.eventos", ExchangeType.Topic, durable: true);
             await canal.QueueDeclareAsync("prueba.confirmada", durable: true, exclusive: false, autoDelete: false);
             await canal.QueueBindAsync("prueba.confirmada", "july.eventos", "ms06.solicitud-confirmada");
+            // Antes de publicar: la cola del consumidor de MS-06 y la de mensajes fallidos.
+            await canal.ExchangeDeclareAsync("july.fallidos", ExchangeType.Fanout, durable: true);
+            await canal.QueueDeclareAsync("fallidos", durable: true, exclusive: false, autoDelete: false);
+            await canal.QueueBindAsync("fallidos", "july.fallidos", string.Empty);
         });
         await _host.StartAsync(Cancelacion);
+        var limite = DateTime.UtcNow.AddSeconds(30);
+        while (!await ConsumidorListoAsync())
+        {
+            DateTime.UtcNow.Should().BeBefore(limite, "el consumidor debía suscribirse");
+            await Task.Delay(100, Cancelacion);
+        }
     }
 
     public async ValueTask DisposeAsync()
@@ -104,7 +125,7 @@ public sealed class SolicitudIntegracionTests(OracleFixture oracle, RabbitMqFixt
         await solicitud.RegistrarDatoAsync(CampoSolicitud.Monto, "999999999999,99", Vale);
         await solicitud.RegistrarDatoAsync(CampoSolicitud.Plazo, "32767", Vale);
         solicitud.ActualizarEstado(EstadoSolicitud.Confirmada);
-        solicitud.Elegir(Guid.NewGuid());
+        solicitud.Elegir(Guid.NewGuid(), DateTimeOffset.UtcNow);
         await CrearAsync(solicitud);
 
         var leida = await ConRepositorioAsync(r => r.ObtenerAsync(solicitud.IdSolicitud, Cancelacion));
@@ -208,6 +229,7 @@ public sealed class SolicitudIntegracionTests(OracleFixture oracle, RabbitMqFixt
     [InlineData("LineaCodigo")]
     [InlineData("Estado")]
     [InlineData("IdSimulacionElegida")]
+    [InlineData("PrecalificadoEn")]
     public async Task Nadie_escribe_sobre_lo_que_no_leyo(string propiedad)
     {
         var solicitud = await Datos.CompletaAsync();
@@ -224,6 +246,7 @@ public sealed class SolicitudIntegracionTests(OracleFixture oracle, RabbitMqFixt
                 "Monto" or "IngresosMensuales" => 7000m,
                 "Plazo" => 12,
                 "IdSimulacionElegida" => Guid.NewGuid(),
+                "PrecalificadoEn" => DateTimeOffset.UtcNow,
                 "Estado" => EstadoSolicitud.Confirmada,
                 _ => "OTRO",
             };
@@ -257,7 +280,155 @@ public sealed class SolicitudIntegracionTests(OracleFixture oracle, RabbitMqFixt
         (leida!.Monto, leida.Plazo, leida.Destino).Should().Be((600m, 12, "Capital"));
     }
 
+    [Fact]
+    public async Task PrecalificacionEmitida_se_guarda_una_vez_con_sus_factores_y_la_anterior_no_la_pisa()
+    {
+        var (solicitud, simulacion) = await ElegidaAsync();
+        var ahora = DateTimeOffset.UtcNow;
+        var primera = Emitida(solicitud, simulacion, ahora, ["uno", "dos", "tres"], "REV-0123456789");
+        var segunda = Emitida(solicitud, simulacion, ahora.AddSeconds(1), ["cuatro", "cinco"], null);
+
+        await PublicarAsync(primera);
+        await PublicarAsync(segunda);
+        await PublicarAsync(segunda);
+        var tardia = Emitida(solicitud, simulacion, ahora.AddSeconds(-5), ["vieja"], null);
+        await PublicarAsync(tardia);
+        // Llega la última por la misma cola: cuando está en el inbox, las demás ya se consumieron.
+        await EsperarInboxAsync(tardia.Id);
+
+        var leida = await ConRepositorioAsync(r => r.ObtenerAsync(solicitud.IdSolicitud, Cancelacion));
+        leida!.Factores.Should().Equal("cuatro", "cinco");
+        leida.PrecalificadoEn.Should().Be(segunda.OcurridoEn);
+        (leida.Resultado, leida.CapacidadPago, leida.VersionReglas, leida.NumeroCasoRevision)
+            .Should()
+            .Be((ResultadoPrecalificacion.ARevisar, 210.55m, "v1", null));
+        leida.ResultadoCondicionado.Should().BeTrue();
+
+        // Otro escenario borra el resultado y sus filas.
+        await using var alcance = _host.Services.CreateAsyncScope();
+        var repositorio = alcance.ServiceProvider.GetRequiredService<ISolicitudRepositorio>();
+        var guardada = await repositorio.ObtenerAsync(solicitud.IdSolicitud, Cancelacion);
+        guardada!.Elegir(Guid.NewGuid(), DateTimeOffset.UtcNow);
+        (await repositorio.GuardarAsync(Cancelacion)).Should().BeTrue();
+        var borrada = await ConRepositorioAsync(r => r.ObtenerAsync(solicitud.IdSolicitud, Cancelacion));
+        borrada!.Resultado.Should().BeNull();
+        borrada.Factores.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task PrecalificacionEmitida_de_una_solicitud_desconocida_va_a_fallidos()
+    {
+        var evento = Emitida(Datos.Solicitud(), Guid.NewGuid(), DateTimeOffset.UtcNow, [], null);
+
+        await PublicarAsync(evento);
+
+        string? fallido = null;
+        var limite = DateTime.UtcNow.AddSeconds(30);
+        while (fallido != evento.Id.ToString())
+        {
+            DateTime.UtcNow.Should().BeBefore(limite, "el mensaje debía llegar a fallidos");
+            await Task.Delay(100, Cancelacion);
+            await ConCanalAsync(async canal =>
+                fallido = (await canal.BasicGetAsync("fallidos", autoAck: true))?.BasicProperties.MessageId
+            );
+        }
+    }
+
+    [Theory]
+    [InlineData("RESULTADO = 'OTRO'", "CK_SOLICITUD_RESULTADO")]
+    [InlineData("CAPACIDAD_PAGO = -1", "CK_SOLICITUD_CAPACIDAD")]
+    [InlineData("RESULTADO = 'APTO'", "CK_SOLICITUD_PRECALIFICACION")]
+    [InlineData("ESTADO = 'EN_RESOLUCION'", "CK_SOLICITUD_RESOLUCION")]
+    public async Task Las_restricciones_de_la_precalificacion_se_aplican(string cambio, string restriccion)
+    {
+        var (solicitud, _) = await ElegidaAsync();
+        await using var alcance = _host.Services.CreateAsyncScope();
+        var contexto = alcance.ServiceProvider.GetRequiredService<SolicitudDbContext>();
+        var sql = $"UPDATE MS06.SOLICITUD_CREDITO SET {cambio} WHERE ID_SOLICITUD = {{0}}";
+
+        var actualizar = () =>
+            contexto.Database.ExecuteSqlRawAsync(sql, [solicitud.IdSolicitud.ToByteArray()], Cancelacion);
+
+        (await actualizar.Should().ThrowAsync<OracleException>()).Which.Message.Should().Contain(restriccion);
+    }
+
     private static Task<string?> Vale(decimal? monto, int? plazo) => Task.FromResult<string?>(null);
+
+    private static PrecalificacionEmitida Emitida(
+        SolicitudCredito s,
+        Guid simulacion,
+        DateTimeOffset cuando,
+        string[] factores,
+        string? caso
+    ) =>
+        new(s.IdLead, s.IdSolicitud, ResultadoPrecalificacion.ARevisar, "v1")
+        {
+            OcurridoEn = cuando,
+            IdSimulacion = simulacion,
+            IdRegla = Guid.NewGuid(),
+            CapacidadPago = 210.55m,
+            ResultadoCondicionado = true,
+            Factores = factores,
+            NumeroCasoRevision = caso,
+        };
+
+    private Task PublicarAsync(PrecalificacionEmitida evento) =>
+        ConCanalAsync(async canal =>
+            await canal.BasicPublishAsync(
+                "july.eventos",
+                PrecalificacionEmitida.Clave,
+                mandatory: true,
+                new BasicProperties { MessageId = evento.Id.ToString() },
+                JsonSerializer.SerializeToUtf8Bytes(evento, Web),
+                Cancelacion
+            )
+        );
+
+    private async Task EsperarInboxAsync(Guid id)
+    {
+        var limite = DateTime.UtcNow.AddSeconds(30);
+        while (true)
+        {
+            await using var alcance = _host.Services.CreateAsyncScope();
+            var contexto = alcance.ServiceProvider.GetRequiredService<SolicitudDbContext>();
+            if (await contexto.Inbox.AnyAsync(m => m.EventoId == id, Cancelacion))
+            {
+                return;
+            }
+
+            DateTime.UtcNow.Should().BeBefore(limite, "el evento debía consumirse");
+            await Task.Delay(100, Cancelacion);
+        }
+    }
+
+    private async Task<(SolicitudCredito Solicitud, Guid Simulacion)> ElegidaAsync()
+    {
+        var solicitud = await Datos.CompletaAsync();
+        solicitud.ActualizarEstado(EstadoSolicitud.Confirmada);
+        var simulacion = Guid.NewGuid();
+        solicitud.Elegir(simulacion, DateTimeOffset.UtcNow);
+        await CrearAsync(solicitud);
+        return (solicitud, simulacion);
+    }
+
+    private async Task<bool> ConsumidorListoAsync()
+    {
+        var consumidores = 0u;
+        try
+        {
+            await ConCanalAsync(async canal =>
+                consumidores = (
+                    await canal.QueueDeclarePassiveAsync("ms06-solicitud.ms09.precalificacion-emitida")
+                ).ConsumerCount
+            );
+        }
+        catch (RabbitMQ.Client.Exceptions.OperationInterruptedException)
+        {
+            return false;
+        }
+
+        return consumidores > 0;
+    }
 
     private async Task CrearAsync(SolicitudCredito solicitud)
     {

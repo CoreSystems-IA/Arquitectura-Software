@@ -261,6 +261,24 @@ public sealed class LeadsIntegracionTests(OracleFixture oracle, RabbitMqFixture 
         (await EventosAsync("ms05.lead-precalificado", lead.IdConversacion)).Should().Be(0);
     }
 
+    [Fact]
+    public async Task Un_mensaje_anterior_sin_los_campos_de_MS09_se_sigue_leyendo()
+    {
+        var lead = Datos.Lead();
+        await GuardarAsync(lead);
+        var id = Guid.NewGuid();
+
+        await PublicarAsync(
+            $$"""
+            {"id":"{{id}}","ocurridoEn":"2026-12-24T15:00:00+00:00","idLead":"{{lead.IdLead}}",
+             "idSolicitud":"{{Guid.NewGuid()}}","resultado":"NO_APTO","versionReglas":"v1"}
+            """,
+            id
+        );
+
+        await EsperarAsync(async () => await EstadoAsync(lead.IdLead) == EstadoLead.Precalificado);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

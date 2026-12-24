@@ -240,3 +240,11 @@ components:
         estado: { type: string, enum: [EN_CAPTURA, CONFIRMADA, EN_RESOLUCION, APROBADA, NEGADA] }
         creadaEn: { type: string, format: date-time }
         idSimulacionElegida: { type: [string, 'null'], format: uuid }
+        simulacionElegidaEn: { type: [string, 'null'], format: date-time }
+        resultado: { type: [string, 'null'], enum: [APTO, NO_APTO, A_REVISAR, null] }
+        capacidadPago: { type: [number, 'null'] }
+        resultadoCondicionado: { type: boolean }
+        factores: { type: array, items: { type: string } }
+        versionReglas: { type: [string, 'null'] }
+        precalificadoEn: { type: [string, 'null'], format: date-time }
+        numeroCasoRevision: { type: [string, 'null'] }

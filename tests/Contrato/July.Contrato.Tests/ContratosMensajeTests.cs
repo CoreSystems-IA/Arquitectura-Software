@@ -81,6 +81,30 @@ public sealed class ContratosMensajeTests
     public async Task MS02_publica_ValorPublicado_como_MS08_lo_espera() =>
         Verificar(await PactoValorAsync(), Ms02, (TasaAprobada, await AprobadoPorMs02Async()));
 
+    internal static void Verificar(
+        FileInfo pacto,
+        string proveedor,
+        params (string Descripcion, IntegrationEvent Evento)[] mensajes
+    )
+    {
+        using var verificador = new PactVerifier(proveedor, new PactVerifierConfig { LogLevel = PactLogLevel.Warn });
+        verificador
+            .WithMessages(
+                escenarios =>
+                {
+                    foreach (var (descripcion, evento) in mensajes)
+                    {
+                        // El contenido ya es el del cable: como JsonElement, Pact no lo vuelve a interpretar.
+                        var contenido = JsonElement.Parse(OutboxMessage.De(evento).Contenido);
+                        escenarios.Add(descripcion, () => contenido);
+                    }
+                },
+                Pactos.Json
+            )
+            .WithFileSource(pacto)
+            .Verify();
+    }
+
     private static async Task<FileInfo> PactoValorAsync()
     {
         var config = Pactos.Configuracion();
@@ -139,30 +163,6 @@ public sealed class ContratosMensajeTests
         );
 
         return publicador.Eventos.OfType<ValorPublicado>().Single();
-    }
-
-    private static void Verificar(
-        FileInfo pacto,
-        string proveedor,
-        params (string Descripcion, IntegrationEvent Evento)[] mensajes
-    )
-    {
-        using var verificador = new PactVerifier(proveedor, new PactVerifierConfig { LogLevel = PactLogLevel.Warn });
-        verificador
-            .WithMessages(
-                escenarios =>
-                {
-                    foreach (var (descripcion, evento) in mensajes)
-                    {
-                        // El contenido ya es el del cable: como JsonElement, Pact no lo vuelve a interpretar.
-                        var contenido = JsonElement.Parse(OutboxMessage.De(evento).Contenido);
-                        escenarios.Add(descripcion, () => contenido);
-                    }
-                },
-                Pactos.Json
-            )
-            .WithFileSource(pacto)
-            .Verify();
     }
 
     private static TEvento Leer<TEvento>(JsonElement cable) => cable.Deserialize<TEvento>(Pactos.Json)!;

@@ -17,7 +17,15 @@ public sealed record SolicitudDto(
     OrigenDato? ActividadOrigen,
     EstadoSolicitud Estado,
     DateTimeOffset CreadaEn,
-    Guid? IdSimulacionElegida
+    Guid? IdSimulacionElegida,
+    DateTimeOffset? SimulacionElegidaEn,
+    ResultadoPrecalificacion? Resultado,
+    decimal? CapacidadPago,
+    bool ResultadoCondicionado,
+    IReadOnlyList<string> Factores,
+    string? VersionReglas,
+    DateTimeOffset? PrecalificadoEn,
+    string? NumeroCasoRevision
 )
 {
     public static SolicitudDto De(SolicitudCredito s)
@@ -37,7 +45,15 @@ public sealed record SolicitudDto(
             s.ActividadOrigen,
             s.Estado,
             s.CreadaEn,
-            s.IdSimulacionElegida
+            s.IdSimulacionElegida,
+            s.SimulacionElegidaEn,
+            s.Resultado,
+            s.CapacidadPago,
+            s.ResultadoCondicionado,
+            s.Factores,
+            s.VersionReglas,
+            s.PrecalificadoEn,
+            s.NumeroCasoRevision
         );
     }
 }

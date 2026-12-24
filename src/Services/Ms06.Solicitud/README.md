@@ -2,14 +2,14 @@
 
 > **Estado:** **construido** para el flujo 2 (SCRUM-37) según [PLA-04](../../../Documentacion/Complementarios/planes/prompt-backend-por-epicas.md). La orquestación que lo usa desde la conversación es de MS-02 (SCRUM-38).
 
-Guarda lo que declara el prospecto (monto, plazo, destino, ingresos y actividad) y lo valida con las reglas de la línea de MS-08. La identidad no se guarda aquí: se lee de MS-04. Guarda también el escenario elegido entre los de MS-07 (SCRUM-39). El resultado de MS-09 (SCRUM-41) y los documentos y la resolución (flujo 3) aún no están.
+Guarda lo que declara el prospecto (monto, plazo, destino, ingresos y actividad) y lo valida con las reglas de la línea de MS-08. La identidad no se guarda aquí: se lee de MS-04. Guarda también el escenario elegido entre los de MS-07 (SCRUM-39). Guarda también el resultado que MS-09 calcula y publica (SCRUM-41). Los documentos y la resolución (flujo 3) aún no están.
 
 | Campo | Valor |
 |---|---|
 | Ficha completa | [SAD-03, sección 2](../../../Documentacion/Arquitectura/3-vista-de-desarrollo/microservicios-july.md#2-tabla-resumen-de-microservicios) |
 | Tipo | Núcleo |
 | Capacidad | 2.1 Perfilamiento |
-| Datos propios | `solicitud_credito` (`solicitud_factor` y `solicitud_documento`, en historias posteriores) |
+| Datos propios | `solicitud_credito` y `solicitud_factor` (`solicitud_documento`, en una historia posterior) |
 | Esquema de Oracle | `ms06` |
 | Sistemas externos | — (lee MS-04, MS-07 y MS-08) |
 | Eventos que publica | `SolicitudConfirmada`, `EscenarioElegido` (`DocumentosRecibidos`, en una historia posterior) |
@@ -34,13 +34,15 @@ Los espacios de nombres son `July.Services.Solicitudes.*`, sin el segmento `Soli
 | Operación | Quién | Respuesta y errores |
 |---|---|---|
 | `POST /v1/solicitudes` {`idSolicitud`, `idLead`, `idProspecto`, `linea`} | MS-02 | La solicitud; la del lead si ya existe. 409 `MS06.LINEA_NO_VIGENTE`, `MS06.SOLICITUD_EXISTENTE` |
-| `GET /v1/solicitudes/{id}` | MS-02, MS-09 | Lo guardado, sin llamar a otros; 404 `MS06.SOLICITUD_NO_ENCONTRADA` |
+| `GET /v1/solicitudes/{id}` | MS-02, MS-09 | Lo guardado, con el resultado de la precalificación y sus factores, sin llamar a otros; 404 `MS06.SOLICITUD_NO_ENCONTRADA` |
 | `GET …/{id}/campo-pendiente` | MS-02 | `campoPendiente` o nulo |
 | `PUT …/{id}/datos` {`datos`: [{`campo`, `valor`}]} | MS-02 | `errores` por campo y `campoPendiente`. 400 si el campo es de identidad, repetido o desconocido; 409 `MS06.SOLICITUD_CONFIRMADA` |
 | `GET …/{id}/resumen` | MS-02 | `resumen`; 409 `MS06.CAPTURA_INCOMPLETA` con el campo que falta |
 | `POST …/{id}/confirmacion` | MS-02 | La solicitud CONFIRMADA; publica `SolicitudConfirmada` una vez |
 | `PUT …/{id}/linea` {`linea`} | MS-02 | `solicitud` y `motivo` (solo si está confirmada y algo no cabe) |
-| `PUT …/{id}/simulacion-elegida` {`idSimulacion`} | MS-02 | La solicitud; publica `EscenarioElegido` una vez por elección. 409 `MS06.SOLICITUD_SIN_CONFIRMAR`, `MS06.SIMULACION_NO_VALIDA` (no es de la solicitud y su línea); cambiar de línea la borra |
+| `PUT …/{id}/simulacion-elegida` {`idSimulacion`} | MS-02 | La solicitud; publica `EscenarioElegido` una vez por elección. 409 `MS06.SOLICITUD_SIN_CONFIRMAR`, `MS06.SIMULACION_NO_VALIDA` (no es de la solicitud y su línea); cambiar de línea la borra. Elegir otra o cambiar de línea borra también el resultado |
+
+**Consume** `PrecalificacionEmitida` (cola `ms06-solicitud.ms09.precalificacion-emitida`): guarda resultado, capacidad, condición, versión de la regla, número de caso y sustituye los factores. Ignora, con un registro, el de una simulación que ya no es la elegida y el que no es posterior al guardado. Solicitud desconocida: a la cola de fallidos.
 
 Si MS-07 no responde: 503 `MS06.SIMULACIONES_NO_DISPONIBLE`. Si MS-04 o MS-08 no responden: 503 `MS06.PROSPECTOS_NO_DISPONIBLE` o `MS06.CATALOGO_NO_DISPONIBLE`, sin guardar nada. 409 `MS06.SOLICITUD_CAMBIO` si tres escrituras seguidas chocan.
 
@@ -61,7 +63,7 @@ MS-04, MS-07 y MS-08 se resuelven por descubrimiento de servicios (`https+http:/
 
 C1: formatos y rangos se validan con las reglas de la línea en MS-08. C2: la cédula se valida en el core a través de MS-04 (la que MS-04 guarda ya pasó por el core; aquí no se registra). C3: se publica `SolicitudConfirmada`.
 
-Clases de prueba: `LecturaValoresTests`, `SolicitudCreditoTests`, `ManejadoresTests`, `ClientesHttpTests` (unitarias), `SolicitudIntegracionTests` (integración), `SolicitudApiTests` (extremo a extremo), `DependenciasTests`; pactos en `tests/Contrato/`.
+Clases de prueba: `LecturaValoresTests`, `SolicitudCreditoTests`, `ManejadoresTests`, `ClientesHttpTests` (unitarias), `SolicitudIntegracionTests` (integración), `RegistrarPrecalificacionTests` (unitarias), `SolicitudApiTests` (extremo a extremo), `DependenciasTests`; pactos en `tests/Contrato/`.
 
 | Función | Prueba | Criterio |
 |---|---|---|
@@ -83,6 +85,10 @@ Clases de prueba: `LecturaValoresTests`, `SolicitudCreditoTests`, `ManejadoresTe
 | Endpoints, permisos y errores | `El_recorrido_completo…`, `Un_cuerpo_no_valido…`, `…no_existe_es_404`, `Los_conflictos…`, `Si_MS08_o_MS04…503`, `Sin_token…`, `MS09_solo_puede_leer…`, `Los_endpoints_coinciden…` | C1, C3 |
 | `ProspectosHttp`, `CatalogoLineasHttp` | `ClientesHttpTests`; `MS04_cumple_el_pacto_con_MS06`, `MS08_cumple_el_pacto_con_MS06` | C1, C2 |
 | `SolicitudRepositorio` | `Todas_las_columnas…`, `Un_lead_una_solicitud…`, `Nadie_escribe…` | — |
+| `SolicitudCredito.RegistrarPrecalificacion` | `Guarda_el_resultado_y_sustituye_los_factores`, `Ignora_lo_que_no_es_de_la_elegida…` | SCRUM-41 C2 |
+| Borrado del resultado (`Elegir`, `CambiarLinea`) | `Cambiar_de_escenario_o_de_linea_borra_el_resultado` | SCRUM-41 |
+| `RegistrarPrecalificacionManejador` y consumidor | `El_manejador_guarda…`, `PrecalificacionEmitida_se_guarda_una_vez…`, `…desconocida_va_a_fallidos`, `MS09_publica_PrecalificacionEmitida_como_MS06_la_espera` | SCRUM-41 C2, C4 |
+| Restricciones de la precalificación | `Las_restricciones_de_la_precalificacion_se_aplican` | — |
 | `SolicitudDbContext` (migración, restricciones) | `La_migracion…`, `Las_restricciones_de_DAT_02…` | — |
 | `SolicitudConfirmada` por outbox | `Dos_confirmaciones_simultaneas_publican_un_solo_evento` | C3 |
 | `AddSolicitud` | `AddSolicitud_registra…` y todo `SolicitudIntegracionTests` | — |
@@ -98,5 +104,6 @@ Clases de prueba: `LecturaValoresTests`, `SolicitudCreditoTests`, `ManejadoresTe
 - `actualizarEstado()` solo admite CONFIRMADA; los demás estados son del flujo 3.
 - El cambio de línea (A9) no está en CLS-01; el dato de monto y plazo no vuelve a validarse al confirmar si el catálogo cambió después.
 - 503 es un tipo de error nuevo (`TipoError.NoDisponible`) en `BuildingBlocks.Core`.
+- `VERSION_REGLAS` y `SIMULACION_ELEGIDA_EN` no están en DAT-02. La primera la pide SCRUM-41 C2; la segunda permite a MS-09 volver a publicar cuando se regresa a un escenario cuyo resultado se había borrado. `id_regla_precalificacion` no tiene clave foránea (es de MS-09).
 - La API y `SolicitudConfirmada` son contratos propuestos.
 - El token de servicio hacia MS-04 y MS-08 es de Seguridad (SCRUM-62): sin él esas llamadas responden 401 y MS-06 devuelve 503.

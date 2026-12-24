@@ -221,6 +221,35 @@ public sealed class ContratosHttpTests
         );
     }
 
+    internal static async Task VerificarAsync(
+        FileInfo pacto,
+        string proveedor,
+        Action<WebApplicationBuilder> registrar,
+        Action<WebApplication> mapear,
+        string consumidor = Consumidor
+    )
+    {
+        await using var api = await ApiEnMemoria.IniciarAsync(
+            proveedor,
+            builder =>
+            {
+                builder.AddServiceDefaults();
+                registrar(builder);
+            },
+            app =>
+            {
+                mapear(app);
+                app.MapDefaultEndpoints();
+            }
+        );
+        using var verificador = new PactVerifier(proveedor, new PactVerifierConfig { LogLevel = PactLogLevel.Warn });
+        verificador
+            .WithHttpEndpoint(api.Cliente.BaseAddress!)
+            .WithFileSource(pacto)
+            .WithCustomHeader("Authorization", "Bearer " + TokensPrueba.ParaServicio(consumidor, proveedor))
+            .Verify();
+    }
+
     private static async Task<FileInfo> PactoSimulacionAsync()
     {
         var config = Pactos.Configuracion();
@@ -563,34 +592,5 @@ public sealed class ContratosHttpTests
                 .Be(Numero);
         });
         return Pactos.Archivo(config, Consumidor, Leads_);
-    }
-
-    private static async Task VerificarAsync(
-        FileInfo pacto,
-        string proveedor,
-        Action<WebApplicationBuilder> registrar,
-        Action<WebApplication> mapear,
-        string consumidor = Consumidor
-    )
-    {
-        await using var api = await ApiEnMemoria.IniciarAsync(
-            proveedor,
-            builder =>
-            {
-                builder.AddServiceDefaults();
-                registrar(builder);
-            },
-            app =>
-            {
-                mapear(app);
-                app.MapDefaultEndpoints();
-            }
-        );
-        using var verificador = new PactVerifier(proveedor, new PactVerifierConfig { LogLevel = PactLogLevel.Warn });
-        verificador
-            .WithHttpEndpoint(api.Cliente.BaseAddress!)
-            .WithFileSource(pacto)
-            .WithCustomHeader("Authorization", "Bearer " + TokensPrueba.ParaServicio(consumidor, proveedor))
-            .Verify();
     }
 }

@@ -17,8 +17,25 @@ public sealed class SolicitudConfiguracion : IEntityTypeConfiguration<SolicitudC
 
         // shortcut: el proveedor de Oracle mete el CHECK en EXECUTE IMMEDIATE '…' sin escapar; por eso van dobles.
         var estados = string.Join(", ", Enum.GetValues<EstadoSolicitud>().Select(e => $"''{ValorCls.De(e)}''"));
+        // Estas se añaden con ALTER TABLE, que no va en EXECUTE IMMEDIATE: comillas sencillas.
+        var resultados = string.Join(
+            ", ",
+            Enum.GetValues<ResultadoPrecalificacion>().Select(r => $"'{ValorCls.De(r)}'")
+        );
         builder.ToTable("SOLICITUD_CREDITO", t =>
         {
+            t.HasCheckConstraint("CK_SOLICITUD_RESULTADO", $"RESULTADO IN ({resultados})");
+            t.HasCheckConstraint("CK_SOLICITUD_CAPACIDAD", "CAPACIDAD_PAGO >= 0");
+            t.HasCheckConstraint(
+                "CK_SOLICITUD_PRECALIFICACION",
+                "RESULTADO IS NULL OR (CAPACIDAD_PAGO IS NOT NULL AND ID_SIMULACION_ELEGIDA IS NOT NULL "
+                    + "AND ID_REGLA_PRECALIFICACION IS NOT NULL AND PRECALIFICADO_EN IS NOT NULL)"
+            );
+            t.HasCheckConstraint(
+                "CK_SOLICITUD_RESOLUCION",
+                "ESTADO NOT IN ('EN_RESOLUCION', 'APROBADA', 'NEGADA') "
+                    + "OR (RESULTADO IS NOT NULL AND RESULTADO IN ('APTO', 'A_REVISAR'))"
+            );
             t.HasCheckConstraint("CK_SOLICITUD_ESTADO", $"ESTADO IN ({estados})");
             t.HasCheckConstraint("CK_SOLICITUD_MONTO", "MONTO > 0");
             t.HasCheckConstraint("CK_SOLICITUD_PLAZO", "PLAZO > 0");
@@ -89,6 +106,45 @@ public sealed class SolicitudConfiguracion : IEntityTypeConfiguration<SolicitudC
             .IsConcurrencyToken();
         builder.Property(s => s.CreadaEn).HasColumnName("CREADA_EN");
         builder.Property(s => s.IdSimulacionElegida).HasColumnName("ID_SIMULACION_ELEGIDA").IsConcurrencyToken();
+
+        builder.Property(s => s.SimulacionElegidaEn).HasColumnName("SIMULACION_ELEGIDA_EN");
+        builder
+            .Property(s => s.Resultado)
+            .HasColumnName("RESULTADO")
+            .HasConversion(r => ValorCls.De(r!.Value), t => ValorCls.A<ResultadoPrecalificacion>(t))
+            .HasMaxLength(20)
+            .IsUnicode(false);
+        builder.Property(s => s.CapacidadPago).HasColumnName("CAPACIDAD_PAGO").HasPrecision(14, 2);
+        builder.Property(s => s.ResultadoCondicionado).HasColumnName("RESULTADO_CONDICIONADO");
+        builder.Property(s => s.IdReglaPrecalificacion).HasColumnName("ID_REGLA_PRECALIFICACION");
+        builder
+            .Property(s => s.VersionReglas)
+            .HasColumnName("VERSION_REGLAS")
+            .HasMaxLength(SolicitudCredito.LargoVersionReglas);
+        builder.Property(s => s.PrecalificadoEn).HasColumnName("PRECALIFICADO_EN").IsConcurrencyToken();
+        builder
+            .Property(s => s.NumeroCasoRevision)
+            .HasColumnName("NUMERO_CASO_REVISION")
+            .HasMaxLength(SolicitudCredito.LargoCaso);
+        builder
+            .HasIndex(s => s.NumeroCasoRevision)
+            .IsUnique()
+            .HasDatabaseName("UQ_SOLICITUD_CASO_REVISION")
+            .HasFilter(null);
+        builder.Ignore(s => s.Factores);
+        builder.OwnsMany<SolicitudFactor>("_factores", hija =>
+        {
+            const string Id = "ID_SOLICITUD";
+            hija.ToTable("SOLICITUD_FACTOR", t => t.HasCheckConstraint("CK_FACTOR_ORDEN", "ORDEN > 0"));
+            hija.WithOwner().HasForeignKey(Id);
+            hija.Property(f => f.Orden).HasColumnName("ORDEN").HasPrecision(5).ValueGeneratedNever();
+            hija.Property(f => f.Descripcion)
+                .HasColumnName("DESCRIPCION")
+                .HasMaxLength(SolicitudCredito.LargoFactor)
+                .IsRequired();
+            hija.Property<Guid>(Id).HasColumnName(Id);
+            hija.HasKey(Id, nameof(SolicitudFactor.Orden));
+        });
 
         builder.HasIndex(s => s.IdLead).IsUnique().HasDatabaseName("UQ_SOLICITUD_LEAD");
     }

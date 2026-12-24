@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\src\Services\Ms09.Precalificacion\July.Services.Precalificacion\July.Services.Precalificacion.csproj" />
+    <ProjectReference Include="..\July.Services.Precalificacion.TestShared\July.Services.Precalificacion.TestShared.csproj" />
+  </ItemGroup>
+</Project>

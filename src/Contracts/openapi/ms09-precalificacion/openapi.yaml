@@ -1,0 +1,102 @@
+# Propuesta para Arquitectura (SCRUM-28).
+openapi: 3.1.0
+info:
+  title: July · MS-09 Precalificación
+  version: 0.1.0
+security:
+  - jwtInterno: []
+paths:
+  /v1/reglas-precalificacion:
+    post:
+      summary: Publica una versión de las reglas (rol COMITE_CREDITO); la anterior deja de estar vigente.
+      description: Repetir idRegla con los mismos valores devuelve la publicada.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [idRegla, porcentajeMaximoCuota, edadMinima, edadMaxima, umbralRevision]
+              properties:
+                idRegla: { type: string, format: uuid }
+                porcentajeMaximoCuota: { type: number, exclusiveMinimum: 0, maximum: 1 }
+                edadMinima: { type: integer, minimum: 18, maximum: 120 }
+                edadMaxima: { type: integer, minimum: 18, maximum: 120, description: No menor que la mínima. }
+                umbralRevision: { type: number, exclusiveMinimum: 0, maximum: 1 }
+      responses:
+        '200':
+          description: La regla publicada.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Regla' }
+        '400': { $ref: '../comun/errores.yaml#/components/responses/Validacion' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '409': { $ref: '../comun/errores.yaml#/components/responses/Conflicto' }
+  /v1/reglas-precalificacion/vigente:
+    get:
+      summary: consultarPublicacion(PRECALIFICACION) (flujo 2, pasos 64 y 65). ms02 o COMITE_CREDITO.
+      responses:
+        '200':
+          description: La regla vigente.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Regla' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+  /v1/precalificaciones:
+    post:
+      summary: precalificar y explicarResultado (flujo 2, pasos 63 a 72, A10 a A12). Solo ms02.
+      description: >-
+        Lee la solicitud (MS-06), su simulación elegida (MS-07) y el prospecto (MS-04). Repetir devuelve lo mismo sin
+        volver a publicar.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [idSolicitud]
+              properties:
+                idSolicitud: { type: string, format: uuid }
+      responses:
+        '200':
+          description: El resultado preliminar y no vinculante.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  [resultado, capacidadPago, resultadoCondicionado, factores, explicacion, versionReglas]
+                properties:
+                  resultado: { type: string, enum: [APTO, NO_APTO, A_REVISAR] }
+                  capacidadPago: { type: number }
+                  resultadoCondicionado: { type: boolean }
+                  factores: { type: array, items: { type: string } }
+                  explicacion: { type: string }
+                  versionReglas: { type: string }
+                  numeroCasoRevision: { type: [string, 'null'] }
+        '400': { $ref: '../comun/errores.yaml#/components/responses/Validacion' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+        '409': { $ref: '../comun/errores.yaml#/components/responses/Conflicto' }
+        '503': { $ref: '../comun/errores.yaml#/components/responses/NoDisponible' }
+components:
+  securitySchemes:
+    jwtInterno: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    Regla:
+      type: object
+      required:
+        [idRegla, version, vigente, porcentajeMaximoCuota, edadMinima, edadMaxima, umbralRevision, publicadoEn]
+      properties:
+        idRegla: { type: string, format: uuid }
+        version: { type: string }
+        vigente: { type: boolean }
+        porcentajeMaximoCuota: { type: number }
+        edadMinima: { type: integer }
+        edadMaxima: { type: integer }
+        umbralRevision: { type: number }
+        publicadoEn: { type: string, format: date-time }

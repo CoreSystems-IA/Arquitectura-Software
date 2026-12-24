@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Dobles de los puertos de MS-09 y constructores de datos ficticios. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\src\Services\Ms09.Precalificacion\July.Services.Precalificacion\July.Services.Precalificacion.csproj" />
+  </ItemGroup>
+</Project>

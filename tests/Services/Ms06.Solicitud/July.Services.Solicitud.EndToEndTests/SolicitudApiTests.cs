@@ -128,7 +128,15 @@ public sealed class SolicitudApiTests : IAsyncLifetime
                 "actividadOrigen",
                 "estado",
                 "creadaEn",
-                "idSimulacionElegida"
+                "idSimulacionElegida",
+                "simulacionElegidaEn",
+                "resultado",
+                "capacidadPago",
+                "resultadoCondicionado",
+                "factores",
+                "versionReglas",
+                "precalificadoEn",
+                "numeroCasoRevision"
             );
         leida.GetProperty("ingresosOrigen").GetString().Should().Be("DECLARADO");
         _publicador.Eventos.Should().HaveCount(2);

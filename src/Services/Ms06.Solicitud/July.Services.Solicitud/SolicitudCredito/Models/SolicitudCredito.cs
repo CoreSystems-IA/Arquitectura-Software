@@ -1,5 +1,6 @@
 using System.Globalization;
 using July.Services.Shared.Enumeraciones;
+using July.Services.Shared.Precalificacion;
 using July.Services.Solicitudes.ValueObjects;
 
 namespace July.Services.Solicitudes.Models;
@@ -10,12 +11,23 @@ public sealed record IdentidadProspecto(string? Nombres, string? Cedula, string?
     public static readonly IdentidadProspecto Ninguna = new(null, null, null, null);
 }
 
-/// <summary>CLS-01 <c>SolicitudCredito</c>, con lo que necesita la captura (CU-08 flujo 2).</summary>
+/// <summary>Una fila de <c>solicitud_factor</c>.</summary>
+public sealed class SolicitudFactor(int orden, string descripcion)
+{
+    public int Orden { get; private set; } = orden;
+
+    public string Descripcion { get; private set; } = descripcion;
+}
+
+/// <summary>CLS-01 <c>SolicitudCredito</c>, con lo que necesita el flujo 2 de CU-08.</summary>
 public sealed class SolicitudCredito
 {
     public const int LargoLinea = 20;
     public const int LargoDestino = 300;
     public const int LargoActividad = 150;
+    public const int LargoFactor = 300;
+    public const int LargoVersionReglas = 20;
+    public const int LargoCaso = 20;
     private const int LargoMinimo = 3;
 
     private static readonly NumberFormatInfo FormatoDinero = new()
@@ -23,6 +35,8 @@ public sealed class SolicitudCredito
         NumberGroupSeparator = ".",
         NumberDecimalSeparator = ",",
     };
+
+    private List<SolicitudFactor> _factores = [];
 
     private SolicitudCredito() { }
 
@@ -51,6 +65,26 @@ public sealed class SolicitudCredito
     public EstadoSolicitud Estado { get; private set; }
 
     public Guid? IdSimulacionElegida { get; private set; }
+
+    public DateTimeOffset? SimulacionElegidaEn { get; private set; }
+
+    public ResultadoPrecalificacion? Resultado { get; private set; }
+
+    public decimal? CapacidadPago { get; private set; }
+
+    public bool ResultadoCondicionado { get; private set; }
+
+    public Guid? IdReglaPrecalificacion { get; private set; }
+
+    public string? VersionReglas { get; private set; }
+
+    public DateTimeOffset? PrecalificadoEn { get; private set; }
+
+    public string? NumeroCasoRevision { get; private set; }
+
+    // Vacía es siempre la misma instancia: el DTO se sigue comparando por valor.
+    public IReadOnlyList<string> Factores =>
+        _factores.Count == 0 ? [] : [.. _factores.OrderBy(f => f.Orden).Select(f => f.Descripcion)];
 
     public DateTimeOffset CreadaEn { get; private set; }
 
@@ -213,8 +247,13 @@ public sealed class SolicitudCredito
     /// <summary>A9: en captura se vuelve a pedir lo que no cabe; confirmada, se conserva.</summary>
     public void CambiarLinea(string linea, bool montoVale, bool plazoVale)
     {
-        // La elegida se calculó con la línea anterior.
-        IdSimulacionElegida = linea == LineaCodigo ? IdSimulacionElegida : null;
+        // La elegida se calculó con la línea anterior, y el resultado con ella.
+        if (linea != LineaCodigo)
+        {
+            (IdSimulacionElegida, SimulacionElegidaEn) = (null, null);
+            BorrarPrecalificacion();
+        }
+
         LineaCodigo = linea;
         if (Estado == EstadoSolicitud.EnCaptura)
         {
@@ -224,17 +263,52 @@ public sealed class SolicitudCredito
     }
 
     /// <summary>CLS-01 <c>Simulacion.elegir</c>, guardado aquí (SAD-06): paso 50, ya confirmada.</summary>
-    public void Elegir(Guid idSimulacion)
+    public void Elegir(Guid idSimulacion, DateTimeOffset ahora)
     {
         if (Estado != EstadoSolicitud.Confirmada)
         {
             throw new InvalidOperationException("La solicitud no está confirmada.");
         }
 
-        IdSimulacionElegida = idSimulacion;
+        if (IdSimulacionElegida != idSimulacion)
+        {
+            (IdSimulacionElegida, SimulacionElegidaEn) = (idSimulacion, ahora);
+            BorrarPrecalificacion();
+        }
+    }
+
+    /// <summary>
+    /// Guarda lo que decidió MS-09 (SAD-06). <c>false</c>, sin cambiar nada, si no es de la simulación elegida o
+    /// no es posterior a lo guardado.
+    /// </summary>
+    public bool RegistrarPrecalificacion(PrecalificacionEmitida emitida)
+    {
+        ArgumentNullException.ThrowIfNull(emitida);
+        if (
+            emitida is not { IdSimulacion: { } simulacion, IdRegla: { } regla, CapacidadPago: { } capacidad }
+            || simulacion != IdSimulacionElegida
+            || emitida.OcurridoEn <= PrecalificadoEn
+        )
+        {
+            return false;
+        }
+
+        (Resultado, CapacidadPago, IdReglaPrecalificacion) = (emitida.Resultado, capacidad, regla);
+        (VersionReglas, PrecalificadoEn) = (emitida.VersionReglas, emitida.OcurridoEn);
+        ResultadoCondicionado = emitida.ResultadoCondicionado ?? false;
+        NumeroCasoRevision = emitida.NumeroCasoRevision;
+        _factores = [.. (emitida.Factores ?? []).Select((f, i) => new SolicitudFactor(i + 1, f))];
+        return true;
     }
 
     private static string Dinero(decimal valor) => valor.ToString("N2", FormatoDinero) + " USD";
+
+    private void BorrarPrecalificacion()
+    {
+        (Resultado, CapacidadPago, IdReglaPrecalificacion, VersionReglas) = (null, null, null, null);
+        (ResultadoCondicionado, PrecalificadoEn, NumeroCasoRevision) = (false, null, null);
+        _factores = [];
+    }
 
     private void ExigirEnCaptura()
     {

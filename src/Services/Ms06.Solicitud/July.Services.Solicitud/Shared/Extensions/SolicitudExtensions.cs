@@ -13,6 +13,7 @@ using July.Services.Solicitudes.Features.ConsultarSolicitud.V1;
 using July.Services.Solicitudes.Features.ElegirSimulacion.V1;
 using July.Services.Solicitudes.Features.IniciarSolicitud.V1;
 using July.Services.Solicitudes.Features.RegistrarDatos.V1;
+using July.Services.Solicitudes.Features.RegistrarPrecalificacion.V1;
 using July.Services.Solicitudes.Shared.Clients;
 using July.Services.Solicitudes.Shared.Data;
 using Microsoft.AspNetCore.Builder;
@@ -44,6 +45,7 @@ public static class SolicitudExtensions
             Configurar(c, NombresRecursos.Servicios.Ms07Simulacion, 5)
         );
         builder.Services.AddJulyMensajeria<SolicitudDbContext>(configuracion);
+        builder.Services.AddHostedService<PrecalificacionEmitidaConsumidor<SolicitudDbContext>>();
         builder.Services.AddJulyJwtInterno(configuracion);
         return builder;
     }
@@ -63,6 +65,10 @@ public static class SolicitudExtensions
         servicios.AddScoped<ICommandHandler<ConfirmarSolicitudComando, SolicitudDto>, ConfirmarSolicitudManejador>();
         servicios.AddScoped<ICommandHandler<CambiarLineaComando, CambioLineaDto>, CambiarLineaManejador>();
         servicios.AddScoped<ICommandHandler<ElegirSimulacionComando, SolicitudDto>, ElegirSimulacionManejador>();
+        servicios.AddScoped<
+            ICommandHandler<RegistrarPrecalificacionComando, bool>,
+            RegistrarPrecalificacionManejador
+        >();
         servicios.AddSingleton<IValidator<ElegirSimulacionPeticion>, ElegirSimulacionValidador>();
         servicios.AddSingleton<IValidator<IniciarSolicitudComando>, IniciarSolicitudValidador>();
         servicios.AddSingleton<IValidator<RegistrarDatosPeticion>, RegistrarDatosValidador>();

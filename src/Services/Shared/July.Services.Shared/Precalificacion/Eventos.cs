@@ -4,7 +4,12 @@ using July.Services.Shared.Enumeraciones;
 
 namespace July.Services.Shared.Precalificacion;
 
-/// <summary>Propuesta: MS-09 aún no existe (src/Contracts/asyncapi/ms09-precalificacion).</summary>
+// Eventos de MS-09 (src/Contracts/asyncapi/ms09-precalificacion). Sin datos personales.
+
+/// <summary>
+/// Los campos opcionales llegaron con MS-09: MS-05 no los usa y un mensaje anterior, sin ellos, se sigue
+/// leyendo.
+/// </summary>
 public sealed record PrecalificacionEmitida(
     Guid IdLead,
     Guid IdSolicitud,
@@ -15,5 +20,23 @@ public sealed record PrecalificacionEmitida(
 {
     public const string Clave = "ms09.precalificacion-emitida";
 
+    public Guid? IdSimulacion { get; init; }
+
+    public Guid? IdRegla { get; init; }
+
+    public decimal? CapacidadPago { get; init; }
+
+    public bool? ResultadoCondicionado { get; init; }
+
+    public IReadOnlyList<string>? Factores { get; init; }
+
+    public string? NumeroCasoRevision { get; init; }
+
     public override string ClaveEnrutamiento => Clave;
+}
+
+/// <summary>Un resultado A_REVISAR abrió un caso para el Comité de crédito.</summary>
+public sealed record CasoRevisionAbierto(Guid IdSolicitud, Guid IdLead, string NumeroCaso) : IntegrationEvent
+{
+    public override string ClaveEnrutamiento => "ms09.caso-revision-abierto";
 }

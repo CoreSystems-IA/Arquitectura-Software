@@ -14,5 +14,10 @@
 | MS-08 ← MS-02 | `ValorPublicado` de una tasa |
 | MS-02 ← MS-01 | `MensajeRecibido` (WhatsApp y web) |
 | MS-01 ← MS-02 | `EnviarMensaje` (WhatsApp y web) |
+| MS-09 → MS-06 | `GET /v1/solicitudes/{id}` |
+| MS-09 → MS-07 | `GET /v1/simulaciones/{id}` |
+| MS-09 → MS-04 | `GET /v1/prospectos/{id}`, edad y condición |
+| MS-05 ← MS-09 | `PrecalificacionEmitida` |
+| MS-06 ← MS-09 | `PrecalificacionEmitida`, con sus campos ampliados |
 
-No están las relaciones con servicios que aún no existen: MS-09 (`PrecalificacionEmitida`), MS-12 (`AsignacionAceptada`), MS-13 (`EnviarAviso`) y los consumidores de los demás eventos. Se añaden cuando se construya cada uno.
+No están las relaciones con servicios que aún no existen: MS-12 (`AsignacionAceptada`), MS-13 (`EnviarAviso`) y los consumidores de los demás eventos. Se añaden cuando se construya cada uno.

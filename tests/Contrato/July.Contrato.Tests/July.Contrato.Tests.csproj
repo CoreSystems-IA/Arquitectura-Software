@@ -16,6 +16,9 @@
     <ProjectReference Include="..\..\Services\Ms03.Comprension\July.Services.Comprension.TestShared\July.Services.Comprension.TestShared.csproj" />
     <ProjectReference Include="..\..\Services\Ms04.Prospectos\July.Services.Prospectos.TestShared\July.Services.Prospectos.TestShared.csproj" />
     <ProjectReference Include="..\..\Services\Ms05.Leads\July.Services.Leads.TestShared\July.Services.Leads.TestShared.csproj" />
+    <ProjectReference Include="..\..\..\src\Services\Ms09.Precalificacion\July.Services.Precalificacion\July.Services.Precalificacion.csproj" />
+    <ProjectReference Include="..\..\Services\Ms09.Precalificacion\July.Services.Precalificacion.TestShared\July.Services.Precalificacion.TestShared.csproj" />
+    <ProjectReference Include="..\..\Services\Ms06.Solicitud\July.Services.Solicitud.TestShared\July.Services.Solicitud.TestShared.csproj" />
     <ProjectReference Include="..\..\Shared\Tests.Shared\Tests.Shared.csproj" />
   </ItemGroup>
   <ItemGroup>

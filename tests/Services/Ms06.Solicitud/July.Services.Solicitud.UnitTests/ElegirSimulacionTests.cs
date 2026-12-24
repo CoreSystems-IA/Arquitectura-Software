@@ -18,7 +18,7 @@ public class ElegirSimulacionTests
 
     private static CancellationToken Cancelacion => TestContext.Current.CancellationToken;
 
-    private ElegirSimulacionManejador Elegir => new(_repositorio, _simulaciones, _publicador);
+    private ElegirSimulacionManejador Elegir => new(_repositorio, _simulaciones, _publicador, TimeProvider.System);
 
     [Fact]
     public async Task Elige_una_vez_cambia_de_eleccion_y_publica_cada_cambio()
@@ -95,10 +95,10 @@ public class ElegirSimulacionTests
     {
         var id = Guid.NewGuid();
         var abierta = await Datos.CompletaAsync();
-        var sinConfirmar = () => abierta.Elegir(id);
+        var sinConfirmar = () => abierta.Elegir(id, DateTimeOffset.UtcNow);
         sinConfirmar.Should().Throw<InvalidOperationException>();
         abierta.ActualizarEstado(EstadoSolicitud.Confirmada);
-        abierta.Elegir(id);
+        abierta.Elegir(id, DateTimeOffset.UtcNow);
 
         abierta.CambiarLinea("MICRO", montoVale: true, plazoVale: true);
         abierta.IdSimulacionElegida.Should().Be(id);

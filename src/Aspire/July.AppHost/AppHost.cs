@@ -83,6 +83,13 @@ var ms06 = Servicio(
 );
 ms06.WithReference(ms04).WithReference(ms07).WithReference(ms08);
 
+var ms09 = Servicio(
+    NombresRecursos.Servicios.Ms09Precalificacion,
+    "../../Services/Ms09.Precalificacion/July.Services.Precalificacion.Api",
+    NombresRecursos.Esquemas.Ms09
+);
+ms09.WithReference(ms04).WithReference(ms06).WithReference(ms07);
+
 // MS-03 no tiene estado: sin esquema de Oracle.
 var ms03 = Servicio(
     NombresRecursos.Servicios.Ms03Comprension,
@@ -102,7 +109,7 @@ Servicio(
     .WithReference(redis)
     .WaitFor(redis);
 
-// MS-02 orquesta: llama a MS-03, MS-04, MS-05, MS-06, MS-07 y MS-08 y comparte las llaves de MS-04.
+// MS-02 orquesta: llama a MS-03, MS-04, MS-05, MS-06, MS-07, MS-08 y MS-09 y comparte las llaves de MS-04.
 Servicio(
         NombresRecursos.Servicios.Ms02Conversacion,
         "../../Services/Ms02.Conversacion/July.Services.Conversacion.Api",
@@ -115,7 +122,8 @@ Servicio(
     .WithReference(ms05)
     .WithReference(ms06)
     .WithReference(ms07)
-    .WithReference(ms08);
+    .WithReference(ms08)
+    .WithReference(ms09);
 
 _ = vault;
 

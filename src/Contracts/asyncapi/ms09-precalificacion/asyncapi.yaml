@@ -1,4 +1,5 @@
-# Propuesta para Arquitectura (SCRUM-28): MS-09 aún no existe. Hoy lo consume MS-05.
+# Propuesta para Arquitectura (SCRUM-28). PrecalificacionEmitida la consumen MS-05 y MS-06.
+# EnviarAviso, el aviso al Comité, está en asyncapi/ms13-notificaciones.
 asyncapi: 3.0.0
 info:
   title: July · eventos de MS-09 Precalificación
@@ -21,7 +22,35 @@ channels:
                 idSolicitud: { type: string, format: uuid }
                 resultado: { type: string, enum: [APTO, NO_APTO, A_REVISAR] }
                 versionReglas: { type: string, maxLength: 20 }
+                # Opcionales al leer: un mensaje sin ellos sigue valiendo (MS-05).
+                idSimulacion: { type: string, format: uuid }
+                idRegla: { type: string, format: uuid }
+                capacidadPago: { type: number }
+                resultadoCondicionado: { type: boolean }
+                factores: { type: array, items: { type: string, maxLength: 300 } }
+                numeroCasoRevision: { type: [string, 'null'], maxLength: 20 }
+  CasoRevisionAbierto:
+    address: ms09.caso-revision-abierto
+    description: Un resultado A_REVISAR abrió un caso para el Comité de crédito. Sin datos personales.
+    messages:
+      CasoRevisionAbierto:
+        traits:
+          - $ref: '../comun/evento.yaml#/components/messageTraits/EventoJuly'
+        payload:
+          allOf:
+            - $ref: '../comun/evento.yaml#/components/schemas/EventoBase'
+            - type: object
+              required: [idSolicitud, idLead, numeroCaso]
+              properties:
+                idSolicitud: { type: string, format: uuid }
+                idLead: { type: string, format: uuid }
+                numeroCaso: { type: string, maxLength: 20 }
 operations:
+  publicarCasoRevisionAbierto:
+    action: send
+    channel: { $ref: '#/channels/CasoRevisionAbierto' }
+    traits:
+      - $ref: '../comun/evento.yaml#/components/operationTraits/ExchangeJuly'
   publicarPrecalificacionEmitida:
     action: send
     channel: { $ref: '#/channels/PrecalificacionEmitida' }

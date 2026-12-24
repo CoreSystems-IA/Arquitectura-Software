@@ -56,6 +56,10 @@
     <Project Path="src/Services/Ms08.Catalogo/July.Services.Catalogo/July.Services.Catalogo.csproj" />
     <Project Path="src/Services/Ms08.Catalogo/July.Services.Catalogo.Api/July.Services.Catalogo.Api.csproj" />
   </Folder>
+  <Folder Name="/src/Services/Ms09.Precalificacion/">
+    <Project Path="src/Services/Ms09.Precalificacion/July.Services.Precalificacion/July.Services.Precalificacion.csproj" />
+    <Project Path="src/Services/Ms09.Precalificacion/July.Services.Precalificacion.Api/July.Services.Precalificacion.Api.csproj" />
+  </Folder>
   <Folder Name="/tests/" />
   <Folder Name="/tests/BuildingBlocks/">
     <Project Path="tests/BuildingBlocks/July.BuildingBlocks.IntegrationTests/July.BuildingBlocks.IntegrationTests.csproj" />
@@ -122,6 +126,13 @@
     <Project Path="tests/Services/Ms08.Catalogo/July.Services.Catalogo.IntegrationTests/July.Services.Catalogo.IntegrationTests.csproj" />
     <Project Path="tests/Services/Ms08.Catalogo/July.Services.Catalogo.TestShared/July.Services.Catalogo.TestShared.csproj" />
     <Project Path="tests/Services/Ms08.Catalogo/July.Services.Catalogo.UnitTests/July.Services.Catalogo.UnitTests.csproj" />
+  </Folder>
+  <Folder Name="/tests/Services/Ms09.Precalificacion/">
+    <Project Path="tests/Services/Ms09.Precalificacion/July.Services.Precalificacion.DependencyTests/July.Services.Precalificacion.DependencyTests.csproj" />
+    <Project Path="tests/Services/Ms09.Precalificacion/July.Services.Precalificacion.EndToEndTests/July.Services.Precalificacion.EndToEndTests.csproj" />
+    <Project Path="tests/Services/Ms09.Precalificacion/July.Services.Precalificacion.IntegrationTests/July.Services.Precalificacion.IntegrationTests.csproj" />
+    <Project Path="tests/Services/Ms09.Precalificacion/July.Services.Precalificacion.TestShared/July.Services.Precalificacion.TestShared.csproj" />
+    <Project Path="tests/Services/Ms09.Precalificacion/July.Services.Precalificacion.UnitTests/July.Services.Precalificacion.UnitTests.csproj" />
   </Folder>
   <Folder Name="/tests/Shared/">
     <Project Path="tests/Shared/Tests.Shared/Tests.Shared.csproj" />

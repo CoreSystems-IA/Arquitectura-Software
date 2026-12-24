@@ -102,6 +102,11 @@ namespace July.Services.Solicitudes.Shared.Data.Migrations
                         .HasColumnType("VARCHAR2(20)")
                         .HasColumnName("ACTIVIDAD_ORIGEN");
 
+                    b.Property<decimal?>("CapacidadPago")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("DECIMAL(14,2)")
+                        .HasColumnName("CAPACIDAD_PAGO");
+
                     b.Property<DateTimeOffset>("CreadaEn")
                         .HasColumnType("TIMESTAMP(7) WITH TIME ZONE")
                         .HasColumnName("CREADA_EN");
@@ -127,6 +132,10 @@ namespace July.Services.Solicitudes.Shared.Data.Migrations
                     b.Property<Guid>("IdProspecto")
                         .HasColumnType("RAW(16)")
                         .HasColumnName("ID_PROSPECTO");
+
+                    b.Property<Guid?>("IdReglaPrecalificacion")
+                        .HasColumnType("RAW(16)")
+                        .HasColumnName("ID_REGLA_PRECALIFICACION");
 
                     b.Property<Guid?>("IdSimulacionElegida")
                         .IsConcurrencyToken()
@@ -158,10 +167,39 @@ namespace July.Services.Solicitudes.Shared.Data.Migrations
                         .HasColumnType("DECIMAL(14,2)")
                         .HasColumnName("MONTO");
 
+                    b.Property<string>("NumeroCasoRevision")
+                        .HasMaxLength(20)
+                        .HasColumnType("NVARCHAR2(20)")
+                        .HasColumnName("NUMERO_CASO_REVISION");
+
                     b.Property<short?>("Plazo")
                         .IsConcurrencyToken()
                         .HasColumnType("NUMBER(5)")
                         .HasColumnName("PLAZO");
+
+                    b.Property<DateTimeOffset?>("PrecalificadoEn")
+                        .IsConcurrencyToken()
+                        .HasColumnType("TIMESTAMP(7) WITH TIME ZONE")
+                        .HasColumnName("PRECALIFICADO_EN");
+
+                    b.Property<string>("Resultado")
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("VARCHAR2(20)")
+                        .HasColumnName("RESULTADO");
+
+                    b.Property<bool>("ResultadoCondicionado")
+                        .HasColumnType("BOOLEAN")
+                        .HasColumnName("RESULTADO_CONDICIONADO");
+
+                    b.Property<DateTimeOffset?>("SimulacionElegidaEn")
+                        .HasColumnType("TIMESTAMP(7) WITH TIME ZONE")
+                        .HasColumnName("SIMULACION_ELEGIDA_EN");
+
+                    b.Property<string>("VersionReglas")
+                        .HasMaxLength(20)
+                        .HasColumnType("NVARCHAR2(20)")
+                        .HasColumnName("VERSION_REGLAS");
 
                     b.HasKey("IdSolicitud");
 
@@ -169,9 +207,15 @@ namespace July.Services.Solicitudes.Shared.Data.Migrations
                         .IsUnique()
                         .HasDatabaseName("UQ_SOLICITUD_LEAD");
 
+                    b.HasIndex("NumeroCasoRevision")
+                        .IsUnique()
+                        .HasDatabaseName("UQ_SOLICITUD_CASO_REVISION");
+
                     b.ToTable("SOLICITUD_CREDITO", "MS06", t =>
                         {
                             t.HasCheckConstraint("CK_SOLICITUD_ACTIVIDAD", "(ACTIVIDAD_ECONOMICA IS NULL AND ACTIVIDAD_ORIGEN IS NULL) OR (ACTIVIDAD_ECONOMICA IS NOT NULL AND ACTIVIDAD_ORIGEN IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_SOLICITUD_CAPACIDAD", "CAPACIDAD_PAGO >= 0");
 
                             t.HasCheckConstraint("CK_SOLICITUD_COMPLETA", "ESTADO = ''EN_CAPTURA'' OR (MONTO IS NOT NULL AND PLAZO IS NOT NULL AND DESTINO IS NOT NULL AND INGRESOS_MENSUALES IS NOT NULL AND ACTIVIDAD_ECONOMICA IS NOT NULL)");
 
@@ -184,7 +228,46 @@ namespace July.Services.Solicitudes.Shared.Data.Migrations
                             t.HasCheckConstraint("CK_SOLICITUD_MONTO", "MONTO > 0");
 
                             t.HasCheckConstraint("CK_SOLICITUD_PLAZO", "PLAZO > 0");
+
+                            t.HasCheckConstraint("CK_SOLICITUD_PRECALIFICACION", "RESULTADO IS NULL OR (CAPACIDAD_PAGO IS NOT NULL AND ID_SIMULACION_ELEGIDA IS NOT NULL AND ID_REGLA_PRECALIFICACION IS NOT NULL AND PRECALIFICADO_EN IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_SOLICITUD_RESOLUCION", "ESTADO NOT IN ('EN_RESOLUCION', 'APROBADA', 'NEGADA') OR (RESULTADO IS NOT NULL AND RESULTADO IN ('APTO', 'A_REVISAR'))");
+
+                            t.HasCheckConstraint("CK_SOLICITUD_RESULTADO", "RESULTADO IN ('APTO', 'NO_APTO', 'A_REVISAR')");
                         });
+                });
+
+            modelBuilder.Entity("July.Services.Solicitudes.Models.SolicitudCredito", b =>
+                {
+                    b.OwnsMany("July.Services.Solicitudes.Models.SolicitudFactor", "_factores", b1 =>
+                        {
+                            b1.Property<Guid>("ID_SOLICITUD")
+                                .HasColumnType("RAW(16)")
+                                .HasColumnName("ID_SOLICITUD");
+
+                            b1.Property<int>("Orden")
+                                .HasPrecision(5)
+                                .HasColumnType("NUMBER(5)")
+                                .HasColumnName("ORDEN");
+
+                            b1.Property<string>("Descripcion")
+                                .IsRequired()
+                                .HasMaxLength(300)
+                                .HasColumnType("NVARCHAR2(300)")
+                                .HasColumnName("DESCRIPCION");
+
+                            b1.HasKey("ID_SOLICITUD", "Orden");
+
+                            b1.ToTable("SOLICITUD_FACTOR", "MS06", t =>
+                                {
+                                    t.HasCheckConstraint("CK_FACTOR_ORDEN", "ORDEN > 0");
+                                });
+
+                            b1.WithOwner()
+                                .HasForeignKey("ID_SOLICITUD");
+                        });
+
+                    b.Navigation("_factores");
                 });
 #pragma warning restore 612, 618
         }
