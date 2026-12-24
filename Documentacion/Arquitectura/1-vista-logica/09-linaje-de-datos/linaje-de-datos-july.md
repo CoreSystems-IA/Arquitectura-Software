@@ -3,8 +3,8 @@
 | Campo | Valor |
 |---|---|
 | **ID** | LIN-01 |
-| **Versión** | 1.1 |
-| **Fecha** | 2026-12-01 |
+| **Versión** | 1.2 |
+| **Fecha** | 2026-12-23 |
 | **Estado** | Borrador |
 | **Deriva de** | [CAP-03 · Modelo ArchiMate, etapa 3](../../0-escenarios/01-mapa-capacidades/Archi/mapa-capacidades-y-casos-de-uso-etapa3.archimate) (mapa de capacidades validado, base del análisis), [CAP-04 · Imagen del mapa](../../0-escenarios/01-mapa-capacidades/mapa-capacidades-y-casos-de-uso-etapa3.png), [CU-08 · Especificaciones de casos de uso](../../0-escenarios/03-especificacion-casos-de-uso/especificaciones-casos-de-uso.md), [DOM-01 · Modelo de dominio](../04-modelo-de-dominio/modelo-de-dominio-etapa3.drawio), [CLS-01 · Diccionario de datos](../05-diccionario-de-datos/diccionario-de-datos-etapa3.md) |
 | **Relacionado con** | [DAT-01 · Modelo de datos](../10-modelo-de-datos/modelo-de-datos-july.md) (lleva el linaje a tablas; implementa las brechas como propuesta), [SAD-01 · Documento de arquitectura](../../../Complementarios/arquitectura/documento-arquitectura-software-july.docx) (vista de datos), [SAD-02 · Seguridad, suplantación y veracidad](../../../Complementarios/arquitectura/seguridad-bots-suplantacion-y-veracidad.md) (hallazgo H4 y clasificación de datos), [PRE-02 · Apuntes de presentación](../../../Complementarios/presentacion/apuntes-presentacion-cooperativa.md) (fórmulas del prototipo) |
@@ -205,7 +205,7 @@ Los datos se agrupan en siete dominios. La clase de protección sigue la clasifi
 | DD-3 Oportunidad comercial | `Lead` | Jefe comercial | 1.2, 2.1, 2.2, 2.3, 3.1, 3.2 | Operacional |
 | DD-4 Solicitud y evaluación | `SolicitudCredito`, `Simulacion` | Área de productos y crédito y Comité de crédito | 2.1, 2.2, 2.3, 3.2 | Financiera declarada |
 | DD-5 Agenda | `Cita` | Personal de agencia | 2.3, 3.2 | Operacional |
-| DD-6 Configuración | `Configuracion`, `LineaCredito`, `PlantillaMensaje`, `ReglaNegocio` | El área que publica cada tipo | 1.2, 2.2, 2.3, 3.1, 3.2 (lectura); SA-20 a SA-23 (publicación, fuera del alcance) | Configuración (integridad) |
+| DD-6 Configuración | `Configuracion`, `LineaCredito`, `PlantillaMensaje`, `ReglaNegocio`, `Parametro` | El área que publica cada tipo | 1.2, 2.2, 2.3, 3.1, 3.2 (lectura); SA-20 a SA-23 (publicación, fuera del alcance, salvo `Parametro`: CU 2.2.2.2) | Configuración (integridad) |
 | DD-7 Personas de la cooperativa | `Colaborador`, `AsesorComercial` | Jefe comercial (asesores); administración de la cooperativa (resto) | 3.2 | Personal (interna) |
 
 ## 6. Linaje por etapa del flujo de valor
@@ -280,6 +280,7 @@ Para cada capacidad de nivel 3: servicio que la realiza, datos de entrada con su
 | **2.2.1.3 Comparación de escenarios** | SA-10 | Otro monto o plazo (F-01) | `Simulacion.calcular()` del escenario alternativo; `Simulacion.elegir()` | Nueva `Simulacion`; `SolicitudCredito.simulacionElegida` | D-01 | F2: 45 a 52 |
 | **2.2.2.1 Catálogo de líneas** | SA-21 (publica) | Catálogo vigente (F-06) | `Colaborador.consultarPublicacion(CATALOGO)` → `List<Configuracion>` | — (lectura) | D-01 (líneas vigentes) | F2: 53 a 56 · 60h |
 | **2.2.2.2 Tasas y plazos por línea** | SA-21 (publica) | Línea elegida (F-01); vigencia (F-06) | `Lead.elegirLinea(linea)` → `Boolean` | `Lead.lineaCredito` (solo si la línea está vigente) | D-01 (tasa y plazos) | F2: 57 a 60 · 59h |
+| **2.2.2.2 Gestión de valores** | SA-20, SA-21 | Valor propuesto por el Administrador del asistente y decisión del Área de productos y crédito | `Parametro.proponer(clave, valor)`, `publicar(aprobador)` o `descartar()` | `Parametro` (versión, aprobadoPor) | D-01 | F2: 1p a 12q |
 | **2.2.2.3 Requisitos por línea** | SA-21 (publica) | `LineaCredito.requisitos` (F-06) | Lectura | — | D-01 | F2: 61, 62 |
 
 #### 2.3 Precalificación
@@ -482,7 +483,7 @@ Para cada atributo de las entidades de negocio: origen, capacidad que lo crea, t
 |---|---|---|---|---|
 | `Configuracion.version`, `vigente`, `publicadoPor` | P | El colaborador que publica | SA-20 a SA-23 (fuera del alcance: datos iniciales versionados) | Toda consulta con `consultarPublicacion()`; `versionAviso` se copia al prospecto (1.2.1.2) |
 | `LineaCredito.codigo`, `nombre`, `palabrasClave` | P | F-06 | SA-21 | 1.2.2.1 · F1: 26; 2.2.2.1 · F2: 54; 3.2.1.1 (`AsesorComercial.productos`) |
-| `LineaCredito.tasa` | P | F-06 | SA-21 | 2.2.1.1 · F2: 38 (se copia a `Simulacion.tasa`); 2.2.2.2 · F2: 60 |
+| `LineaCredito.tasa` | P | `Parametro` `tasa<Línea>` (F-05, aprobado por F-06) | SA-21 | 2.2.1.1 · F2: 38 (se copia a `Simulacion.tasa`); 2.2.2.2 · F2: 60 |
 | `LineaCredito.plazos`, `montoMinimo`, `montoMaximo` | P | F-06 | SA-21 | 2.1.2.1 · F2: 9; 2.2.1.1 · F2: 40f; 2.2.2.2 |
 | `LineaCredito.requisitos`, `requisitosAfiliacion` | P | F-06 | SA-21 | 2.2.2.3 · F2: 62; 2.3.2.2 · F2: 74 |
 | `PlantillaMensaje.tipo`, `clave`, `texto`, `opciones` | P | F-05 | SA-20 | 1.2.1.1, 1.2.1.2, 1.2.2.1 (preguntas frecuentes), 2.1.2.3, 3.2.2.1 |
@@ -490,6 +491,8 @@ Para cada atributo de las entidades de negocio: origen, capacidad que lo crea, t
 | `ReglaNegocio` PRECALIFICACION: `porcentajeMaximoCuota`, `edadMinima`, `edadMaxima` | P | F-07 | SA-22 | 2.3.1.1 · F2: 64, 68; 2.3.1.3 |
 | `ReglaNegocio` PRIORIDAD: condiciones de caliente, tibio y frío, `maxReactivaciones` | P | F-08 | SA-23 | 3.1.1.2 · F3: 1, 3; 3.2.2.1 · F3: 33e, 35f |
 | `ReglaNegocio` ENRUTAMIENTO: `cargaMaxima`, `plazoAtencion` | P | F-08 | SA-23 | 3.2.1.1 · F3: 13, 15; 3.2.1.2 · F3: 18d |
+| `Parametro.clave`, `valor` | P | NEG-02 (carga inicial) y Administrador del asistente | SA-20, SA-21 | CU 2.2.2.2 · F2: 1p, 2p, 5p, 6p; reemplaza variables en `PlantillaMensaje.componer()` |
+| `Parametro.aprobadoPor`, `vigente` | P | Área de productos y crédito | SA-21 | CU 2.2.2.2 · F2: 9p, 10p, 9q, 10q |
 
 ### 9.7 Personas de la cooperativa (DD-7) y parámetros técnicos
 

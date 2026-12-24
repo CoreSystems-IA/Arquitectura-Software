@@ -1,11 +1,11 @@
 # Especificaciones de casos de uso · July
 
-**ID:** CU-08 · **Versión:** 2.2 · **Fecha:** 2026-12-01 · **Estado:** Borrador  
+**ID:** CU-08 · **Versión:** 2.3 · **Fecha:** 2026-12-23 · **Estado:** Borrador  
 **Deriva de:** CU-03 a CU-06 ([`casos-de-uso-por-flujo.md`](../02-casos-de-uso/casos-de-uso-por-flujo.md)) y CAP-03  
 **Sigue las decisiones de:** [REV-02](../../../Complementarios/planes/plan-trazabilidad-flujos-unificados.md) (relacionado, no deriva de él: REV-02 se escribió a partir de esta especificación)  
 **Uso:** fuente del modelo de dominio (DOM-01), del diccionario de datos (CLS-01) y de los diagramas de secuencia (SEC-01)  
 
-Especificación unificada de los casos de uso de July: **una por flujo de valor**, con un solo flujo principal numerado de corrido que recorre sus casos de nivel 1 y 2 en el orden de CU-06 y llega hasta los actores y sistemas externos. Cada paso es una oración con un solo verbo y cita el caso de nivel 3 de CU-06 que realiza. En total hay 286 pasos: 186 llamadas a un método y 100 retornos.
+Especificación unificada de los casos de uso de July: **una por flujo de valor**, con un solo flujo principal numerado de corrido que recorre sus casos de nivel 1 y 2 en el orden de CU-06 y llega hasta los actores y sistemas externos. Cada paso es una oración con un solo verbo y cita el caso de nivel 3 de CU-06 que realiza. En total hay 302 pasos: 197 llamadas a un método y 105 retornos.
 
 Los casos de uso (CU-02 a CU-06) no cambian: esta especificación toma de ellos los números, los nombres y los actores.
 
@@ -74,6 +74,7 @@ Cada parte de la oración alimenta el modelo:
 | Cita | `Cita` | Entidad |
 | Línea de crédito | `LineaCredito` | Entidad · configuración |
 | Plantilla de mensaje | `PlantillaMensaje` | Entidad · configuración |
+| Parámetro | `Parametro` | Entidad · configuración |
 
 WhatsApp Business API y el Widget web son dos instancias de `Canal`. Los colaboradores que solo publican configuración o reciben avisos son instancias de `Colaborador` con su rol; el Asesor comercial es un `Colaborador` con clase propia (`AsesorComercial`) porque el enrutamiento necesita su agencia, sus productos y su carga. El Delegado de protección de datos recibe el aviso de la regla R2, que se especifica en el flujo 1, A11. El Panel de la cooperativa es parte de July: es el medio por el que cada colaborador recibe sus avisos (`Colaborador.recibir()`) y responde lo que publicó (`Colaborador.consultarPublicacion()`, `Colaborador.consultarAgenda()`). Por eso ningún paso lo nombra como receptor: el receptor es siempre el `Colaborador`. El Servicio de notificaciones de CAP-03 es la parte del panel que entrega esos avisos por correo.
 
@@ -102,8 +103,8 @@ El modelo ArchiMate (CAP-03) representa los casos de uso como 25 servicios de ap
 | SA-17 Enviar recordatorios y reactivar leads | CU 3.2.2.1 |
 | SA-18 Confirmar cita en agencia | CU 3.2.2.2 |
 | SA-19 Actualizar estado y cerrar lead | CU 3.2.2.3 |
-| SA-20 Configurar guiones, intenciones y plantillas | Fuera del alcance del reto (ver abajo) |
-| SA-21 Gestionar líneas, tasas y requisitos | Fuera del alcance del reto; publica lo que consulta CU 2.2.2 |
+| SA-20 Configurar guiones, intenciones y plantillas | La edición del texto queda fuera del alcance; sus valores, en CU 2.2.2 (A10 y A11 del flujo 2) |
+| SA-21 Gestionar líneas, tasas y requisitos | CU 2.2.2 (A10 y A11: valores); publica lo que consulta CU 2.2.2 |
 | SA-22 Configurar reglas de precalificación | Fuera del alcance del reto |
 | SA-23 Configurar priorización y enrutamiento | Fuera del alcance del reto |
 | SA-24 Consultar trazabilidad y embudo | Sin caso propio: July registra cada evento de negocio (MS-14, tabla `evento` de DAT-01) para la trazabilidad; el tablero del embudo y su consulta quedan fuera del reto |
@@ -149,7 +150,7 @@ Valen en cualquier paso de cualquier flujo. R1 no tiene número de paso propio; 
 | [2](#flujo-2) | 2.2.1.2 | Mostrar el total a pagar | Ninguno, lo resuelve July | 43, 44 | — |
 | [2](#flujo-2) | 2.2.1.3 | Comparar escenarios de monto y plazo | Ninguno, lo resuelve July | 45, 46, 47, 48, 49, 50, 51, 52 | — |
 | [2](#flujo-2) | 2.2.2.1 | Consultar el catálogo de líneas | Área de productos y crédito | 53, 54, 55, 56 | 60h |
-| [2](#flujo-2) | 2.2.2.2 | Consultar tasas y plazos por línea | Área de productos y crédito | 57, 58, 59, 60 | 59h |
+| [2](#flujo-2) | 2.2.2.2 | Consultar tasas y plazos por línea | Área de productos y crédito, Administrador del asistente | 57, 58, 59, 60 | 59h, 9q, 10q, 11q, 12q, 1p, 2p, 3p, 4p, 5p, 6p, 7p, 8p, 9p, 10p, 11p, 12p |
 | [2](#flujo-2) | 2.2.2.3 | Consultar requisitos por línea | Área de productos y crédito | 61, 62 | — |
 | [2](#flujo-2) | 2.3.1.1 | Evaluar la capacidad de pago | Comité de crédito | 63, 64, 65, 68 | — |
 | [2](#flujo-2) | 2.3.1.2 | Revisar edad, actividad y condición de socio | Sistema core | 66, 67 | 67j |
@@ -415,10 +416,10 @@ Incluye CU 2.2.1 Calcular las condiciones del crédito y CU 2.2.2 Consultar prod
 | 54 | **July** consulta el catálogo de líneas vigentes al **Área de productos y crédito**. | `July` | consulta → `Colaborador.consultarPublicacion(tipo)` | `LineaCredito` (codigo, nombre, tasa, plazos, requisitos, vigente) | `July` → `Colaborador` | 2.2.2.1 | Área de productos y crédito |
 | 55 | **Área de productos y crédito** devuelve el catálogo publicado con las líneas vigentes a **July**. | `Colaborador` | devuelve → *retorno* | — | `Colaborador` → `July` | 2.2.2.1 | Área de productos y crédito |
 | 56 | **July** presenta las líneas de crédito vigentes al **Prospecto**. | `July` | presenta → `Prospecto.recibir(mensaje)` | `Mensaje` (contenido, opciones) | `July` → `Prospecto` | 2.2.2.1 | Área de productos y crédito |
-| 57 | **Prospecto** selecciona la línea de crédito a **July**. | `Prospecto` | selecciona → `July.atender(mensaje)` | `Mensaje` (contenido) | `Prospecto` → `July` | 2.2.2.2 | Área de productos y crédito |
-| 58 | **July** cambia la línea elegida en el **Lead**. | `July` | cambia → `Lead.elegirLinea(linea)` | `Lead` (lineaCredito) | `July` → `Lead` | 2.2.2.2 | Área de productos y crédito |
-| 59 | **Lead** devuelve la línea elegida a **July**. | `Lead` | devuelve → *retorno* | — | `Lead` → `July` | 2.2.2.2 | Área de productos y crédito |
-| 60 | **July** informa la tasa y los plazos vigentes de la línea al **Prospecto**. | `July` | informa → `Prospecto.recibir(mensaje)` | `Mensaje` (contenido = tasa y plazos) | `July` → `Prospecto` | 2.2.2.2 | Área de productos y crédito |
+| 57 | **Prospecto** selecciona la línea de crédito a **July**. | `Prospecto` | selecciona → `July.atender(mensaje)` | `Mensaje` (contenido) | `Prospecto` → `July` | 2.2.2.2 | Área de productos y crédito, Administrador del asistente |
+| 58 | **July** cambia la línea elegida en el **Lead**. | `July` | cambia → `Lead.elegirLinea(linea)` | `Lead` (lineaCredito) | `July` → `Lead` | 2.2.2.2 | Área de productos y crédito, Administrador del asistente |
+| 59 | **Lead** devuelve la línea elegida a **July**. | `Lead` | devuelve → *retorno* | — | `Lead` → `July` | 2.2.2.2 | Área de productos y crédito, Administrador del asistente |
+| 60 | **July** informa la tasa y los plazos vigentes de la línea al **Prospecto**. | `July` | informa → `Prospecto.recibir(mensaje)` | `Mensaje` (contenido = tasa y plazos) | `July` → `Prospecto` | 2.2.2.2 | Área de productos y crédito, Administrador del asistente |
 | 61 | **Prospecto** consulta los requisitos de la línea a **July**. | `Prospecto` | consulta → `July.atender(mensaje)` | `Mensaje` (contenido) | `Prospecto` → `July` | 2.2.2.3 | Área de productos y crédito |
 | 62 | **July** informa los requisitos publicados de la línea al **Prospecto**. | `July` | informa → `Prospecto.recibir(mensaje)` | `Mensaje` (contenido = requisitos) | `July` → `Prospecto` | 2.2.2.3 | Área de productos y crédito |
 
@@ -434,10 +435,30 @@ Incluye CU 2.2.1 Calcular las condiciones del crédito y CU 2.2.2 Consultar prod
 | | *A7 · El prospecto no quiere comparar (reemplaza los pasos 45 a 49)* | | | | | | |
 | 45g | **Prospecto** acepta la simulación inicial a **July**. Continúa en el paso 50. | `Prospecto` | acepta → `July.atender(mensaje)` | `Mensaje` (contenido) | `Prospecto` → `July` | 2.2.1.1 | Ninguno, lo resuelve July |
 | | *A8 · La línea elegida ya no está vigente (reemplaza el paso 59)* | | | | | | |
-| 59h | **Lead** devuelve la línea no vigente a **July**. | `Lead` | devuelve → *retorno* | — | `Lead` → `July` | 2.2.2.2 | Área de productos y crédito |
+| 59h | **Lead** devuelve la línea no vigente a **July**. | `Lead` | devuelve → *retorno* | — | `Lead` → `July` | 2.2.2.2 | Área de productos y crédito, Administrador del asistente |
 | 60h | **July** ofrece las líneas alternativas vigentes al **Prospecto**. Vuelve al paso 57. | `July` | ofrece → `Prospecto.recibir(mensaje)` | `Mensaje` (contenido, opciones) | `July` → `Prospecto` | 2.2.2.1 | Área de productos y crédito |
 | | *A9 · La línea elegida no es la que se simuló (después del paso 60)* | | | | | | |
 | 61i | **Prospecto** pide simular con la nueva línea a **July**. Vuelve al paso 38. | `Prospecto` | pide → `July.atender(mensaje)` | `Mensaje` (contenido) | `Prospecto` → `July` | 2.2.1.1 | Ninguno, lo resuelve July |
+| | *A10 · Un valor cambia por una regulación o una condición (se inicia aparte, desde el panel)* | | | | | | |
+| 1p | **Administrador del asistente** pide el valor vigente a **July**. | `Colaborador` | pide → `July.consultarConocimiento(clave)` | `Parametro` | `Colaborador` → `July` | 2.2.2.2 | Área de productos y crédito, Administrador del asistente |
+| 2p | **July** busca el valor vigente en el **Parámetro**. | `July` | busca → `Parametro.buscarVigente(clave)` | `Parametro` | `July` → `Parametro` | 2.2.2.2 | Área de productos y crédito, Administrador del asistente |
+| 3p | **Parámetro** devuelve el valor vigente a **July**. | `Parametro` | *retorno* | `Parametro` | `Parametro` → `July` | 2.2.2.2 | Área de productos y crédito, Administrador del asistente |
+| 4p | **July** devuelve el valor vigente al **Administrador del asistente**. | `July` | *retorno* | `Parametro` | `July` → `Colaborador` | 2.2.2.2 | Área de productos y crédito, Administrador del asistente |
+| 5p | **Administrador del asistente** propone el valor nuevo a **July**. | `Colaborador` | propone → `July.proponerCambio(clave, valor)` | `Parametro` | `Colaborador` → `July` | 2.2.2.2 | Área de productos y crédito, Administrador del asistente |
+| 6p | **July** registra la propuesta en el **Parámetro**. | `July` | registra → `Parametro.proponer(clave, valor)` | `Parametro` | `July` → `Parametro` | 2.2.2.2 | Área de productos y crédito, Administrador del asistente |
+| 7p | **Parámetro** devuelve la versión pendiente a **July**. | `Parametro` | *retorno* | `Parametro` | `Parametro` → `July` | 2.2.2.2 | Área de productos y crédito, Administrador del asistente |
+| 8p | **July** envía la solicitud de aprobación al **Área de productos y crédito**. | `July` | envía → `Colaborador.recibir(mensaje)` | `Mensaje` | `July` → `Colaborador` | 2.2.2.2 | Área de productos y crédito, Administrador del asistente |
+| 9p | **Área de productos y crédito** aprueba el cambio ante **July**. | `Colaborador` | aprueba → `July.aprobarCambio(parametro, aprobador)` | `Parametro` | `Colaborador` → `July` | 2.2.2.2 | Área de productos y crédito, Administrador del asistente |
+| 10p | **July** publica la versión aprobada en el **Parámetro**. | `July` | publica → `Parametro.publicar(aprobador)` | `Parametro` | `July` → `Parametro` | 2.2.2.2 | Área de productos y crédito, Administrador del asistente |
+| 11p | **Parámetro** devuelve la versión vigente a **July**. | `Parametro` | *retorno* | `Parametro` | `Parametro` → `July` | 2.2.2.2 | Área de productos y crédito, Administrador del asistente |
+| 12p | **July** informa la publicación al **Administrador del asistente**. Fin. | `July` | informa → `Colaborador.recibir(mensaje)` | `Mensaje` | `July` → `Colaborador` | 2.2.2.2 | Área de productos y crédito, Administrador del asistente |
+| | *A11 · El Área de productos y crédito rechaza el cambio (reemplaza el paso 9p)* | | | | | | |
+| 9q | **Área de productos y crédito** rechaza el cambio ante **July**. | `Colaborador` | rechaza → `July.rechazarCambio(parametro)` | `Parametro` | `Colaborador` → `July` | 2.2.2.2 | Área de productos y crédito, Administrador del asistente |
+| 10q | **July** descarta la versión pendiente en el **Parámetro**. | `July` | descarta → `Parametro.descartar()` | `Parametro` | `July` → `Parametro` | 2.2.2.2 | Área de productos y crédito, Administrador del asistente |
+| 11q | **Parámetro** devuelve la confirmación a **July**. | `Parametro` | *retorno* | `Parametro` | `Parametro` → `July` | 2.2.2.2 | Área de productos y crédito, Administrador del asistente |
+| 12q | **July** informa el rechazo al **Administrador del asistente**. Fin. | `July` | informa → `Colaborador.recibir(mensaje)` | `Mensaje` | `July` → `Colaborador` | 2.2.2.2 | Área de productos y crédito, Administrador del asistente |
+
+Las preguntas frecuentes citan cada valor como variable (por ejemplo, `{tasaConsumo}`) y `PlantillaMensaje.componer()` la reemplaza por el vigente: el cambio se escribe una sola vez. La tasa se cambia solo en la base de conocimiento: al publicar el parámetro `tasa<Línea>` (por ejemplo, `tasaConsumo`) se publica una nueva versión de la línea con ese valor.
 
 ### CU 2.3 · Obtener la precalificación (nivel 1 · etapa Precalificación)
 

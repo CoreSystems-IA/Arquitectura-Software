@@ -3,8 +3,8 @@
 | Campo | Valor |
 |---|---|
 | **ID** | PLA-02 |
-| **Versión** | 1.2 |
-| **Fecha** | 2026-12-23 |
+| **Versión** | 1.4 |
+| **Fecha** | 2026-12-24 |
 | **Estado** | Borrador |
 | **Deriva de** | CU-06, CU-08, CAP-03, CAP-06, SAD-03, SAD-07, SAD-09, INF-01 a INF-06 |
 | **Relacionado con** | El proyecto SCRUM de Jira (CoreSystems-IA), REV-04, SAD-02, SAD-05, DAT-01, PRO-01 |
@@ -26,14 +26,14 @@ Repartir el trabajo pendiente de July en épicas e historias de usuario por cada
 | Rol | Etiqueta | Responsable | Épicas | Historias | Informe |
 |---|---|---|---|---|---|
 | Arquitecto de Software | `arquitecto-software` | Carlos Sánchez | 3 | 10 | INF-01 |
-| Backend | `backend` | Juan Sebastián Cueva | 3 | 18 | INF-02 |
+| Backend | `backend` | Juan Sebastián Cueva | 3 | 19 | INF-02 |
 | Base de datos | `base-de-datos` | Aaron Robles | 3 | 10 | INF-05 |
 | Seguridad | `seguridad` | Alex Santiago (iSkrAaleh v en Jira) | 3 | 10 | INF-06 |
 | Frontend | `frontend` | Jean Pool Zapata | 2 | 11 | INF-03 |
 | UX-UI | `ux-ui` | Luis Alejandro Aguilar Solano | 3 | 11 | INF-04 |
-| **Total** | | | **17** | **70** | |
+| **Total** | | | **17** | **71** | |
 
-Épicas: SCRUM-5 a SCRUM-21. Historias: SCRUM-22 a SCRUM-90 y SCRUM-93. Los nombres de los microservicios son los de CAP-03 (vista Microservicios por capacidad) y del diagrama de despliegue (SAD-09): cada historia que toca un microservicio lo cita como `MS-NN Nombre`, y el nivel 3 de cada caso de uso se asigna al microservicio que lo realiza según SAD-03 v1.4.
+Épicas: SCRUM-5 a SCRUM-21. Historias: SCRUM-22 a SCRUM-90, SCRUM-93 y SCRUM-94. Los nombres de los microservicios son los de CAP-03 (vista Microservicios por capacidad) y del diagrama de despliegue (SAD-09): cada historia que toca un microservicio lo cita como `MS-NN Nombre`, y el nivel 3 de cada caso de uso se asigna al microservicio que lo realiza según SAD-03 v1.5.
 
 ## 4. Arquitecto de Software
 
@@ -105,9 +105,10 @@ Construir los microservicios del flujo de valor 2: capturar el perfil conversand
 | BE-E2.H1 · MS-06 Solicitud de crédito: capturar y validar la solicitud de crédito | [SCRUM-37](https://coresystems-ia.atlassian.net/browse/SCRUM-37) | Como prospecto, quiero dar mis ingresos, actividad, monto, plazo y destino conversando, para no llenar formularios largos. | • Se validan formatos y rangos con las reglas de la línea en MS-08 Catálogo de productos<br>• La cédula se valida en el core a través de MS-04 Prospectos y consentimiento<br>• Se publica SolicitudConfirmada | CU 2.1.1.2, 2.1.1.3, 2.1.2.1 · MS-06 Solicitud de crédito (2.1.1.1 Captura conversacional la realiza MS-04 Prospectos y consentimiento) |
 | BE-E2.H2 · MS-02 Conversación: guardar el avance y retomar la conversación abandonada | [SCRUM-38](https://coresystems-ia.atlassian.net/browse/SCRUM-38) | Como prospecto, quiero retomar mi solicitud donde la dejé, para no repetir datos si me interrumpen. | • El avance se guarda en cada paso<br>• Una conversación sin actividad pasa a abandonada y se publica ConversacionAbandonada<br>• Al volver, July retoma desde el último paso y publica ConversacionRetomada | CU 2.1.2.2, 2.1.2.3 · MS-02 Conversación |
 | BE-E2.H3 · MS-07 Simulación financiera: simular la cuota, el total a pagar y comparar escenarios | [SCRUM-39](https://coresystems-ia.atlassian.net/browse/SCRUM-39) | Como prospecto, quiero ver mi cuota, la tabla de amortización y el total a pagar con distintos montos y plazos, para decidir con información clara. | • El cálculo usa aritmética decimal exacta<br>• La tasa y la versión vienen de MS-08 Catálogo de productos y se copian en la simulación<br>• Se pueden comparar al menos dos escenarios<br>• Se publica SimulacionCalculada | CU 2.2.1.1 a 2.2.1.3 · MS-07 Simulación financiera |
-| BE-E2.H4 · MS-08 Catálogo de productos: publicar el catálogo de líneas de crédito versionado | [SCRUM-40](https://coresystems-ia.atlassian.net/browse/SCRUM-40) | Como área de productos y crédito, quiero publicar líneas, tasas, plazos, montos y requisitos con una sola versión vigente, para que July siempre ofrezca condiciones correctas. | • Solo hay una versión vigente por línea<br>• Cada línea publica las palabras clave que usa MS-03 Comprensión del lenguaje para validar la intención<br>• Los requisitos por línea se pueden consultar desde la conversación<br>• Un cambio publica CatalogoPublicado | CU 2.2.2.1 a 2.2.2.3, 2.3.2.2 · MS-08 Catálogo de productos |
+| BE-E2.H4 · MS-08 Catálogo de productos: publicar el catálogo de líneas de crédito versionado | [SCRUM-40](https://coresystems-ia.atlassian.net/browse/SCRUM-40) | Como área de productos y crédito, quiero publicar líneas, tasas, plazos, montos y requisitos con una sola versión vigente, para que July siempre ofrezca condiciones correctas. | • Solo hay una versión vigente por línea<br>• La tasa no se edita en el catálogo: llega de la base de conocimiento y genera una versión nueva de la línea<br>• Cada línea publica las palabras clave que usa MS-03 Comprensión del lenguaje para validar la intención<br>• Los requisitos por línea se pueden consultar desde la conversación<br>• Un cambio publica CatalogoPublicado | CU 2.2.2.1 a 2.2.2.3, 2.3.2.2 · MS-08 Catálogo de productos |
 | BE-E2.H5 · MS-09 Precalificación: precalificar con reglas y explicar el resultado | [SCRUM-41](https://coresystems-ia.atlassian.net/browse/SCRUM-41) | Como prospecto, quiero saber si soy apto, a revisar o no apto y por qué, para entender mis opciones sin confundirlo con una aprobación. | • Evalúa capacidad de pago, edad, actividad y condición de socio con reglas versionadas<br>• El resultado guarda la versión de la regla y su explicación (LOPDP art. 20)<br>• A_REVISAR abre un caso para el Comité de crédito<br>• Se publica PrecalificacionEmitida | CU 2.3.1.1 a 2.3.1.3, 2.3.2.1 · MS-09 Precalificación |
 | BE-E2.H6 · MS-10 Agenda y citas: agendar la cita en una agencia | [SCRUM-42](https://coresystems-ia.atlassian.net/browse/SCRUM-42) | Como prospecto, quiero reservar una cita en la agencia más cercana, para presentar mis documentos con un asesor. | • Usa los horarios que publica el Personal de agencia<br>• Se puede reservar, confirmar y reprogramar<br>• Se publican CitaReservada y CitaReprogramada | CU 2.3.2.3 · MS-10 Agenda y citas |
+| BE-E2.H7 · MS-02 Conversación: proponer, aprobar y publicar valores de la base de conocimiento | [SCRUM-94](https://coresystems-ia.atlassian.net/browse/SCRUM-94) | Como administrador del asistente, quiero proponer un valor que cambió por una regulación y que el área de productos y crédito lo apruebe, para que July responda y simule con el valor vigente. | • La propuesta no cambia lo que July responde hasta que se aprueba<br>• Quien aprueba no puede ser quien propone<br>• Al aprobar queda una versión nueva y la anterior se conserva<br>• Al rechazar sigue vigente el valor anterior<br>• Se publica ValorPublicado y MS-13 avisa a quien debe aprobar | CU 2.2.2.2 (A10 y A11 del flujo 2) · MS-02 Conversación |
 
 ### BE-E3 · Flujo 3: entrega, seguimiento y trazabilidad (MS-11 a MS-14) ([SCRUM-10](https://coresystems-ia.atlassian.net/browse/SCRUM-10))
 
@@ -237,7 +238,7 @@ Construir el panel de los colaboradores en Angular 21 con Angular Material, a tr
 | FE-E2.H2 · Bandeja del asesor con la ficha del lead | [SCRUM-75](https://coresystems-ia.atlassian.net/browse/SCRUM-75) | Como asesor comercial, quiero ver mis leads asignados con su prioridad, ficha e historial, para preparar la llamada. | • La ficha distingue datos declarados de verificados<br>• Se ordena por prioridad y por plazo de atención<br>• Muestra el estado de sincronización con el CRM | CU 3.1.1.1 a 3.2.1.2 · Microservicios: MS-11 Entrega de oportunidades, MS-12 Asignación y seguimiento, MS-13 Notificaciones |
 | FE-E2.H3 · Tomar la conversación con su historial | [SCRUM-76](https://coresystems-ia.atlassian.net/browse/SCRUM-76) | Como asesor comercial, quiero tomar la conversación del prospecto viendo todo lo que habló con July, para no hacerle repetir nada. | • El asesor ve el historial de WhatsApp y del widget<br>• Al tomarla July deja de responder<br>• El prospecto ve que lo atiende una persona | CU 3.2.1.3 · Microservicios: MS-02 Conversación |
 | FE-E2.H4 · Seguimiento, citas y cierre | [SCRUM-77](https://coresystems-ia.atlassian.net/browse/SCRUM-77) | Como asesor comercial, quiero registrar recordatorios, confirmar citas y cerrar el lead, para llevar el control de mis oportunidades. | • Se confirman y reprograman citas<br>• Se registra el cierre con su motivo<br>• El cambio de estado se refleja en el CRM | CU 3.2.2.1 a 3.2.2.3 · Microservicios: MS-05 Leads, MS-10 Agenda y citas, MS-12 Asignación y seguimiento |
-| FE-E2.H5 · Pantallas de configuración | [SCRUM-78](https://coresystems-ia.atlassian.net/browse/SCRUM-78) | Como administrador del asistente, quiero publicar guiones, plantillas, catálogo y reglas desde el panel, para ajustar July sin programar. | • Cada configuración se publica como nueva versión<br>• Se ve qué versión está vigente<br>• Solo los roles dueños pueden publicar | SA-20 a SA-23, CAP-03 capacidad 4.1 |
+| FE-E2.H5 · Pantallas de configuración | [SCRUM-78](https://coresystems-ia.atlassian.net/browse/SCRUM-78) | Como administrador del asistente, quiero publicar guiones, plantillas, catálogo y reglas desde el panel, para ajustar July sin programar. | • Cada configuración se publica como nueva versión<br>• Se ve qué versión está vigente<br>• Solo los roles dueños pueden publicar<br>• El Administrador del asistente consulta y propone valores de la base de conocimiento; el Área de productos y crédito aprueba o rechaza, y nadie aprueba lo que propuso | SA-20 a SA-23, CAP-03 capacidad 4.1, CU 2.2.2.2 |
 | FE-E2.H6 · Tablero del jefe comercial | [SCRUM-79](https://coresystems-ia.atlassian.net/browse/SCRUM-79) | Como jefe comercial, quiero ver el embudo, los leads sin atender y las fallas de sincronización con el CRM, para tomar decisiones a tiempo. | • Muestra el embudo por etapa<br>• Resalta los plazos de atención vencidos<br>• Lista las sincronizaciones fallidas con opción de reintento | CU 3.1.2.3 · MS-11 Entrega de oportunidades (sincronizaciones fallidas), MS-14 Auditoría y trazabilidad (embudo) |
 
 ## 9. UX-UI
@@ -284,6 +285,6 @@ Crear los tokens y componentes compartidos por el widget y el panel y asegurar l
 
 ## 10. Verificación
 
-- En Jira, `project = SCRUM AND issuetype = Epic` devuelve 17 épicas y `project = SCRUM AND issuetype = 10004 AND labels is not EMPTY` devuelve 70 historias, cada una con su épica padre y su etiqueta.
+- En Jira, `project = SCRUM AND issuetype = Epic` devuelve 17 épicas y `project = SCRUM AND issuetype = 10004 AND labels is not EMPTY` devuelve 71 historias, cada una con su épica padre y su etiqueta.
 - Cada historia de este documento enlaza a su clave de Jira y cada historia en Jira termina con su identificador `ROL-En.Hm · PLA-02`.
 - Cuando se agregue, quite o cambie una historia, se actualiza Jira y este documento en el mismo cambio, con nueva versión registrada en `Documentacion/README.md`.

@@ -317,7 +317,7 @@ def v2():
             elif d and d.group(1) in por_id:
                 if bloque[0]['sujeto'] != por_id[d.group(1)]['receptor']:
                     errores.append(f'Flujo {n} {encabezado[:30]}: empieza con «{bloque[0]["sujeto"]}» y el paso {d.group(1)} termina en «{por_id[d.group(1)]["receptor"]}»')
-            else:
+            elif 'se inicia aparte' not in encabezado:
                 errores.append(f'Flujo {n}: el alternativo «{encabezado[:40]}» no dice qué paso reemplaza')
             for a, b in zip(bloque, bloque[1:]):
                 if 'Fin.' not in a['texto'] and a['receptor'] != b['sujeto']:

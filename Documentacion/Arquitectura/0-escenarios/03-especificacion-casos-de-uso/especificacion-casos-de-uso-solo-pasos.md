@@ -1,6 +1,6 @@
 # Especificación de casos de uso · July · solo pasos
 
-**ID:** CU-09 · **Versión:** 2.2 · **Fecha:** 2026-12-01 · **Estado:** Borrador  
+**ID:** CU-09 · **Versión:** 2.3 · **Fecha:** 2026-12-23 · **Estado:** Borrador  
 **Deriva de:** CU-08 ([`especificaciones-casos-de-uso.md`](especificaciones-casos-de-uso.md))  
 
 Las tres especificaciones unificadas de CU-08, una por flujo de valor, solo con la oración de cada paso y el caso de nivel 3 que realiza. La descomposición en sujeto, método, entidad y relación está en CU-08.
@@ -294,6 +294,24 @@ Las tres especificaciones unificadas de CU-08, una por flujo de valor, solo con 
 | 80n | **July** consulta las fechas libres más cercanas al **Personal de agencia**. | 2.3.2.3 |
 | 81n | **Personal de agencia** devuelve los horarios libres más cercanos a **July**. | 2.3.2.3 |
 | 82n | **July** ofrece los horarios libres más cercanos al **Prospecto**. Continúa en el paso 81. | 2.3.2.3 |
+| | *A10 · Un valor cambia por una regulación o una condición (se inicia aparte, desde el panel)* | |
+| 1p | **Administrador del asistente** pide el valor vigente a **July**. | 2.2.2.2 |
+| 2p | **July** busca el valor vigente en el **Parámetro**. | 2.2.2.2 |
+| 3p | **Parámetro** devuelve el valor vigente a **July**. | 2.2.2.2 |
+| 4p | **July** devuelve el valor vigente al **Administrador del asistente**. | 2.2.2.2 |
+| 5p | **Administrador del asistente** propone el valor nuevo a **July**. | 2.2.2.2 |
+| 6p | **July** registra la propuesta en el **Parámetro**. | 2.2.2.2 |
+| 7p | **Parámetro** devuelve la versión pendiente a **July**. | 2.2.2.2 |
+| 8p | **July** envía la solicitud de aprobación al **Área de productos y crédito**. | 2.2.2.2 |
+| 9p | **Área de productos y crédito** aprueba el cambio ante **July**. | 2.2.2.2 |
+| 10p | **July** publica la versión aprobada en el **Parámetro**. | 2.2.2.2 |
+| 11p | **Parámetro** devuelve la versión vigente a **July**. | 2.2.2.2 |
+| 12p | **July** informa la publicación al **Administrador del asistente**. Fin. | 2.2.2.2 |
+| | *A11 · El Área de productos y crédito rechaza el cambio (reemplaza el paso 9p)* | |
+| 9q | **Área de productos y crédito** rechaza el cambio ante **July**. | 2.2.2.2 |
+| 10q | **July** descarta la versión pendiente en el **Parámetro**. | 2.2.2.2 |
+| 11q | **Parámetro** devuelve la confirmación a **July**. | 2.2.2.2 |
+| 12q | **July** informa el rechazo al **Administrador del asistente**. Fin. | 2.2.2.2 |
 
 ## Flujo 3 · Entrega, seguimiento y conversión
 

@@ -98,7 +98,7 @@ CREATE TABLE linea_credito_version (                           -- CLS-01 LineaCr
     publicado_por    UUID          NOT NULL REFERENCES colaborador (id_colaborador),
     publicado_en     TIMESTAMPTZ   NOT NULL DEFAULT now(),
     nombre           VARCHAR(120)  NOT NULL,
-    tasa             NUMERIC(7,4)  NOT NULL CHECK (tasa >= 0 AND tasa < 1),
+    tasa             NUMERIC(7,4)  NOT NULL CHECK (tasa >= 0 AND tasa < 1), -- copia de parametro tasa<Línea>
     monto_minimo     NUMERIC(14,2) NOT NULL CHECK (monto_minimo > 0),
     monto_maximo     NUMERIC(14,2) NOT NULL,
     seguro_tasa_mensual NUMERIC(7,4)  NOT NULL DEFAULT 0 CHECK (seguro_tasa_mensual >= 0),  -- PROPUESTA B-05
@@ -151,6 +151,34 @@ CREATE TABLE plantilla_opcion (                                -- PlantillaMensa
     texto        VARCHAR(120) NOT NULL,
     PRIMARY KEY (id_plantilla, orden)
 );
+
+CREATE TABLE parametro (                                       -- CLS-01 Parametro + Configuracion
+    id_parametro  UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
+    clave         VARCHAR(60)  NOT NULL,
+    valor         VARCHAR(200) NOT NULL,
+    version       VARCHAR(20)  NOT NULL,
+    vigente       BOOLEAN      NOT NULL DEFAULT FALSE,
+    publicado_por UUID         NOT NULL REFERENCES colaborador (id_colaborador),  -- quien propone
+    publicado_en  TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    aprobado_por  UUID         REFERENCES colaborador (id_colaborador),
+    CONSTRAINT uq_parametro_version UNIQUE (clave, version),
+    CONSTRAINT ck_parametro_aprobado CHECK (NOT vigente OR aprobado_por IS NOT NULL),
+    CONSTRAINT ck_parametro_dos_personas CHECK (aprobado_por <> publicado_por)
+);
+CREATE UNIQUE INDEX ux_parametro_vigente ON parametro (clave) WHERE vigente;
+
+-- Lo aprobado es historial: su valor no cambia ni se borra (lo pendiente sí se puede descartar).
+CREATE FUNCTION fn_parametro_aprobado() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    IF OLD.aprobado_por IS NOT NULL AND (TG_OP = 'DELETE'
+        OR (NEW.clave, NEW.valor, NEW.version, NEW.publicado_por, NEW.aprobado_por)
+           IS DISTINCT FROM (OLD.clave, OLD.valor, OLD.version, OLD.publicado_por, OLD.aprobado_por)) THEN
+        RAISE EXCEPTION 'Un parámetro aprobado no se modifica ni se borra';
+    END IF;
+    RETURN CASE WHEN TG_OP = 'DELETE' THEN OLD ELSE NEW END;
+END $$;
+CREATE TRIGGER tg_parametro_aprobado BEFORE UPDATE OR DELETE ON parametro
+    FOR EACH ROW EXECUTE FUNCTION fn_parametro_aprobado();
 
 CREATE TABLE regla_negocio (                                   -- CLS-01 ReglaNegocio + Configuracion
     id_regla      UUID        PRIMARY KEY DEFAULT gen_random_uuid(),

@@ -588,7 +588,7 @@ De **cada capacidad de nivel 3** a los atributos que crea, lee o actualiza: de d
 <a id="a10"></a>
 ## 10 · 🗄️ Modelo de datos
 
-Las clases «entidad» del diccionario llevadas a **tablas**, guiadas por el linaje: 26 tablas con sus claves, restricciones y bitácora encadenada. El DDL es la referencia lógica (probado en PostgreSQL 16); en July cada tabla vive en el esquema de Oracle de su microservicio.
+Las clases «entidad» del diccionario llevadas a **tablas**, guiadas por el linaje: 27 tablas con sus claves, restricciones y bitácora encadenada. El DDL es la referencia lógica (probado en PostgreSQL 16); en July cada tabla vive en el esquema de Oracle de su microservicio.
 
 ![Modelo de datos de July](Documentacion/Arquitectura/1-vista-logica/10-modelo-de-datos/modelo-de-datos-july.png)
 

@@ -1,6 +1,6 @@
 # Casos de uso de July por flujo de valor
 
-**ID:** CU-06 · **Versión:** 1.3 · **Fecha:** 2026-12-01 · **Estado:** Borrador  
+**ID:** CU-06 · **Versión:** 1.4 · **Fecha:** 2026-12-23 · **Estado:** Borrador  
 **Deriva de:** CU-03 a CU-05 (diagramas de draw.io por flujo de valor)  
 **Especificación completa:** [CU-08](../03-especificacion-casos-de-uso/especificaciones-casos-de-uso.md)
 
@@ -83,7 +83,7 @@ Actor principal: **Prospecto**. Archivo: `casos-de-uso-flujo-02-….drawio`.
 | Nivel 3 | Caso de uso | Actores externos |
 |---|---|---|
 | 2.2.2.1 | Consultar el catálogo de líneas | Área de productos y crédito |
-| 2.2.2.2 | Consultar tasas y plazos por línea | Área de productos y crédito |
+| 2.2.2.2 | Consultar tasas y plazos por línea | Área de productos y crédito, Administrador del asistente |
 | 2.2.2.3 | Consultar requisitos por línea | Área de productos y crédito |
 
 ### Nivel 1 · 2.3 Obtener la precalificación (etapa Precalificación)

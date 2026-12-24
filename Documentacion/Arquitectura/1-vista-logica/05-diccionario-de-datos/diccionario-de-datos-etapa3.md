@@ -3,12 +3,12 @@
 | Campo | Valor |
 |---|---|
 | **ID** | CLS-01 |
-| **Versión** | 3.3 |
-| **Fecha** | 2026-12-01 |
+| **Versión** | 3.4 |
+| **Fecha** | 2026-12-23 |
 | **Deriva de** | [DOM-01 · Modelo de dominio](../04-modelo-de-dominio/modelo-de-dominio-etapa3.drawio) y [CU-08 · Especificaciones de casos de uso](../../0-escenarios/03-especificacion-casos-de-uso/especificaciones-casos-de-uso.md). Se alinea con [ROB-01 · Diagramas de robustez](../08-diagrama-de-robustez/diagramas-de-robustez-etapa3.drawio), de donde toma la capa de análisis de cada clase y el control que invoca cada método (alineación, no derivación: ver el índice) |
 | **Estado** | Borrador |
 
-Diccionario de datos del asistente July (Cooperativa Padre Julián Lorente): 18 clases, 53 métodos y 41 relaciones, repartidas en las tres capas de análisis que muestran ROB-01 y SEC-01: borde, control y entidad. Cada clase es un concepto del modelo de dominio o una clase del sistema; cada método es el verbo de un paso de CU-08, en la clase de su receptor; y cada relación sale de una pareja sujeto → receptor o de un concepto del dominio. La tabla de resumen está al final ([ir](#7-tabla-de-resumen)).
+Diccionario de datos del asistente July (Cooperativa Padre Julián Lorente): 19 clases, 61 métodos y 44 relaciones, repartidas en las tres capas de análisis que muestran ROB-01 y SEC-01: borde, control y entidad. Cada clase es un concepto del modelo de dominio o una clase del sistema; cada método es el verbo de un paso de CU-08, en la clase de su receptor; y cada relación sale de una pareja sujeto → receptor o de un concepto del dominio. La tabla de resumen está al final ([ir](#7-tabla-de-resumen)).
 
 ## Contenido
 
@@ -30,14 +30,14 @@ El diccionario no consolida ni traduce nombres: toma de CU-08 los métodos tal c
 | 2 | **El método es de la clase del receptor**, con el sustantivo como parámetro. | «**July** consulta la condición de socio del prospecto al **Sistema core**» | `SistemaCore.consultarSocio(prospecto)` |
 | 3 | **Un retorno no es un método.** «**X** devuelve … a **Y**» es la salida del método del paso que lo llamó. | «**Sistema core** devuelve la condición de socio … a **July**» | Salida `CondicionSocio` de `consultarSocio()` |
 | 4 | **Los verbos sinónimos son un solo método.** Escribir, notificar, entregar, aceptar, pedir o confirmar a July es siempre `July.atender(mensaje)`; responder, mostrar, avisar, informar u ofrecer a una persona es siempre `recibir(mensaje)`. | 42 pasos «… a **July**» de personas: 34 del Prospecto, 6 del Asesor comercial y 2 de los colaboradores | `July.atender(mensaje)` |
-| 5 | **Lo que comparten varias clases se generaliza solo si comparten datos.** `Configuracion` reúne lo que se publica por versiones (`LineaCredito`, `PlantillaMensaje`, `ReglaNegocio`) y `AsesorComercial` es un `Colaborador`. El prospecto y los colaboradores no comparten datos, así que cada uno tiene su propio `recibir(mensaje)`. | Las tres configuraciones tienen `version`, `vigente` y `publicadoPor` | `Configuracion` |
+| 5 | **Lo que comparten varias clases se generaliza solo si comparten datos.** `Configuracion` reúne lo que se publica por versiones (`LineaCredito`, `PlantillaMensaje`, `ReglaNegocio`, `Parametro`) y `AsesorComercial` es un `Colaborador`. El prospecto y los colaboradores no comparten datos, así que cada uno tiene su propio `recibir(mensaje)`. | Las tres configuraciones tienen `version`, `vigente` y `publicadoPor` | `Configuracion` |
 | 6 | **Un actor de configuración es un `Colaborador` con su rol.** Equipo de marketing, Administrador del asistente, Área de productos y crédito, Comité de crédito, Jefe comercial, Personal de agencia y Delegado de protección de datos son instancias de `Colaborador`; el Asesor comercial tiene clase propia porque el enrutamiento necesita su carga. | «**July** consulta las reglas de precalificación vigentes al **Comité de crédito**» | `Colaborador.consultarPublicacion(tipo)` |
 | 7 | **Un sistema externo responde con el retorno de su método,** y sus fallas y reintentos quedan dentro de ese método. | Flujo 3, A3: el CRM falla tras los reintentos | `CRMCooperativa.sincronizarLead()` |
 | 8 | **Lo que es 1 a 1 con otra clase es atributo suyo.** El consentimiento y la condición de socio son del `Prospecto`; la precalificación y el caso de revisión, de la `SolicitudCredito`; el origen y el token de sesión, de la `Conversacion`. | «**July** registra el consentimiento aceptado en el **Prospecto**» | `Prospecto.consentimientoAceptado` |
 | 9 | **Cada pareja sujeto → receptor es una relación.** Si no hay ya una asociación o composición entre las dos clases, es una dependencia «llama» hacia la clase dueña del método. | `Prospecto` → `Canal` (flujo 1, paso 1) | Relación 24 |
-| 10 | **Los efectos de composición se declaran.** Cuando un método cambia también el estado de otra clase, ese cambio no tiene paso propio (CU-08 no tiene pasos internos). Son cuatro: `SolicitudCredito.iniciar()` pasa el lead a EN_CAPTURA (F2: 2); `SolicitudCredito.precalificar()`, a PRECALIFICADO (F2: 68); `Lead.actualizarEstado()` cierra la conversación (F3: 51); y `Conversacion.registrarMensaje()` crea el `Prospecto` con su teléfono con el primer mensaje (F1: 5). SEC-01 los muestra como nota junto al mensaje que los provoca, y SAD-03 los implementa como eventos entre microservicios (por ejemplo, `PrecalificacionEmitida` → MS-05). | «**July** precalifica la solicitud con las reglas en la **Solicitud de crédito**» | Efecto sobre `Lead.estado` |
+| 10 | **Los efectos de composición se declaran.** Cuando un método cambia también el estado de otra clase, ese cambio no tiene paso propio (CU-08 no tiene pasos internos). Son cinco: `SolicitudCredito.iniciar()` pasa el lead a EN_CAPTURA (F2: 2); `SolicitudCredito.precalificar()`, a PRECALIFICADO (F2: 68); `Lead.actualizarEstado()` cierra la conversación (F3: 51); `Parametro.publicar()` de una tasa publica la versión de la línea que la usa (F2: 10p); y `Conversacion.registrarMensaje()` crea el `Prospecto` con su teléfono con el primer mensaje (F1: 5). SEC-01 los muestra como nota junto al mensaje que los provoca, y SAD-03 los implementa como eventos entre microservicios (por ejemplo, `PrecalificacionEmitida` → MS-05). | «**July** precalifica la solicitud con las reglas en la **Solicitud de crédito**» | Efecto sobre `Lead.estado` |
 
-Resultado: 18 clases (una abstracta), 53 métodos y 41 relaciones, para 186 llamadas y 100 retornos de CU-08. Frente a la versión 2.3 (15 clases y 55 métodos consolidados desde 46 entidades y 185 métodos), ya no hay tabla de conversión: la sección [6](#6-trazabilidad-con-cu-08) es la correspondencia 1:1 paso → método.
+Resultado: 19 clases (una abstracta), 61 métodos y 44 relaciones, para 197 llamadas y 105 retornos de CU-08. Frente a la versión 2.3 (15 clases y 55 métodos consolidados desde 46 entidades y 185 métodos), ya no hay tabla de conversión: la sección [6](#6-trazabilidad-con-cu-08) es la correspondencia 1:1 paso → método.
 
 ## 2. Convenciones
 
@@ -152,6 +152,10 @@ Asistente virtual de la cooperativa: el sistema que se diseña. Es el único pun
 |---|---|---|---|---|
 | `atender()` | `mensaje: Mensaje` | `void` | Recibe todo mensaje que llega a July (del canal, del prospecto, del asesor o de un colaborador) y lo enruta al paso del flujo que corresponde. Si la firma de un webhook es inválida, responde con el error de integración (flujo 1, A3). | F1: 2, 4a, 13, 19, 25, 29, 19e, 25f, 27f, 35k · F2: 1, 7, 15, 25, 31, 15a, 19b, 21c, 31d, 31e, 37, 43, 45, 49, 53, 57, 61, 45g, 61i, 63, 73, 77, 81 · F3: 18, 25, 32, 36, 40, 46, 50, 32g |
 | `vencerPlazo()` | `plazo: TipoPlazo` | `void` | Lo dispara el vencimiento de un plazo sin respuesta: la respuesta del prospecto (abandono), la atención del asesor o el recordatorio de la cita. July sigue con el alternativo que corresponde. | F2: 24e · F3: 18d, 32e |
+| `consultarConocimiento()` | `clave: String` | `String` | Devuelve el valor vigente de un parámetro de la base de conocimiento. | F2: 1p |
+| `proponerCambio()` | `clave: String, valor: String` | `void` | Recibe el valor nuevo que propone el Administrador del asistente y pide su aprobación. | F2: 5p |
+| `aprobarCambio()` | `parametro: Parametro, aprobador: Colaborador` | `void` | Recibe la aprobación del Área de productos y crédito y publica la versión. | F2: 9p |
+| `rechazarCambio()` | `parametro: Parametro` | `void` | Recibe el rechazo, descarta la versión pendiente y avisa al Administrador. | F2: 9q |
 
 **Relaciones:**
 
@@ -171,6 +175,7 @@ Asistente virtual de la cooperativa: el sistema que se diseña. Es el único pun
 - **Dependencia** «llama» hacia `PlantillaMensaje` (relación 37): Compone plantillas y busca preguntas frecuentes.
 - **Dependencia** «llama» hacia `SistemaCore` (relación 38): `validarCedula()`, `consultarSocio()`.
 - **Dependencia** «llama» hacia `CRMCooperativa` (relación 39): `buscarLead()`, `sincronizarLead()`.
+- **Dependencia** «llama» hacia `Parametro` (relación 43): Consulta, propone, publica y descarta valores.
 
 #### Canal
 
@@ -584,7 +589,7 @@ Producto de crédito del catálogo que publica el Área de productos y crédito,
 |---|---|---|
 | `codigo` | `String` | Código de la línea. |
 | `nombre` | `String` | Nombre visible. |
-| `tasa` | `Decimal` | Tasa anual. |
+| `tasa` | `Decimal` | Tasa anual. Copia del parámetro vigente `tasa<Línea>`; no se edita en el catálogo. |
 | `plazos` | `List<Integer>` | Plazos permitidos en meses. |
 | `montoMinimo` | `Decimal` | Monto mínimo. |
 | `montoMaximo` | `Decimal` | Monto máximo. |
@@ -603,6 +608,7 @@ Producto de crédito del catálogo que publica el Área de productos y crédito,
 - **Asociación** (* — 1) desde `Lead` (relación 10): Línea del lead y de su solicitud.
 - **Generalización** hacia `Configuracion` (relación 14): La línea es configuración publicada.
 - **Dependencia** «llama» desde `July` (relación 36): Busca la línea, valida condiciones y pide requisitos.
+- **Dependencia** «usa» hacia `Parametro` (relación 44): La línea toma su tasa del parámetro vigente.
 
 #### PlantillaMensaje
 
@@ -644,6 +650,30 @@ Sin métodos propios (los hereda de su superclase).
 - **Generalización** hacia `Configuracion` (relación 16): La regla es configuración publicada.
 - **Dependencia** «usa» desde `Lead` (relación 17): Criterios de prioridad y reglas de enrutamiento.
 - **Dependencia** «usa» desde `SolicitudCredito` (relación 18): Reglas de precalificación.
+
+#### Parametro
+
+**Naturaleza:** «entidad» · **Categoría:** Configuración · hereda de `Configuracion`  
+Valor que cambia con las regulaciones o las condiciones de un producto (tasa, monto, costo, horario), publicado por versiones. Lo propone el Administrador del asistente y lo aprueba el Área de productos y crédito.
+
+| Atributo | Tipo | Descripción |
+|---|---|---|
+| `clave` | `String` | Nombre del valor, como lo citan las plantillas (`tasaConsumo`). |
+| `valor` | `String` | Valor de esa versión. |
+| `aprobadoPor` | `UUID [0..1]` | Colaborador que aprobó; vacío mientras está pendiente. |
+
+| Método | Entrada | Salida | Qué hace | Pasos de CU-08 |
+|---|---|---|---|---|
+| `buscarVigente()` | `clave: String` | `Parametro \| null` | «estático» Devuelve la versión vigente del parámetro, o null. | F2: 2p |
+| `proponer()` | `clave: String, valor: String` | `Parametro` | «estático» Crea una versión pendiente de aprobación; la vigente sigue rigiendo. | F2: 6p |
+| `publicar()` | `aprobador: Colaborador` | `void` | Hace vigente la versión, deja sin vigencia la anterior y guarda quién aprobó. | F2: 10p |
+| `descartar()` | — | `void` | Descarta la versión pendiente sin tocar la vigente. | F2: 10q |
+
+**Relaciones:**
+
+- **Generalización** hacia `Configuracion` (relación 42): El parámetro es configuración publicada.
+- **Dependencia** «llama» desde `July` (relación 43): Consulta, propone, publica y descarta valores.
+- **Dependencia** «usa» desde `LineaCredito` (relación 44): La línea toma su tasa del parámetro vigente.
 
 ## 5. Relaciones
 
@@ -697,12 +727,15 @@ Sin métodos propios (los hereda de su superclase).
 | 39 | `July` | Dependencia | `CRMCooperativa` | «llama» | → | `buscarLead()`, `sincronizarLead()`. |
 | 40 | `Colaborador` | Dependencia | `PanelCooperativa` | «usa» | → | El colaborador trabaja en el panel: bandejas, avisos y agenda. |
 | 41 | `July` | Dependencia | `PanelCooperativa` | «usa» | → | July publica ahí los avisos, las fichas y los leads. |
+| 42 | `Parametro` | Generalización | `Configuracion` | — | — | El parámetro es configuración publicada. |
+| 43 | `July` | Dependencia | `Parametro` | «llama» | → | Consulta, propone, publica y descarta valores. |
+| 44 | `LineaCredito` | Dependencia | `Parametro` | «usa» | → | La línea toma su tasa del parámetro vigente. |
 
 Navegación: → de origen a destino; ← de destino a origen; ↔ en ambos sentidos. Cada extremo navegable es un atributo de la clase que lo recorre.
 
 ### Controles de robustez y el método que invocan
 
-ROB-01 dibuja **51 controles**, uno por acción de July. July no es uno más: el control «Atender mensaje» (`July.atender()`) recibe cada mensaje y coordina a los demás, y cada uno de los otros 50 delega en el método de la clase borde o entidad que lo implementa. Por eso el modelo tiene una sola clase «control»: los controles de robustez no son clases, son el punto del flujo en el que July llama a un método. En CLS-02 cada método lleva anotado con ◂ el control que lo invoca.
+ROB-01 dibuja **59 controles**, uno por acción de July. July no es uno más: el control «Atender mensaje» (`July.atender()`) recibe cada mensaje y coordina a los demás, y cada uno de los otros 58 delega en el método de la clase borde o entidad que lo implementa. Por eso el modelo tiene una sola clase «control»: los controles de robustez no son clases, son el punto del flujo en el que July llama a un método. En CLS-02 cada método lleva anotado con ◂ el control que lo invoca.
 
 | Control de ROB-01 | Método de CLS-02 | Capa y clase que lo implementa | Flujos |
 |---|---|---|---|
@@ -759,6 +792,14 @@ ROB-01 dibuja **51 controles**, uno por acción de July. July no es uno más: el
 | Reprogramar cita | `Cita.reprogramar()` | «entidad» `Cita` | F3 |
 
 Dos métodos de `Canal` no tienen control porque no los llama July sino el actor, directamente sobre el borde: `recibir(mensaje)`, cuando el prospecto escribe por WhatsApp o por el widget (F1: 1, 3a), y `abrirSesion(paginaOrigen)`, cuando abre el widget web (F1: 1a). Los 53 métodos del diccionario son, entonces, 51 con control más estos dos.
+| Consultar valor vigente | `July.consultarConocimiento()` | «control» `July` | F2 |
+| Proponer cambio | `July.proponerCambio()` | «control» `July` | F2 |
+| Aprobar cambio | `July.aprobarCambio()` | «control» `July` | F2 |
+| Rechazar cambio | `July.rechazarCambio()` | «control» `July` | F2 |
+| Buscar valor vigente | `Parametro.buscarVigente()` | «entidad» `Parametro` | F2 |
+| Registrar propuesta | `Parametro.proponer()` | «entidad» `Parametro` | F2 |
+| Publicar versión | `Parametro.publicar()` | «entidad» `Parametro` | F2 |
+| Descartar propuesta | `Parametro.descartar()` | «entidad» `Parametro` | F2 |
 
 ## 6. Trazabilidad con CU-08
 
@@ -772,9 +813,10 @@ Cada pareja de clases que aparece en la columna «Relación» de una llamada de 
 | `Canal` | `July` | `July` | 23 | 1·2, 1·4a (2) |
 | `July` | `Canal` | `Canal` | 25 | 1·3, 1·11, 1·5a, 1·13d, 2·29e, 3·30, 3·37e (7) |
 | `July` | `Conversacion` | `Conversacion` | 31 | 1·5, 1·7, 1·7b, 1·11d, 1·28f, 2·10, 2·20, 2·34 … (11) |
-| `July` | `Colaborador` | `Colaborador` | 30 | 1·9, 1·14, 1·22, 1·22e, 1·38k, 2·54, 2·64, 2·78 … (18) |
+| `July` | `Colaborador` | `Colaborador` | 30 | 1·9, 1·14, 1·22, 1·22e, 1·38k, 2·54, 2·64, 2·78 … (21) |
 | `Canal` | `Prospecto` | `Prospecto` | 26 | 1·12, 1·14d, 2·30e, 3·31, 3·38e (5) |
 | `Prospecto` | `July` | `July` | 21 | 1·13, 1·19, 1·25, 1·29, 1·19e, 1·25f, 1·35k, 2·1 … (34) |
+| `July` | `Parametro` | `Parametro` | 43 | 2·2p, 2·6p, 2·10p, 2·10q (4) |
 | `July` | `PlantillaMensaje` | `PlantillaMensaje` | 37 | 1·16, 1·26h, 2·27e, 3·28, 3·35e (5) |
 | `July` | `Prospecto` | `Prospecto` | 29 | 1·18, 1·20, 1·24, 1·28, 1·34, 1·20e, 1·24e, 1·28g … (36) |
 | `July` | `LineaCredito` | `LineaCredito` | 36 | 1·26, 2·40f, 2·74 (3) |
@@ -788,11 +830,11 @@ Cada pareja de clases que aparece en la columna «Relación» de una llamada de 
 | `July` | `Cita` | `Cita` | 35 | 2·82, 3·26, 3·33, 3·37, 3·35g (5) |
 | `July` | `CRMCooperativa` | `CRMCooperativa` | 39 | 3·7, 3·9, 3·53 (3) |
 | `Prospecto` | `AsesorComercial` | `Colaborador` | 27 | 3·24 (1) |
-| `Colaborador` | `July` | `July` | 22 | 3·36, 3·46 (2) |
+| `Colaborador` | `July` | `July` | 22 | 3·36, 3·46, 2·1p, 2·5p, 2·9p, 2·9q (6) |
 
 ### 6.2 Paso → método
 
-Las 186 llamadas de CU-08, en orden. Los 100 retornos no tienen método: son la salida del método que los provoca (regla 3).
+Las 197 llamadas de CU-08, en orden. Los 105 retornos no tienen método: son la salida del método que los provoca (regla 3).
 
 **Flujo 1 · Atracción y primer contacto**
 
@@ -938,6 +980,17 @@ Las 186 llamadas de CU-08, en orden. Los 100 retornos no tienen método: son la 
 | 74l | `Prospecto.recibir(mensaje)` | `Prospecto` | `July` |
 | 80n | `Colaborador.consultarAgenda(agencia, desde, hasta)` | `Colaborador` | `July` |
 | 82n | `Prospecto.recibir(mensaje)` | `Prospecto` | `July` |
+| 1p | `July.consultarConocimiento(clave)` | `July` | `Colaborador` |
+| 2p | `Parametro.buscarVigente(clave)` | `Parametro` | `July` |
+| 5p | `July.proponerCambio(clave, valor)` | `July` | `Colaborador` |
+| 6p | `Parametro.proponer(clave, valor)` | `Parametro` | `July` |
+| 8p | `Colaborador.recibir(mensaje)` | `Colaborador` | `July` |
+| 9p | `July.aprobarCambio(parametro, aprobador)` | `July` | `Colaborador` |
+| 10p | `Parametro.publicar(aprobador)` | `Parametro` | `July` |
+| 12p | `Colaborador.recibir(mensaje)` | `Colaborador` | `July` |
+| 9q | `July.rechazarCambio(parametro)` | `July` | `Colaborador` |
+| 10q | `Parametro.descartar()` | `Parametro` | `July` |
+| 12q | `Colaborador.recibir(mensaje)` | `Colaborador` | `July` |
 
 **Flujo 3 · Entrega, seguimiento y conversión**
 
@@ -994,12 +1047,11 @@ Las 186 llamadas de CU-08, en orden. Los 100 retornos no tienen método: son la 
 | 33g | `Colaborador.consultarAgenda(agencia, desde, hasta)` | `Colaborador` | `July` |
 | 35g | `Cita.reprogramar(fechaHora)` | `Cita` | `July` |
 | 37g | `Prospecto.recibir(mensaje)` | `Prospecto` | `July` |
-
 ## 7. Tabla de resumen
 
 | Entidad | Descripción | Categoría | Atributos | Métodos (entrada → salida) | Relaciones (tipo → destino [multiplicidad]) | Naturaleza |
 |---|---|---|---|---|---|---|
-| [`July`](#july) | Asistente virtual de la cooperativa: el sistema que se diseña. | Control | `capacidadMaxima`: `Integer`<br>`tiempoRespuestaObjetivo`: `Duration`<br>`tiempoAbandono`: `Duration` | `atender(mensaje: Mensaje)` → `void`<br>`vencerPlazo(plazo: TipoPlazo)` → `void` | Dependencia ← Prospecto [«llama»]<br>Dependencia ← Colaborador [«llama»]<br>Dependencia ← Canal [«llama»]<br>Dependencia → Canal [«llama»]<br>Dependencia → Prospecto [«llama»]<br>Dependencia → Colaborador [«llama»]<br>Dependencia → Conversacion [«llama»]<br>Dependencia → Lead [«llama»]<br>Dependencia → SolicitudCredito [«llama»]<br>Dependencia → Simulacion [«llama»]<br>Dependencia → Cita [«llama»]<br>Dependencia → LineaCredito [«llama»]<br>Dependencia → PlantillaMensaje [«llama»]<br>Dependencia → SistemaCore [«llama»]<br>Dependencia → CRMCooperativa [«llama»]<br>Dependencia → PanelCooperativa [«usa»] | «control» |
+| [`July`](#july) | Asistente virtual de la cooperativa: el sistema que se diseña. | Control | `capacidadMaxima`: `Integer`<br>`tiempoRespuestaObjetivo`: `Duration`<br>`tiempoAbandono`: `Duration` | `atender(mensaje: Mensaje)` → `void`<br>`vencerPlazo(plazo: TipoPlazo)` → `void`<br>`consultarConocimiento(clave: String)` → `String`<br>`proponerCambio(clave: String, valor: String)` → `void`<br>`aprobarCambio(parametro: Parametro, aprobador: Colaborador)` → `void`<br>`rechazarCambio(parametro: Parametro)` → `void` | Dependencia ← Prospecto [«llama»]<br>Dependencia ← Colaborador [«llama»]<br>Dependencia ← Canal [«llama»]<br>Dependencia → Canal [«llama»]<br>Dependencia → Prospecto [«llama»]<br>Dependencia → Colaborador [«llama»]<br>Dependencia → Conversacion [«llama»]<br>Dependencia → Lead [«llama»]<br>Dependencia → SolicitudCredito [«llama»]<br>Dependencia → Simulacion [«llama»]<br>Dependencia → Cita [«llama»]<br>Dependencia → LineaCredito [«llama»]<br>Dependencia → PlantillaMensaje [«llama»]<br>Dependencia → SistemaCore [«llama»]<br>Dependencia → CRMCooperativa [«llama»]<br>Dependencia → PanelCooperativa [«usa»]<br>Dependencia → Parametro [«llama»] | «control» |
 | [`Canal`](#canal) | Canal digital por el que entra y sale la conversación: WhatsApp Business API o el widget web. | Sistema externo | `tipo`: `TipoCanal`<br>`credencial`: `String` | `recibir(mensaje: Mensaje)` → `void`<br>`verificarAutenticidad(mensaje: Mensaje)` → `Boolean`<br>`enviar(mensaje: Mensaje)` → `void`<br>`abrirSesion(paginaOrigen: String)` → `String` | Dependencia → July [«llama»]<br>Dependencia ← Prospecto [«llama»]<br>Dependencia ← July [«llama»]<br>Dependencia → Prospecto [«llama»] | «interfaz» |
 | [`SistemaCore`](#sistemacore) | Sistema transaccional de la cooperativa: fuente oficial de socios y de identidad. | Sistema externo | `urlServicio`: `String`<br>`tiempoMaximoRespuesta`: `Duration` | `validarCedula(cedula: String)` → `Boolean`<br>`consultarSocio(prospecto: Prospecto)` → `CondicionSocio` | Dependencia → Prospecto [«usa»]<br>Dependencia ← July [«llama»] | «interfaz» |
 | [`CRMCooperativa`](#crmcooperativa) | CRM comercial donde se registra el lead y se gestiona el embudo de ventas. | Sistema externo | `urlServicio`: `String`<br>`maxIntentos`: `Integer` | `buscarLead(cedula: String, telefono: String)` → `String \| null`<br>`sincronizarLead(lead: Lead)` → `String` | Dependencia → Lead [«usa»]<br>Dependencia ← July [«llama»] | «interfaz» |
@@ -1014,6 +1066,7 @@ Las 186 llamadas de CU-08, en orden. Los 100 retornos no tienen método: son la 
 | [`Simulacion`](#simulacion) | Un escenario de crédito: un monto a un plazo con su cuota y su costo. | Entidad de negocio | `idSimulacion`: `UUID`<br>`solicitud`: `SolicitudCredito`<br>`monto`: `Decimal`<br>`plazo`: `Integer`<br>`tasa`: `Decimal`<br>`cuotaMensual`: `Decimal`<br>`intereses`: `Decimal`<br>`seguros`: `Decimal`<br>`cargos`: `Decimal`<br>`totalPagar`: `Decimal` | `calcular(solicitud: SolicitudCredito, monto: Decimal, plazo: Integer)` → `Simulacion`<br>`generarTablaAmortizacion()` → `List<Map<String, Decimal>>`<br>`elegir()` → `void`<br>`sugerirAlternativa(capacidadPago: Decimal)` → `Simulacion` | Composición ← SolicitudCredito [1 — 0..*]<br>Asociación ← SolicitudCredito [0..1 — 0..1]<br>Dependencia ← July [«llama»] | «entidad» |
 | [`Cita`](#cita) | Cita del prospecto en una agencia, con su estado y su recordatorio. | Entidad de negocio | `idCita`: `UUID`<br>`lead`: `Lead`<br>`agencia`: `String`<br>`fechaHora`: `DateTime`<br>`estado`: `EstadoCita`<br>`fechaRecordatorio`: `DateTime [0..1]` | `reservar(lead: Lead, agencia: String, fechaHora: DateTime)` → `Cita`<br>`reprogramar(fechaHora: DateTime)` → `void`<br>`actualizarEstado(estado: EstadoCita)` → `void`<br>`programarRecordatorio(fecha: DateTime)` → `void` | Composición ← Lead [1 — 0..*]<br>Dependencia ← July [«llama»] | «entidad» |
 | [`Configuracion`](#configuracion) | Clase abstracta de lo que publica un colaborador por versiones y July solo lee: líneas de crédito, plantillas y reglas. | Configuración | `version`: `String`<br>`vigente`: `Boolean`<br>`publicadoPor`: `Colaborador` | — | Asociación → Colaborador [* — 1]<br>Generalización ← LineaCredito [—]<br>Generalización ← PlantillaMensaje [—]<br>Generalización ← ReglaNegocio [—] | «entidad» abstracta |
-| [`LineaCredito`](#lineacredito) | Producto de crédito del catálogo que publica el Área de productos y crédito, con sus condiciones y requisitos. | Configuración | `codigo`: `String`<br>`nombre`: `String`<br>`tasa`: `Decimal`<br>`plazos`: `List<Integer>`<br>`montoMinimo`: `Decimal`<br>`montoMaximo`: `Decimal`<br>`palabrasClave`: `List<String>`<br>`requisitos`: `List<String>`<br>`requisitosAfiliacion`: `List<String>` | `buscar(criterio: String)` → `LineaCredito \| null`<br>`validarCondiciones(monto: Decimal, plazo: Integer \| null)` → `String \| null`<br>`requisitosPara(condicion: CondicionSocio)` → `List<String>` | Asociación ← Lead [* — 1]<br>Generalización → Configuracion [—]<br>Dependencia ← July [«llama»] | «entidad» |
+| [`LineaCredito`](#lineacredito) | Producto de crédito del catálogo que publica el Área de productos y crédito, con sus condiciones y requisitos. | Configuración | `codigo`: `String`<br>`nombre`: `String`<br>`tasa`: `Decimal`<br>`plazos`: `List<Integer>`<br>`montoMinimo`: `Decimal`<br>`montoMaximo`: `Decimal`<br>`palabrasClave`: `List<String>`<br>`requisitos`: `List<String>`<br>`requisitosAfiliacion`: `List<String>` | `buscar(criterio: String)` → `LineaCredito \| null`<br>`validarCondiciones(monto: Decimal, plazo: Integer \| null)` → `String \| null`<br>`requisitosPara(condicion: CondicionSocio)` → `List<String>` | Asociación ← Lead [* — 1]<br>Generalización → Configuracion [—]<br>Dependencia ← July [«llama»]<br>Dependencia → Parametro [«usa»] | «entidad» |
 | [`PlantillaMensaje`](#plantillamensaje) | Contenido conversacional que publica el Administrador del asistente: guion de bienvenida, aviso de privacidad, menús, preguntas frecuentes y plantillas de retoma, recordatorio y reactivación. | Configuración | `tipo`: `TipoPlantilla`<br>`clave`: `String`<br>`texto`: `String`<br>`opciones`: `List<String>`<br>`plantillaProveedor`: `String [0..1]` | `componer(datos: Map<String, String>)` → `String`<br>`buscarRespuesta(texto: String)` → `PlantillaMensaje \| null` | Generalización → Configuracion [—]<br>Dependencia ← July [«llama»] | «entidad» |
+| [`Parametro`](#parametro) | Valor que cambia con las regulaciones o las condiciones de un producto (tasa, monto, costo, horario), publicado por versiones. Lo propone el Administrador del asistente y lo aprueba el Área de productos y crédito. | Configuración | `clave`: `String`<br>`valor`: `String`<br>`aprobadoPor`: `UUID [0..1]` | `buscarVigente(clave: String)` → `Parametro \| null`<br>`proponer(clave: String, valor: String)` → `Parametro`<br>`publicar(aprobador: Colaborador)` → `void`<br>`descartar()` → `void` | Generalización → Configuracion [—]<br>Dependencia ← July [«llama»]<br>Dependencia ← LineaCredito [«usa»] | «entidad» |
 | [`ReglaNegocio`](#reglanegocio) | Parámetros de decisión publicados por versiones: reglas de precalificación (Comité de crédito), criterios de prioridad y reglas de enrutamiento (Jefe comercial). | Configuración | `tipo`: `TipoRegla`<br>`parametros`: `Map<String, String>` | — | Generalización → Configuracion [—]<br>Dependencia ← Lead [«usa»]<br>Dependencia ← SolicitudCredito [«usa»] | «entidad» |

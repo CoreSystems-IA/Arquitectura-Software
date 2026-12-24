@@ -3,8 +3,8 @@
 | Campo | Valor |
 |---|---|
 | **ID** | DAT-01 |
-| **Versión** | 1.2 |
-| **Fecha** | 2026-12-01 |
+| **Versión** | 1.3 |
+| **Fecha** | 2026-12-23 |
 | **Estado** | Borrador |
 | **Deriva de** | [LIN-01 · Linaje de datos](../09-linaje-de-datos/linaje-de-datos-july.md), [CLS-01 · Diccionario de datos](../05-diccionario-de-datos/diccionario-de-datos-etapa3.md) (v3.3), [DOM-01 · Modelo de dominio](../04-modelo-de-dominio/modelo-de-dominio-etapa3.drawio) y las decisiones de datos de [REV-01, sección 5](../../../Complementarios/revisiones/revision-consistencia-etapa3.md) |
 | **Implementación** | [DAT-02 · Script DDL de referencia para PostgreSQL 16](modelo-de-datos-july.sql). El físico vigente es Oracle con un esquema por microservicio (SAD-05, SAD-03): el reparto está en la [sección 7.5](#75-reparto-por-esquema-de-oracle) y la traducción del DDL es el pendiente PO-09 de SAD-07 |
@@ -39,11 +39,11 @@
 
 | Elemento | Cantidad | Detalle |
 |---|---|---|
-| Tablas | 26 | 13 principales (las 12 clases «entidad» persistentes de CLS-01; `LineaCredito` se divide en identidad y versión), 10 tablas hijas de listas y mapas, 3 catálogos y registros nuevos (`agencia`, `campana`, `evento`) |
+| Tablas | 27 | 14 principales (las 13 clases «entidad» persistentes de CLS-01; `LineaCredito` se divide en identidad y versión), 10 tablas hijas de listas y mapas, 3 catálogos y registros nuevos (`agencia`, `campana`, `evento`) |
 | Tipos enumerados | 17 | 13 de CLS-01 y 4 nuevos de LIN-01 |
-| Claves foráneas | 39 | Las 12 asociaciones y composiciones de CLS-01, la generalización del asesor, las dependencias «usa» que el linaje pide guardar y las tablas hijas |
-| Restricciones `CHECK` con nombre | 28 | Invariantes de CLS-01 y puntos de control de LIN-01 |
-| Triggers | 6 | Bitácora encadenada e inalterable (3), configuración publicada inmutable (3) |
+| Claves foráneas | 41 | Las 12 asociaciones y composiciones de CLS-01, la generalización del asesor, las dependencias «usa» que el linaje pide guardar y las tablas hijas |
+| Restricciones `CHECK` con nombre | 30 | Invariantes de CLS-01 y puntos de control de LIN-01 |
+| Triggers | 7 | Bitácora encadenada e inalterable (3), configuración publicada inmutable (4) |
 | Vistas | 4 | Carga del asesor, línea vigente, regla vigente y ficha del lead |
 | Brechas de LIN-01 resueltas en el modelo | 9 de 10 | B-01 a B-08 y B-10; B-09 se resuelve en el panel, no en la base ([sección 4](#4-qué-incorpora-del-linaje)) |
 
@@ -566,7 +566,7 @@ Las tres tablas de configuración comparten `version VARCHAR(20)`, `vigente BOOL
 | Tabla | Columnas propias | Clave única | Origen | Linaje |
 |---|---|---|---|---|
 | `linea_credito` | `codigo` (PK) | — | `LineaCredito.codigo` | P · F-06 |
-| `linea_credito_version` | `id_linea_version` (PK), `linea_codigo` (FK), `nombre`, `tasa`, `monto_minimo`, `monto_maximo`, `seguro_tasa_mensual`, `cargos_fijos` | `(linea_codigo, version)`; una vigente por `linea_codigo` | `LineaCredito` + `Configuracion`; B-05 | P · F-06 (SA-21) |
+| `linea_credito_version` | `id_linea_version` (PK), `linea_codigo` (FK), `nombre`, `tasa` (copia de `parametro`), `monto_minimo`, `monto_maximo`, `seguro_tasa_mensual`, `cargos_fijos` | `(linea_codigo, version)`; una vigente por `linea_codigo` | `LineaCredito` + `Configuracion`; B-05 | P · F-06 (SA-21) |
 | `linea_plazo` | `plazo_meses` | `(id_linea_version, plazo_meses)` | `plazos` | P |
 | `linea_palabra_clave` | `palabra` | `(id_linea_version, palabra)` | `palabrasClave` | P |
 | `linea_requisito` | `tipo` (LINEA o AFILIACION), `orden`, `descripcion` | `(id_linea_version, tipo, orden)` | `requisitos`, `requisitosAfiliacion` | P |
@@ -574,6 +574,7 @@ Las tres tablas de configuración comparten `version VARCHAR(20)`, `vigente BOOL
 | `plantilla_opcion` | `orden`, `texto` | `(id_plantilla, orden)` | `opciones` | P |
 | `regla_negocio` | `id_regla` (PK), `tipo` | `(tipo, version)`; una vigente por `tipo` | `ReglaNegocio` + `Configuracion` | P · F-07 (SA-22), F-08 (SA-23) |
 | `regla_parametro` | `clave`, `valor` | `(id_regla, clave)` | `parametros` | P |
+| `parametro` | `id_parametro` (PK), `clave`, `valor`, `version`, `vigente`, `publicado_por`, `aprobado_por` | `(clave, version)`; una vigente por `clave`; vigente exige `aprobado_por`, distinto de `publicado_por` | `Parametro` + `Configuracion` | P · F-05 (SA-20, SA-21) |
 | `campana` | `codigo` (PK), `nombre`, `inicio`, `fin`, `vigente`, `publicado_por` | — | B-06 | P · F-11 |
 
 Parámetros esperados por tipo de regla (CLS-01): PRECALIFICACION: `porcentajeMaximoCuota`, `edadMinima`, `edadMaxima`. PRIORIDAD: condiciones de caliente, tibio y frío, `maxReactivaciones`. ENRUTAMIENTO: `cargaMaxima`, `plazoAtencion`.
@@ -629,6 +630,7 @@ Registro de solo inserción de cada cambio relevante (B-03), con el mensaje que 
 | `LineaCredito` | entidad | `linea_credito` + `linea_credito_version` + `linea_plazo` + `linea_palabra_clave` + `linea_requisito` |
 | `PlantillaMensaje` | entidad | `plantilla_mensaje` + `plantilla_opcion` |
 | `ReglaNegocio` | entidad | `regla_negocio` + `regla_parametro` |
+| `Parametro` | entidad | `parametro` |
 | `July` | control | No se persiste |
 | `Canal`, `SistemaCore`, `CRMCooperativa` | interfaz | No se persisten; su rastro queda en `mensaje.id_externo`, `prospecto.socio_consultado_en`, `lead.id_crm` |
 | `PanelCooperativa` | interfaz | No se persiste; lo que los colaboradores registran en él llega como `mensaje` con `id_colaborador_emisor` |
@@ -651,6 +653,7 @@ Registro de solo inserción de cada cambio relevante (B-03), con el mensaje que 
 | 12 `Configuracion` → `Colaborador` | * — 1 | `publicado_por` en `linea_credito_version`, `plantilla_mensaje` y `regla_negocio` |
 | 13 `AsesorComercial` ▷ `Colaborador` | Generalización | `asesor_comercial` comparte la clave y el rol (T3) |
 | 14 a 16 `LineaCredito`, `PlantillaMensaje`, `ReglaNegocio` ▷ `Configuracion` | Generalización | Columnas comunes en cada tabla (T4) |
+| 42 `Parametro` ▷ `Configuracion` | Generalización | Columnas comunes en `parametro` (T4) |
 | 17 `Lead` «usa» `ReglaNegocio` | Dependencia | Se guarda la versión usada (B-02): `lead.id_regla_prioridad`, `id_regla_enrutamiento` |
 | 18 `SolicitudCredito` «usa» `ReglaNegocio` | Dependencia | Se guarda la versión usada (B-02): `solicitud_credito.id_regla_precalificacion` |
 | 19 `SistemaCore` «usa» `Prospecto` | Dependencia | Sin FK; `prospecto.socio_consultado_en` |
@@ -685,7 +688,7 @@ Cada tabla queda en el esquema de su microservicio dueño (SAD-03, columna «Dat
 | Esquema | Microservicio | Tablas |
 |---|---|---|
 | `ms01` | MS-01 Canales | `campana` |
-| `ms02` | MS-02 Conversación | `conversacion`, `mensaje`, `mensaje_opcion`, `mensaje_adjunto`, `plantilla_mensaje`, `plantilla_opcion` |
+| `ms02` | MS-02 Conversación | `conversacion`, `mensaje`, `mensaje_opcion`, `mensaje_adjunto`, `plantilla_mensaje`, `plantilla_opcion`, `parametro` |
 | — | MS-03 Comprensión del lenguaje | Ninguna (sin estado) |
 | `ms04` | MS-04 Prospectos y consentimiento | `prospecto` |
 | `ms05` | MS-05 Leads | `lead` |
@@ -699,7 +702,7 @@ Cada tabla queda en el esquema de su microservicio dueño (SAD-03, columna «Dat
 | `ms13` | MS-13 Notificaciones | Registro de envíos (fuera de DAT-01) |
 | `ms14` | MS-14 Auditoría y trazabilidad | `evento` |
 
-**Claves foráneas que cruzan esquemas.** De las 39 claves foráneas de DAT-02, 24 unen tablas de servicios distintos. En Oracle se quedan como columna con el mismo nombre y tipo, **sin** restricción `FOREIGN KEY`; la integridad la mantiene el servicio con el identificador que recibe en el comando o en el evento:
+**Claves foráneas que cruzan esquemas.** De las 41 claves foráneas de DAT-02, 26 unen tablas de servicios distintos. En Oracle se quedan como columna con el mismo nombre y tipo, **sin** restricción `FOREIGN KEY`; la integridad la mantiene el servicio con el identificador que recibe en el comando o en el evento:
 
 | Referencia (tabla.columna → tabla) | Esquemas | Cómo se mantiene |
 |---|---|---|
@@ -776,7 +779,7 @@ Las 15 claves foráneas restantes unen tablas del mismo esquema y se conservan c
 
 El script DAT-02 se ejecutó en **PostgreSQL 16.14** (contenedor `postgres:16`) el 2026-11-12:
 
-1. **Creación:** el esquema `july` se crea sin errores: 26 tablas, 17 tipos enumerados, 39 claves foráneas, 28 restricciones `CHECK` con nombre, 6 triggers y 4 vistas.
+1. **Creación:** el esquema `july` se crea sin errores: 26 tablas, 17 tipos enumerados, 39 claves foráneas, 28 restricciones `CHECK` con nombre, 6 triggers y 4 vistas. La tabla `parametro` (versión 1.3) se añadió después y **no se ha ejecutado**.
 2. **Recorrido válido:** se cargó la configuración y un lead de punta a punta (flujo 1: prospecto, conversación con campaña, consentimiento, lead; flujo 2: solicitud, dos simulaciones, elección, precalificación APTO, cita; flujo 3: prioridad, CRM, asignación, traspaso, recordatorio, documentos, resolución, desembolso). `v_ficha_lead` devuelve el lead con su campaña, el origen de los ingresos, la versión de la regla («acta-12») y de la línea, y sin datos faltantes. `fn_evento_verificar()` devuelve 0 problemas.
 3. **19 casos inválidos, todos rechazados:** PERDIDO sin motivo; total a pagar que no suma; dos versiones vigentes de una línea; cambiar la tasa de una versión publicada; borrar una regla publicada; modificar, borrar y truncar la bitácora; prioridad con una regla de otro tipo; simulación elegida de otra solicitud; lead con un prospecto distinto al de su conversación; mensaje duplicado del proveedor; consentimiento sin versión del aviso; aviso que no es de privacidad; dato personal sin origen; asesor sin rol de asesor; confirmar una solicitud incompleta; plantilla de reactivación sin plantilla aprobada; evento con una capacidad que no es de nivel 3.
 4. **Cambio de versión permitido:** desactivar la versión vigente de una línea y publicar otra funciona, y `v_linea_vigente` devuelve la nueva.

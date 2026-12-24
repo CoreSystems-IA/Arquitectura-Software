@@ -3,8 +3,8 @@
 | Campo | Valor |
 |---|---|
 | **ID** | DOM-02 |
-| **Versión** | 2.0 |
-| **Fecha** | 2026-11-04 |
+| **Versión** | 2.1 |
+| **Fecha** | 2026-12-23 |
 | **Deriva de** | [DOM-01 · Diagrama del modelo de dominio](modelo-de-dominio-etapa3.drawio), [CU-08 · Especificaciones de casos de uso](../../0-escenarios/03-especificacion-casos-de-uso/especificaciones-casos-de-uso.md) |
 | **Estado** | Borrador |
 
@@ -36,6 +36,7 @@ Guía breve del modelo de dominio del asistente July (Cooperativa Padre Julián 
 | `LineaCredito` | Configuración | Producto del catálogo, con su tasa, plazos, montos y requisitos. | Participante «Línea de crédito» |
 | `PlantillaMensaje` | Configuración | Contenido conversacional: bienvenida, aviso de privacidad, menús, preguntas frecuentes y plantillas. | Participante «Plantilla de mensaje» |
 | `ReglaNegocio` | Configuración | Parámetros de precalificación, prioridad y enrutamiento. | Sustantivo de los pasos 64 (flujo 2), 1 y 13 (flujo 3) |
+| `Parametro` | Configuración | Valor que cambia con las regulaciones o condiciones (tasa, monto, costo, horario), con versión y aprobación. | Sustantivo de los pasos 1p a 10q (flujo 2) |
 
 ## 3. Asociaciones
 
@@ -57,6 +58,7 @@ Se leen en el sentido de la flecha del nombre. La multiplicidad va en el mismo o
 | `Colaborador` publica `LineaCredito` | Asociación | 1 — 0..* | Flujo 2, pasos 54 y 55: el Área de productos y crédito devuelve su catálogo | 12 |
 | `Colaborador` publica `PlantillaMensaje` | Asociación | 1 — 0..* | Flujo 1, pasos 14, 15, 22 y 23: el Administrador devuelve sus guiones y menús | 12 |
 | `Colaborador` publica `ReglaNegocio` | Asociación | 1 — 0..* | Flujo 2, pasos 64 y 65, y flujo 3, pasos 1, 2, 13 y 14 | 12 |
+| `Colaborador` publica `Parametro` | Asociación | 1 — 0..* | Flujo 2, pasos 5p a 12p: lo propone el Administrador y lo aprueba el Área de productos y crédito | 12 |
 
 **Generalización:** `AsesorComercial` es un `Colaborador` (relación 13 de CLS-01). Comparte con los demás colaboradores el nombre, el rol, la agencia y el correo, y suma lo que necesita el enrutamiento.
 
@@ -68,6 +70,7 @@ La columna «CLS-01» es el número de la relación en la sección 5 del diccion
 |---|---|---|---|---|
 | `Lead` | `ReglaNegocio` | Criterios de prioridad y reglas de enrutamiento. | Flujo 3, pasos 3 y 15 | 17 |
 | `SolicitudCredito` | `ReglaNegocio` | Reglas de precalificación. | Flujo 2, paso 68 | 18 |
+| `LineaCredito` | `Parametro` | La tasa de la línea. | Flujo 2, paso 10p | 44 |
 
 Las plantillas no tienen dependencia: las compone July (`PlantillaMensaje.componer(datos)`) y las envía por el canal; ninguna entidad del negocio las usa directamente.
 

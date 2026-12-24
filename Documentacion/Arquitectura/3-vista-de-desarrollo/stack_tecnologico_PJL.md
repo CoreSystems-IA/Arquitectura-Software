@@ -157,7 +157,7 @@ flowchart TB
 
 | Componente | Tecnología | Qué guarda | Dueño |
 |---|---|---|---|
-| Base transaccional | **Oracle Database** (19c o 23ai/26ai, la que tenga la cooperativa), con TDE | Las 26 tablas de DAT-01, un esquema por servicio; cédula y teléfono cifrados por columna | Cada microservicio, su esquema (C3 de SAD-03) |
+| Base transaccional | **Oracle Database** (19c o 23ai/26ai, la que tenga la cooperativa), con TDE | Las 27 tablas de DAT-01, un esquema por servicio; cédula y teléfono cifrados por columna | Cada microservicio, su esquema (C3 de SAD-03) |
 | Búsqueda vectorial | Oracle AI Vector Search (tipo `VECTOR`, desde 23ai) | Preguntas frecuentes para MS-03 | MS-03 (lectura), MS-02 (publica) |
 | Trabajos programados | Tablas de Quartz.NET en un esquema propio de Oracle | Disparadores de los temporizadores | Plataforma |
 | Caché y deduplicación | Redis 7 | Deduplicación por `idExterno`, caché del catálogo | MS-01, MS-08 |
@@ -384,7 +384,7 @@ Si la cooperativa aprueba este documento, SAD-04 pasa a `Obsoleto` y hay que act
 | 15 | **OpenAPI 3.1 y AsyncAPI 3** | Negocio | Contratos legibles por máquina | Generados por ASP.NET Core; clientes de Angular, React y la app | K2 |
 | 16 | **RabbitMQ 4 + *outbox* en Oracle** | Negocio (N3) | Entrega fiable de eventos | Eventos de SAD-03 | SAD-03 (coreografía); *Enterprise Integration Patterns* |
 | 17 | **Quartz.NET** | Negocio (N3) | Trabajos programados en clúster sobre Oracle | Abandono, plazo de atención, recordatorios y reactivaciones | REV-01 (temporizador); CLS-01 (`tiempoAbandono`, `plazoAtencion`) |
-| 18 | **Oracle Database (19c o 23ai/26ai)** | Persistencia | Tecnología de la cooperativa; ya licenciada y administrada | Las 26 tablas de DAT-01, un esquema por servicio | R1; DAT-01; ISO/IEC 9075 |
+| 18 | **Oracle Database (19c o 23ai/26ai)** | Persistencia | Tecnología de la cooperativa; ya licenciada y administrada | Las 27 tablas de DAT-01, un esquema por servicio | R1; DAT-01; ISO/IEC 9075 |
 | 19 | **Oracle TDE y Data Redaction** | Persistencia | Cifrado en reposo y enmascaramiento nativos | *Tablespaces* de July cifrados; cédula y teléfono protegidos | LOPDP art. 37; ISO/IEC 27001:2022 controles 8.11 y 8.24 |
 | 20 | **Oracle AI Vector Search** | Persistencia | Búsqueda semántica sin otra base | Preguntas frecuentes de MS-03 | K1; P10 |
 | 21 | **Oracle RMAN (y Data Guard)** | Persistencia | Respaldo y recuperación nativos | Copias y recuperación a un punto en el tiempo | ISO/IEC 27001:2022 control 8.13 |
