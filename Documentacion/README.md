@@ -52,6 +52,7 @@ Documentacion/
     ├── informesROL/                           informes por rol (viewpoint) de cada integrante del equipo
     ├── prototipo/                             prototipo conversacional de July (web, sin dependencias)
     │   └── paneles/                           prototipo con el panel del cliente y el comercial separados
+    ├── ux-ui/                                textos, estructura de pantallas, tokens, componentes y accesibilidad
     ├── herramientas/                          utilidades para generar las imágenes de la documentación
     └── presentacion/                          guiones para presentar el proyecto
 ```
@@ -79,6 +80,7 @@ Documentacion/
 | `Complementarios/plantillas/` | Plantillas de documentos (SAD e informe por rol) | — |
 | `Complementarios/informesROL/` | Informes por rol (viewpoint) sobre la plantilla de informe por rol: uno por integrante, cada uno desde su vista | `INF` |
 | `Complementarios/prototipo/` | Prototipos funcionales del sistema, construidos desde la cadena de trazabilidad | `PRO` |
+| `Complementarios/ux-ui/` | Entregas de UX/UI: textos de July, estructura del panel, tokens de diseño, componentes y auditorías de accesibilidad | `UXI` |
 | `Complementarios/herramientas/` | Utilidades para producir los artefactos de la documentación (por ejemplo, exportar un `.drawio` a PNG) | `HER` |
 | `Complementarios/presentacion/` | Guiones y material para presentar el proyecto | `PRE` |
 
@@ -254,3 +256,4 @@ Documentacion/
 | 2026-12-24 | Tasa única: `LineaCredito.tasa` se toma del `Parametro` vigente (relación 44). CU-08, DOM-01, CLS-01, CLS-02, SEC-01, LIN-01, DAT-01, SAD-03, PLA-02 (SCRUM-40) y PLA-03 v0.5. |
 | 2026-12-24 | Cierre de huecos de trazabilidad de `Parametro`: SAD-03 (ficha y eventos de MS-02), DAT-01 y DAT-03 (27 tablas, con su PNG), SAD-05, portada, PLA-02 v1.4 (historia BE-E2.H7) y descripciones de este índice. |
 | 2026-12-24 | Nuevo PLA-05 (`Complementarios/planes/plan-trabajo-ux-ui.md`): plan de trabajo de UX/UI en la rama `Ux-Ui`. |
+| 2026-12-24 | Nueva carpeta `Complementarios/ux-ui/` (prefijo `UXI`) para las entregas de UX/UI. |
