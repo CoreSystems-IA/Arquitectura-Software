@@ -9,7 +9,8 @@ public interface IProspectoRepositorio
 
     Task<Prospecto?> BuscarPorTelefonoWhatsappAsync(string telefono, CancellationToken cancelacion);
 
-    void Agregar(Prospecto prospecto);
+    /// <summary>Agrega y guarda. <c>false</c> si otra petición ya creó ese identificador.</summary>
+    Task<bool> CrearAsync(Prospecto prospecto, CancellationToken cancelacion);
 
     /// <summary>Guarda los cambios y los eventos publicados, en la misma transacción.</summary>
     Task GuardarAsync(CancellationToken cancelacion);

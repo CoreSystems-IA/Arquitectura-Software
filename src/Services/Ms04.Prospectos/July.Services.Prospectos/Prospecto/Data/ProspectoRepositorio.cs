@@ -4,11 +4,14 @@ using July.Services.Prospectos.Models;
 using July.Services.Prospectos.Shared.Data;
 using July.Services.Shared.Enumeraciones;
 using Microsoft.EntityFrameworkCore;
+using Oracle.ManagedDataAccess.Client;
 
 namespace July.Services.Prospectos.Data;
 
 public sealed class ProspectoRepositorio(ProspectosDbContext contexto, CifradorColumna cifrador) : IProspectoRepositorio
 {
+    private const int RestriccionUnica = 1; // ORA-00001
+
     public Task<Prospecto?> ObtenerAsync(Guid idProspecto, CancellationToken cancelacion) =>
         contexto.Prospectos.SingleOrDefaultAsync(p => p.IdProspecto == idProspecto, cancelacion);
 
@@ -24,7 +27,21 @@ public sealed class ProspectoRepositorio(ProspectosDbContext contexto, CifradorC
             .FirstOrDefaultAsync(cancelacion);
     }
 
-    public void Agregar(Prospecto prospecto) => contexto.Prospectos.Add(prospecto);
+    public async Task<bool> CrearAsync(Prospecto prospecto, CancellationToken cancelacion)
+    {
+        contexto.Prospectos.Add(prospecto);
+        try
+        {
+            await contexto.SaveChangesAsync(cancelacion).ConfigureAwait(false);
+            return true;
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is OracleException { Number: RestriccionUnica })
+        {
+            // El alta rechazada seguiría pendiente.
+            contexto.ChangeTracker.Clear();
+            return false;
+        }
+    }
 
     public Task GuardarAsync(CancellationToken cancelacion) => contexto.SaveChangesAsync(cancelacion);
 }

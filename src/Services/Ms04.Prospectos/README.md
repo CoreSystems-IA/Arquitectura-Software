@@ -68,7 +68,7 @@ Clases de prueba: `ProspectoTests`, `ManejadoresTests`, `ValidadoresYCoreTests` 
 | `Prospecto.RegistrarIdentidad` | `Sin_consentimiento_no_se_registra…`, `Paso_16_…`, `Repetir_un_dato_del_core…`, `Con_otra_cedula…`, `Identidad_no_valida…`, `En_WhatsApp_el_telefono…` | CA2, CA3 |
 | `Prospecto.CompletarDesdeCore` | `Paso_31_…`, `La_edad_va_de_0_a_120`, `Solo_un_socio_tiene_fecha…` | CA4 |
 | `Formatos.EsCedula`, `EsCorreo`, `EsTelefono` | `La_cedula_exige…`, `El_correo_tiene…`, `El_telefono_es…` | CA3 |
-| `CrearProspectoManejador` | `Paso_5_crea…`, `Paso_5_WhatsApp_reutiliza…`, `Paso_5_un_telefono_escrito_en_la_web…` | CA1 |
+| `CrearProspectoManejador` | `Paso_5_crea…`, `Paso_5_WhatsApp_reutiliza…`, `Paso_5_un_telefono_escrito_en_la_web…`, `Paso_5_si_otra_peticion_gana_el_alta…`; I `Dos_altas_simultaneas…` | CA1 |
 | `RegistrarConsentimientoManejador` | `Paso_20_registra…`, `Repetir_la_respuesta_no_publica…`, `Paso_20e_…`, `Paso_36k_y_38k_…` | CA1 |
 | `RegistrarIdentidadManejador` | `Sin_consentimiento_no_se_piden…`, `Pasos_14_a_19_…`, `Sin_cedula_no_se_llama…`, `Paso_19c_…`, `Si_el_core_no_responde…`, `En_WhatsApp_otro_telefono…` | CA2, CA3 |
 | `ConsultarSocioManejador` | `Paso_30_y_31_…`, `Un_no_socio…`, `Paso_31i_…`, `Paso_30j_…`, `Si_quien_llama_cancela…` | CA2, CA4 |
@@ -78,7 +78,8 @@ Clases de prueba: `ProspectoTests`, `ManejadoresTests`, `ValidadoresYCoreTests` 
 | `IdentidadValidador` | `El_validador_de_identidad…` | CA3 |
 | `SistemaCoreSimulado` | `El_core_simulado_valida…`, `El_core_simulado_completa…` | CA3, CA4 |
 | Los cinco endpoints | `El_recorrido_completo…`, `Una_peticion_no_valida…`, `Un_prospecto_que_no_existe…`, `Sin_consentimiento_es_409…`, `Si_el_core_no_responde…`, `Sin_token_es_401…`, `MS09_solo_puede_leer`, `Los_endpoints_coinciden…` | CA1 a CA4 |
-| `ProspectoRepositorio.ObtenerAsync`, `Agregar`, `GuardarAsync` | `Todas_las_columnas…`, `Un_prospecto_sin_datos…`, `El_cambio_y_el_evento…` | CA1, CA5 |
+| `ProspectoRepositorio.ObtenerAsync`, `GuardarAsync` | `Todas_las_columnas…`, `Un_prospecto_sin_datos…`, `El_cambio_y_el_evento…` | CA1, CA5 |
+| `ProspectoRepositorio.CrearAsync` | `Dos_altas_simultaneas…` | CA1 |
 | `ProspectoRepositorio.BuscarPorTelefonoWhatsappAsync` | `Busca_por_telefono…` | CA5 |
 | `ProspectosDbContext` (cifrado, índice ciego, restricciones, migración) | `Cedula_telefono_nombres_y_correo_no_quedan_en_claro`, `El_indice_ciego_se_actualiza…`, `Las_restricciones_de_DAT_02…`, `La_migracion_queda_aplicada…` | CA5 |
 
@@ -90,4 +91,4 @@ Clases de prueba: `ProspectoTests`, `ManejadoresTests`, `ValidadoresYCoreTests` 
 - Se guarda `VERSION_AVISO` en lugar de la referencia a la plantilla de DAT-02 (B-02).
 - El teléfono de WhatsApp se guarda al crear el prospecto, antes del consentimiento (lo trae el canal; conciliar con R1).
 - El esquema usa `NVARCHAR2` en `ACTIVIDAD_REGISTRADA` y en las tablas `OUTBOX` e `INBOX`, con nombres de columna de la base común.
-- Sin control de concurrencia: dos altas simultáneas del mismo id dan 500 y el reintento lo resuelve.
+- Sin control de concurrencia en las actualizaciones (el alta simultánea del mismo id sí se resuelve).

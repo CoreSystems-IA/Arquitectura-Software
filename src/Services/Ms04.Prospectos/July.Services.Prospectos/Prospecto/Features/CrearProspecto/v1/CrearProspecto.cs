@@ -51,10 +51,11 @@ public sealed class CrearProspectoManejador(IProspectoRepositorio repositorio)
         if (prospecto is null)
         {
             prospecto = Prospecto.Crear(comando.IdProspecto, canal, comando.Telefono);
-            repositorio.Agregar(prospecto);
-
-            // shortcut: dos altas simultáneas del mismo id fallan con 500 y el reintento lo resuelve.
-            await repositorio.GuardarAsync(cancelacion).ConfigureAwait(false);
+            if (!await repositorio.CrearAsync(prospecto, cancelacion).ConfigureAwait(false))
+            {
+                prospecto = await repositorio.ObtenerAsync(comando.IdProspecto, cancelacion).ConfigureAwait(false)
+                    ?? throw new InvalidOperationException("El alta chocó, pero el prospecto no existe.");
+            }
         }
 
         return ProspectoDto.De(prospecto);

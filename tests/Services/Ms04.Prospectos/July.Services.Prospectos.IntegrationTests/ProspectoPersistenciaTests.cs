@@ -3,6 +3,7 @@ using July.BuildingBlocks.Persistence.Oracle;
 using July.Services.Prospectos.Contracts;
 using July.Services.Prospectos.Data;
 using July.Services.Prospectos.Dtos.V1;
+using July.Services.Prospectos.Features.CrearProspecto.V1;
 using July.Services.Prospectos.Models;
 using July.Services.Prospectos.Shared.Data;
 using July.Services.Prospectos.TestShared;
@@ -196,6 +197,44 @@ public sealed class ProspectoPersistenciaTests(OracleFixture oracle) : IAsyncLif
         (await ConAlcanceAsync(r => r.ObtenerAsync(otro.IdProspecto, Cancelacion))).Should().BeNull();
     }
 
+    [Fact]
+    public async Task Dos_altas_simultaneas_del_mismo_id_terminan_bien_y_dejan_una_fila()
+    {
+        var comando = new CrearProspectoComando(Guid.NewGuid(), TipoCanal.Web);
+        // Ninguna guarda hasta que las dos hayan leído nulo.
+        var ambas = new TaskCompletionSource();
+        var lecturas = 0;
+        var rechazadas = 0;
+
+        async Task<Guid> CrearAsync()
+        {
+            await using var alcance = _servicios.CreateAsyncScope();
+            var repositorio = new EsperaTrasLeer(
+                alcance.ServiceProvider.GetRequiredService<IProspectoRepositorio>(),
+                () =>
+                {
+                    if (Interlocked.Increment(ref lecturas) == 2)
+                    {
+                        ambas.SetResult();
+                    }
+
+                    return ambas.Task;
+                },
+                () => Interlocked.Increment(ref rechazadas)
+            );
+            var resultado = await new CrearProspectoManejador(repositorio).HandleAsync(comando, Cancelacion);
+            return resultado.Valor.IdProspecto;
+        }
+
+        var ids = await Task.WhenAll(CrearAsync(), CrearAsync());
+
+        ids.Should().Equal(comando.IdProspecto, comando.IdProspecto);
+        rechazadas.Should().Be(1);
+        await using var final = _servicios.CreateAsyncScope();
+        var contexto = final.ServiceProvider.GetRequiredService<ProspectosDbContext>();
+        (await contexto.Prospectos.CountAsync(p => p.IdProspecto == comando.IdProspecto, Cancelacion)).Should().Be(1);
+    }
+
     private static Prospecto Completo()
     {
         var prospecto = Datos.ConConsentimiento();
@@ -224,7 +263,7 @@ public sealed class ProspectoPersistenciaTests(OracleFixture oracle) : IAsyncLif
     {
         await using var alcance = _servicios.CreateAsyncScope();
         var repositorio = alcance.ServiceProvider.GetRequiredService<IProspectoRepositorio>();
-        repositorio.Agregar(prospecto);
+        alcance.ServiceProvider.GetRequiredService<ProspectosDbContext>().Prospectos.Add(prospecto);
         if (evento is not null)
         {
             await alcance.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(evento, Cancelacion);
@@ -247,5 +286,32 @@ public sealed class ProspectoPersistenciaTests(OracleFixture oracle) : IAsyncLif
         await using var alcance = _servicios.CreateAsyncScope();
         var contexto = alcance.ServiceProvider.GetRequiredService<ProspectosDbContext>();
         return await contexto.Outbox.AnyAsync(m => m.Id == id, Cancelacion);
+    }
+
+    private sealed class EsperaTrasLeer(IProspectoRepositorio real, Func<Task> esperar, Action rechazada)
+        : IProspectoRepositorio
+    {
+        public async Task<Prospecto?> ObtenerAsync(Guid idProspecto, CancellationToken cancelacion)
+        {
+            var leido = await real.ObtenerAsync(idProspecto, cancelacion);
+            await esperar();
+            return leido;
+        }
+
+        public Task<Prospecto?> BuscarPorTelefonoWhatsappAsync(string telefono, CancellationToken cancelacion) =>
+            real.BuscarPorTelefonoWhatsappAsync(telefono, cancelacion);
+
+        public async Task<bool> CrearAsync(Prospecto prospecto, CancellationToken cancelacion)
+        {
+            var creado = await real.CrearAsync(prospecto, cancelacion);
+            if (!creado)
+            {
+                rechazada();
+            }
+
+            return creado;
+        }
+
+        public Task GuardarAsync(CancellationToken cancelacion) => real.GuardarAsync(cancelacion);
     }
 }

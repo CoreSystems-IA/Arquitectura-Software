@@ -48,6 +48,17 @@ public class ManejadoresTests
     }
 
     [Fact]
+    public async Task Paso_5_si_otra_peticion_gana_el_alta_devuelve_su_prospecto()
+    {
+        _repositorio.Ganador = Datos.Web();
+
+        var resultado = await CrearAsync(new(_repositorio.Ganador.IdProspecto, TipoCanal.Web));
+
+        resultado.Valor.Should().Be(Dtos.V1.ProspectoDto.De(_repositorio.Ganador));
+        _repositorio.Prospectos.Should().ContainSingle();
+    }
+
+    [Fact]
     public async Task Paso_5_WhatsApp_reutiliza_el_prospecto_del_mismo_telefono()
     {
         var telefono = Datos.Telefono();

@@ -17,7 +17,23 @@ public sealed class RepositorioEnMemoria : IProspectoRepositorio
     public Task<Prospecto?> BuscarPorTelefonoWhatsappAsync(string telefono, CancellationToken cancelacion) =>
         Task.FromResult(Prospectos.Find(p => p.Canal == TipoCanal.Whatsapp && p.Telefono == telefono));
 
+    /// <summary>El próximo alta pierde la carrera: otra petición guardó antes este prospecto.</summary>
+    public Prospecto? Ganador { get; set; }
+
     public void Agregar(Prospecto prospecto) => Prospectos.Add(prospecto);
+
+    public Task<bool> CrearAsync(Prospecto prospecto, CancellationToken cancelacion)
+    {
+        if (Ganador is not null)
+        {
+            Prospectos.Add(Ganador);
+            return Task.FromResult(false);
+        }
+
+        Prospectos.Add(prospecto);
+        Guardados++;
+        return Task.FromResult(true);
+    }
 
     public Task GuardarAsync(CancellationToken cancelacion)
     {
