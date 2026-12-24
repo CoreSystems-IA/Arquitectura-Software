@@ -51,26 +51,36 @@ var llaveCifrado = builder.AddParameter("cifrado-llave-1", secret: true);
 var llaveIndice = builder.AddParameter("cifrado-llave-indice", secret: true);
 var oracleTcp = oracle.GetEndpoint("tcp");
 
-builder
-    .AddDotnetProject(
-        NombresRecursos.Servicios.Ms04Prospectos,
-        "../../Services/Ms04.Prospectos/July.Services.Prospectos.Api"
-    )
-    .WithEnvironment("ASPNETCORE_ENVIRONMENT", "Development")
-    .WithEnvironment(
-        $"ConnectionStrings__{NombresRecursos.Esquemas.Ms04}",
-        ReferenceExpression.Create(
-            $"User Id=ms04;Password={claveEsquemas};Data Source=//{oracleTcp.Property(EndpointProperty.HostAndPort)}/FREEPDB1"
-        )
-    )
-    .WithEnvironment("Cifrado__Llaves__1", llaveCifrado)
-    .WithEnvironment("Cifrado__LlaveIndice", llaveIndice)
-    // Aún no hay Identity Server local: las llamadas responden 401 hasta que exista.
-    .WithEnvironment("JwtInterno__Autoridad", "https://localhost:9443/oauth2/token")
-    .WithReference(rabbitmq)
-    .WaitFor(rabbitmq)
-    .WaitFor(oracle);
+// Lo común de cada servicio: su esquema de Oracle, RabbitMQ y el JWT interno.
+var ms04 = Servicio(
+    NombresRecursos.Servicios.Ms04Prospectos,
+    "../../Services/Ms04.Prospectos/July.Services.Prospectos.Api",
+    NombresRecursos.Esquemas.Ms04
+);
+ms04.WithEnvironment("Cifrado__Llaves__1", llaveCifrado).WithEnvironment("Cifrado__LlaveIndice", llaveIndice);
+
+Servicio(
+    NombresRecursos.Servicios.Ms05Leads,
+    "../../Services/Ms05.Leads/July.Services.Leads.Api",
+    NombresRecursos.Esquemas.Ms05
+);
 
 _ = (redis, vault);
 
 builder.Build().Run();
+
+IResourceBuilder<Aspire.Hosting.Dotnet.DotnetProjectResource> Servicio(string nombre, string ruta, string esquema) =>
+    builder
+        .AddDotnetProject(nombre, ruta)
+        .WithEnvironment("ASPNETCORE_ENVIRONMENT", "Development")
+        .WithEnvironment(
+            $"ConnectionStrings__{esquema}",
+            ReferenceExpression.Create(
+                $"User Id={esquema};Password={claveEsquemas};Data Source=//{oracleTcp.Property(EndpointProperty.HostAndPort)}/FREEPDB1"
+            )
+        )
+        // Aún no hay Identity Server local: las llamadas responden 401 hasta que exista.
+        .WithEnvironment("JwtInterno__Autoridad", "https://localhost:9443/oauth2/token")
+        .WithReference(rabbitmq)
+        .WaitFor(rabbitmq)
+        .WaitFor(oracle);

@@ -30,7 +30,8 @@ public static class ContratoOpenApi
         return operaciones;
     }
 
-    private static string Raiz()
+    /// <summary>La raíz del repositorio, donde está <c>July.slnx</c>.</summary>
+    public static string Raiz()
     {
         var carpeta = new DirectoryInfo(AppContext.BaseDirectory);
         while (carpeta is not null && !File.Exists(Path.Combine(carpeta.FullName, "July.slnx")))

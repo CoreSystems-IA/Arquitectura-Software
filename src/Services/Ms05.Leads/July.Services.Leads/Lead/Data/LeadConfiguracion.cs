@@ -1,0 +1,43 @@
+using July.Services.Leads.Models;
+using July.Services.Shared.Enumeraciones;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace July.Services.Leads.Data;
+
+/// <summary>Tabla <c>lead</c> de DAT-02 en Oracle, sin claves foráneas a otros esquemas.</summary>
+public sealed class LeadConfiguracion : IEntityTypeConfiguration<Lead>
+{
+    public void Configure(EntityTypeBuilder<Lead> builder)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+
+        // shortcut: el proveedor de Oracle mete el CHECK en EXECUTE IMMEDIATE '…' sin escapar; por eso van dobles.
+        var estados = string.Join(", ", Enum.GetValues<EstadoLead>().Select(e => $"''{ValorCls.De(e)}''"));
+        builder.ToTable("LEAD", t => t.HasCheckConstraint("CK_LEAD_ESTADO", $"ESTADO IN ({estados})"));
+
+        builder.HasKey(l => l.IdLead);
+        builder.Property(l => l.IdLead).HasColumnName("ID_LEAD").ValueGeneratedNever();
+        builder
+            .Property(l => l.NumeroSeguimiento)
+            .HasColumnName("NUMERO_SEGUIMIENTO")
+            .HasMaxLength(Lead.LargoNumero)
+            .IsUnicode(false);
+        builder.Property(l => l.IdProspecto).HasColumnName("ID_PROSPECTO");
+        builder.Property(l => l.IdConversacion).HasColumnName("ID_CONVERSACION");
+        builder.Property(l => l.LineaCodigo).HasColumnName("LINEA_CODIGO").HasMaxLength(Lead.LargoLinea);
+        builder.Property(l => l.Necesidad).HasColumnName("NECESIDAD").HasColumnType("NCLOB");
+        builder
+            .Property(l => l.Estado)
+            .HasColumnName("ESTADO")
+            .HasConversion(estado => ValorCls.De(estado), texto => ValorCls.A<EstadoLead>(texto))
+            .HasMaxLength(20)
+            .IsUnicode(false);
+        builder.Property(l => l.FechaRegistro).HasColumnName("FECHA_REGISTRO");
+
+        builder.HasIndex(l => l.NumeroSeguimiento).IsUnique().HasDatabaseName("UQ_LEAD_NUMERO");
+        builder.HasIndex(l => l.IdConversacion).IsUnique().HasDatabaseName("UQ_LEAD_CONVERSACION");
+        builder.HasIndex(l => l.IdProspecto).HasDatabaseName("IX_LEAD_PROSPECTO");
+        builder.HasIndex(l => l.Estado).HasDatabaseName("IX_LEAD_ESTADO");
+    }
+}

@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- Host de MS-05: solo compone. -->
+  <ItemGroup>
+    <ProjectReference Include="..\July.Services.Leads\July.Services.Leads.csproj" />
+  </ItemGroup>
+</Project>

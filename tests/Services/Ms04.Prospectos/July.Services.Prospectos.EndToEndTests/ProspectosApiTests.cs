@@ -8,7 +8,6 @@ using July.Services.Prospectos.Shared.Extensions;
 using July.Services.Prospectos.TestShared;
 using July.Services.Shared.Enumeraciones;
 using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Tests.Shared.Api;
@@ -105,7 +104,7 @@ public sealed class ProspectosApiTests : IAsyncLifetime
 
         var respuesta = await _api.Cliente.SendAsync(peticion, Cancelacion);
 
-        await DebeSerProblemaAsync(respuesta, HttpStatusCode.BadRequest, "MS04.VALIDACION");
+        await respuesta.DebeSerProblemaAsync(HttpStatusCode.BadRequest, "MS04.VALIDACION", Cancelacion);
     }
 
     [Theory]
@@ -124,7 +123,7 @@ public sealed class ProspectosApiTests : IAsyncLifetime
 
         var respuesta = await EnviarAsync(new HttpMethod(metodo), $"{Base}/{Guid.NewGuid()}{ruta}", cuerpo);
 
-        await DebeSerProblemaAsync(respuesta, HttpStatusCode.NotFound, "MS04.PROSPECTO_NO_ENCONTRADO");
+        await respuesta.DebeSerProblemaAsync(HttpStatusCode.NotFound, "MS04.PROSPECTO_NO_ENCONTRADO", Cancelacion);
     }
 
     [Theory]
@@ -141,7 +140,7 @@ public sealed class ProspectosApiTests : IAsyncLifetime
             metodo == "PATCH" ? new { nombres = "Ana" } : null
         );
 
-        await DebeSerProblemaAsync(respuesta, HttpStatusCode.Conflict, "MS04.SIN_CONSENTIMIENTO");
+        await respuesta.DebeSerProblemaAsync(HttpStatusCode.Conflict, "MS04.SIN_CONSENTIMIENTO", Cancelacion);
     }
 
     [Fact]
@@ -157,7 +156,7 @@ public sealed class ProspectosApiTests : IAsyncLifetime
             new { cedula = Datos.Cedula() }
         );
 
-        await DebeSerProblemaAsync(respuesta, HttpStatusCode.BadGateway, "MS04.CORE_NO_DISPONIBLE");
+        await respuesta.DebeSerProblemaAsync(HttpStatusCode.BadGateway, "MS04.CORE_NO_DISPONIBLE", Cancelacion);
     }
 
     [Theory]
@@ -203,16 +202,7 @@ public sealed class ProspectosApiTests : IAsyncLifetime
     [Fact]
     public void Los_endpoints_coinciden_con_el_contrato()
     {
-        var mapeados = ((IEndpointRouteBuilder)_api.App)
-            .DataSources.SelectMany(d => d.Endpoints)
-            .OfType<RouteEndpoint>()
-            .Where(e => e.RoutePattern.RawText!.StartsWith("/v1", StringComparison.Ordinal))
-            .Select(e =>
-                $"{e.Metadata.GetMetadata<HttpMethodMetadata>()!.HttpMethods.Single()} "
-                + e.RoutePattern.RawText!.Replace(":guid", string.Empty, StringComparison.Ordinal)
-            );
-
-        mapeados.Should().BeEquivalentTo(ContratoOpenApi.Operaciones(Audiencia));
+        _api.Operaciones().Should().BeEquivalentTo(ContratoOpenApi.Operaciones(Audiencia));
     }
 
     private static async Task<JsonElement> LeerAsync(HttpResponseMessage respuesta)
@@ -221,25 +211,8 @@ public sealed class ProspectosApiTests : IAsyncLifetime
         return await respuesta.Content.ReadFromJsonAsync<JsonElement>(Cancelacion);
     }
 
-    private static async Task DebeSerProblemaAsync(HttpResponseMessage respuesta, HttpStatusCode estado, string codigo)
-    {
-        respuesta.StatusCode.Should().Be(estado);
-        respuesta.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
-        var problema = await respuesta.Content.ReadFromJsonAsync<JsonElement>(Cancelacion);
-        problema.GetProperty("codigo").GetString().Should().Be(codigo);
-        problema.GetProperty("status").GetInt32().Should().Be((int)estado);
-        problema.TryGetProperty("type", out _).Should().BeTrue();
-        problema.TryGetProperty("title", out _).Should().BeTrue();
-    }
-
     private void Como(string servicio) => _api.Autenticar(TokensPrueba.ParaServicio(servicio, Audiencia));
 
-    private async Task<HttpResponseMessage> EnviarAsync(HttpMethod metodo, string ruta, object? cuerpo = null)
-    {
-        using var peticion = new HttpRequestMessage(metodo, ruta)
-        {
-            Content = cuerpo is null ? null : JsonContent.Create(cuerpo),
-        };
-        return await _api.Cliente.SendAsync(peticion, Cancelacion);
-    }
+    private Task<HttpResponseMessage> EnviarAsync(HttpMethod metodo, string ruta, object? cuerpo = null) =>
+        _api.EnviarAsync(metodo, ruta, cuerpo, Cancelacion);
 }

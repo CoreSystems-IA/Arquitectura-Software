@@ -1,0 +1,52 @@
+using FluentValidation;
+using July.BuildingBlocks.Core.Cqrs;
+using July.BuildingBlocks.Messaging.RabbitMQ;
+using July.BuildingBlocks.Persistence.Oracle;
+using July.BuildingBlocks.Security.Jwt;
+using July.Services.Leads.Contracts;
+using July.Services.Leads.Data;
+using July.Services.Leads.Dtos.V1;
+using July.Services.Leads.Features.PrecalificarLead.V1;
+using July.Services.Leads.Features.RegistrarLead.V1;
+using July.Services.Leads.Shared.Data;
+using July.Services.Shared.Recursos;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+
+namespace July.Services.Leads.Shared.Extensions;
+
+public static class LeadsExtensions
+{
+    /// <summary>Todo MS-05: casos de uso, Oracle, mensajería y JWT interno.</summary>
+    public static IHostApplicationBuilder AddLeads(this IHostApplicationBuilder builder)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        var configuracion = builder.Configuration;
+        builder.Services.AddLeadsCasosDeUso();
+        builder.Services.AddJulyOracle<LeadsDbContext>(configuracion, NombresRecursos.Esquemas.Ms05);
+        builder.Services.AddScoped<ILeadRepositorio, LeadRepositorio>();
+        builder.Services.AddJulyMensajeria<LeadsDbContext>(configuracion);
+        builder.Services.AddHostedService<PrecalificacionEmitidaConsumidor<LeadsDbContext>>();
+        builder.Services.AddJulyJwtInterno(configuracion);
+        return builder;
+    }
+
+    /// <summary>Manejadores y validadores, sin infraestructura: las pruebas la sustituyen por dobles.</summary>
+    public static IServiceCollection AddLeadsCasosDeUso(this IServiceCollection servicios)
+    {
+        servicios.AddScoped<ICommandHandler<RegistrarLeadComando, LeadDto>, RegistrarLeadManejador>();
+        servicios.AddScoped<ICommandHandler<PrecalificarLeadComando, bool>, PrecalificarLeadManejador>();
+        servicios.AddSingleton<IValidator<RegistrarLeadComando>, RegistrarLeadValidador>();
+        return servicios;
+    }
+
+    public static IEndpointRouteBuilder MapLeadsEndpoints(this IEndpointRouteBuilder rutas)
+    {
+        rutas
+            .MapRegistrarLead()
+            .RequireAuthorization(PoliticasJuly.SoloServicios(NombresRecursos.Servicios.Ms02Conversacion));
+        return rutas;
+    }
+}

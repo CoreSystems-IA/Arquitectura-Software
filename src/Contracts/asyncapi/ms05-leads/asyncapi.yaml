@@ -1,0 +1,53 @@
+# Propuesta para Arquitectura (SCRUM-28). Eventos que publica MS-05; sin la necesidad ni el número de seguimiento.
+asyncapi: 3.0.0
+info:
+  title: July · eventos de MS-05 Leads
+  version: 1.0.0
+defaultContentType: application/json
+channels:
+  LeadRegistrado:
+    address: ms05.lead-registrado
+    messages:
+      LeadRegistrado:
+        traits:
+          - $ref: '../comun/evento.yaml#/components/messageTraits/EventoJuly'
+        payload:
+          allOf:
+            - $ref: '../comun/evento.yaml#/components/schemas/EventoBase'
+            - type: object
+              required: [idLead, idProspecto, idConversacion, linea, estado]
+              properties:
+                idLead: { type: string, format: uuid }
+                idProspecto: { type: string, format: uuid }
+                idConversacion: { type: string, format: uuid }
+                linea: { type: string, maxLength: 20 }
+                estado: { type: string, enum: [NUEVO] }
+  LeadPrecalificado:
+    address: ms05.lead-precalificado
+    description: Sale con cualquier resultado. MS-11 solo entrega APTO y A_REVISAR (CLS-01, un NO_APTO se queda en PRECALIFICADO y puede volver a simular).
+    messages:
+      LeadPrecalificado:
+        traits:
+          - $ref: '../comun/evento.yaml#/components/messageTraits/EventoJuly'
+        payload:
+          allOf:
+            - $ref: '../comun/evento.yaml#/components/schemas/EventoBase'
+            - type: object
+              required: [idLead, idProspecto, idConversacion, linea, resultado]
+              properties:
+                idLead: { type: string, format: uuid }
+                idProspecto: { type: string, format: uuid }
+                idConversacion: { type: string, format: uuid }
+                linea: { type: string, maxLength: 20 }
+                resultado: { type: string, enum: [APTO, NO_APTO, A_REVISAR] }
+operations:
+  publicarLeadRegistrado:
+    action: send
+    channel: { $ref: '#/channels/LeadRegistrado' }
+    traits:
+      - $ref: '../comun/evento.yaml#/components/operationTraits/ExchangeJuly'
+  publicarLeadPrecalificado:
+    action: send
+    channel: { $ref: '#/channels/LeadPrecalificado' }
+    traits:
+      - $ref: '../comun/evento.yaml#/components/operationTraits/ExchangeJuly'

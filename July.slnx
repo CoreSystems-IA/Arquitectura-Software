@@ -28,6 +28,10 @@
     <Project Path="src/Services/Ms04.Prospectos/July.Services.Prospectos/July.Services.Prospectos.csproj" />
     <Project Path="src/Services/Ms04.Prospectos/July.Services.Prospectos.Api/July.Services.Prospectos.Api.csproj" />
   </Folder>
+  <Folder Name="/src/Services/Ms05.Leads/">
+    <Project Path="src/Services/Ms05.Leads/July.Services.Leads/July.Services.Leads.csproj" />
+    <Project Path="src/Services/Ms05.Leads/July.Services.Leads.Api/July.Services.Leads.Api.csproj" />
+  </Folder>
   <Folder Name="/tests/" />
   <Folder Name="/tests/BuildingBlocks/">
     <Project Path="tests/BuildingBlocks/July.BuildingBlocks.IntegrationTests/July.BuildingBlocks.IntegrationTests.csproj" />
@@ -39,6 +43,13 @@
     <Project Path="tests/Services/Ms04.Prospectos/July.Services.Prospectos.IntegrationTests/July.Services.Prospectos.IntegrationTests.csproj" />
     <Project Path="tests/Services/Ms04.Prospectos/July.Services.Prospectos.TestShared/July.Services.Prospectos.TestShared.csproj" />
     <Project Path="tests/Services/Ms04.Prospectos/July.Services.Prospectos.UnitTests/July.Services.Prospectos.UnitTests.csproj" />
+  </Folder>
+  <Folder Name="/tests/Services/Ms05.Leads/">
+    <Project Path="tests/Services/Ms05.Leads/July.Services.Leads.DependencyTests/July.Services.Leads.DependencyTests.csproj" />
+    <Project Path="tests/Services/Ms05.Leads/July.Services.Leads.EndToEndTests/July.Services.Leads.EndToEndTests.csproj" />
+    <Project Path="tests/Services/Ms05.Leads/July.Services.Leads.IntegrationTests/July.Services.Leads.IntegrationTests.csproj" />
+    <Project Path="tests/Services/Ms05.Leads/July.Services.Leads.TestShared/July.Services.Leads.TestShared.csproj" />
+    <Project Path="tests/Services/Ms05.Leads/July.Services.Leads.UnitTests/July.Services.Leads.UnitTests.csproj" />
   </Folder>
   <Folder Name="/tests/Shared/">
     <Project Path="tests/Shared/Tests.Shared/Tests.Shared.csproj" />

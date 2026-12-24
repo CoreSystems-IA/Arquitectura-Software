@@ -1,0 +1,46 @@
+# Propuesta para Arquitectura (SCRUM-28). Operación entre servicios: JWT interno con azp ms02-conversacion.
+openapi: 3.1.0
+info:
+  title: July · MS-05 Leads
+  version: 1.0.0
+security:
+  - jwtInterno: []
+paths:
+  /v1/leads:
+    post:
+      summary: Registra el lead (CU-08 flujo 1, pasos 32, 33 y 30j). Idempotente por idConversacion.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [idProspecto, idConversacion, linea, necesidad]
+              properties:
+                idProspecto: { type: string, format: uuid }
+                idConversacion: { type: string, format: uuid }
+                linea: { type: string, maxLength: 20 }
+                necesidad: { type: string, maxLength: 2000 }
+      responses:
+        '200':
+          description: El lead nuevo o el que ya tenía la conversación.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [idLead, numeroSeguimiento, estado]
+                properties:
+                  idLead: { type: string, format: uuid }
+                  numeroSeguimiento: { type: string, pattern: '^PJL-[2-9A-HJKMNP-Z]{8}$' }
+                  estado: { $ref: '#/components/schemas/EstadoLead' }
+        '400': { $ref: '../comun/errores.yaml#/components/responses/Validacion' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '409': { $ref: '../comun/errores.yaml#/components/responses/Conflicto' }
+components:
+  securitySchemes:
+    jwtInterno: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    EstadoLead:
+      type: string
+      enum: [NUEVO, EN_CAPTURA, PRECALIFICADO, ASIGNADO, EN_GESTION, DESEMBOLSADO, PERDIDO]

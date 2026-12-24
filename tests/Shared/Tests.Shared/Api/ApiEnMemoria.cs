@@ -1,7 +1,9 @@
 using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -54,6 +56,33 @@ public sealed class ApiEnMemoria : IAsyncDisposable
         Cliente.DefaultRequestHeaders.Authorization = token is null
             ? null
             : new AuthenticationHeaderValue("Bearer", token);
+
+    public async Task<HttpResponseMessage> EnviarAsync(
+        HttpMethod metodo,
+        string ruta,
+        object? cuerpo,
+        CancellationToken cancelacion
+    )
+    {
+        using var peticion = new HttpRequestMessage(metodo, ruta)
+        {
+            Content = cuerpo is null ? null : JsonContent.Create(cuerpo),
+        };
+        return await Cliente.SendAsync(peticion, cancelacion).ConfigureAwait(false);
+    }
+
+    /// <summary>«MÉTODO ruta» de cada endpoint <c>/v1</c> mapeado, para compararlo con el contrato.</summary>
+    public IReadOnlyList<string> Operaciones() =>
+        [
+            .. ((IEndpointRouteBuilder)App)
+                .DataSources.SelectMany(d => d.Endpoints)
+                .OfType<RouteEndpoint>()
+                .Where(e => e.RoutePattern.RawText!.StartsWith("/v1", StringComparison.Ordinal))
+                .Select(e =>
+                    $"{e.Metadata.GetMetadata<HttpMethodMetadata>()!.HttpMethods.Single()} "
+                    + e.RoutePattern.RawText!.Replace(":guid", string.Empty, StringComparison.Ordinal)
+                ),
+        ];
 
     public async ValueTask DisposeAsync()
     {

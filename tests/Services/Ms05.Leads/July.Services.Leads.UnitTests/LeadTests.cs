@@ -1,0 +1,100 @@
+using July.Services.Leads.Models;
+using July.Services.Leads.TestShared;
+using July.Services.Shared.Enumeraciones;
+
+namespace July.Services.Leads.UnitTests;
+
+public class LeadTests
+{
+    [Fact]
+    public void Paso_32_el_lead_nace_NUEVO_con_su_linea_y_necesidad()
+    {
+        var prospecto = Guid.NewGuid();
+        var conversacion = Guid.NewGuid();
+
+        var lead = Lead.Registrar(prospecto, conversacion, "MICRO", "Capital");
+
+        lead.IdLead.Should().NotBeEmpty();
+        lead.IdProspecto.Should().Be(prospecto);
+        lead.IdConversacion.Should().Be(conversacion);
+        lead.LineaCodigo.Should().Be("MICRO");
+        lead.Necesidad.Should().Be("Capital");
+        lead.Estado.Should().Be(EstadoLead.Nuevo);
+        lead.FechaRegistro.Should().BeCloseTo(DateTimeOffset.UtcNow, TimeSpan.FromSeconds(5));
+    }
+
+    [Fact]
+    public void Paso_33_el_numero_de_seguimiento_no_tiene_caracteres_ambiguos_ni_se_repite()
+    {
+        var numeros = Enumerable.Range(0, 1000).Select(_ => Datos.Lead().NumeroSeguimiento).ToList();
+
+        numeros.Should().AllSatisfy(n => n.Should().MatchRegex("^PJL-[2-9A-HJKMNP-Z]{8}$"));
+        numeros.Should().OnlyHaveUniqueItems();
+    }
+
+    [Fact]
+    public void Registrar_admite_los_largos_maximos()
+    {
+        var lead = Lead.Registrar(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            new string('L', Lead.LargoLinea),
+            new string('n', Lead.LargoNecesidad)
+        );
+
+        lead.Necesidad.Should().HaveLength(Lead.LargoNecesidad);
+    }
+
+    [Theory]
+    [InlineData(false, true, 5, 5)]
+    [InlineData(true, false, 5, 5)]
+    [InlineData(true, true, 0, 5)]
+    [InlineData(true, true, Lead.LargoLinea + 1, 5)]
+    [InlineData(true, true, 5, 0)]
+    [InlineData(true, true, 5, Lead.LargoNecesidad + 1)]
+    public void Registrar_rechaza_datos_no_validos(bool prospecto, bool conversacion, int linea, int necesidad)
+    {
+        var registrar = () =>
+            Lead.Registrar(
+                prospecto ? Guid.NewGuid() : Guid.Empty,
+                conversacion ? Guid.NewGuid() : Guid.Empty,
+                new string('L', linea),
+                new string('n', necesidad)
+            );
+
+        registrar.Should().Throw<ArgumentException>();
+    }
+
+    [Theory]
+    [InlineData(EstadoLead.Nuevo)]
+    [InlineData(EstadoLead.EnCaptura)]
+    [InlineData(EstadoLead.Precalificado)]
+    public void Paso_68_pasa_a_PRECALIFICADO(EstadoLead estado)
+    {
+        var lead = Datos.EnEstado(estado);
+
+        lead.Precalificar().Should().BeTrue();
+        lead.Estado.Should().Be(EstadoLead.Precalificado);
+    }
+
+    [Theory]
+    [InlineData(EstadoLead.Asignado)]
+    [InlineData(EstadoLead.EnGestion)]
+    [InlineData(EstadoLead.Desembolsado)]
+    [InlineData(EstadoLead.Perdido)]
+    public void Un_lead_que_ya_paso_de_etapa_no_retrocede(EstadoLead estado)
+    {
+        var lead = Datos.EnEstado(estado);
+
+        lead.Precalificar().Should().BeFalse();
+        lead.Estado.Should().Be(estado);
+    }
+
+    [Fact]
+    public void Nada_de_Lead_se_escribe_desde_fuera()
+    {
+        typeof(Lead).GetProperties().Should().AllSatisfy(p => (p.SetMethod?.IsPublic ?? false).Should().BeFalse());
+        typeof(Lead).GetConstructors().Should().BeEmpty();
+        typeof(Lead).GetFields().Should().AllSatisfy(f => f.IsLiteral.Should().BeTrue());
+    }
+}
