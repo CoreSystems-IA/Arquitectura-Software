@@ -16,7 +16,8 @@ using Tests.Shared.Seguridad;
 namespace July.Flujos.Tests;
 
 /// <summary>CU-08 flujo 1, de punta a punta: MS-01 a MS-05.</summary>
-public sealed partial class FlujoUnoTests(Plataforma plataforma) : IClassFixture<Plataforma>
+[Collection(ColeccionPlataforma.Nombre)]
+public sealed partial class FlujoUnoTests(Plataforma plataforma)
 {
     private const string Bienvenida = "Hola, soy July.";
     private const string Menu = "¿En qué te ayudo?";

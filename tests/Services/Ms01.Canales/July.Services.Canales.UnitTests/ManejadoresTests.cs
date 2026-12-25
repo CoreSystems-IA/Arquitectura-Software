@@ -145,6 +145,26 @@ public sealed class ManejadoresTests : IDisposable
         JsonSerializer.Serialize(mensaje).Should().NotContain(token);
     }
 
+    [Theory]
+    [InlineData("mi cédula es 1710034065", "1710034065")]
+    [InlineData("llámame al 098 765-4321 hoy", "098 765-4321")]
+    [InlineData("ana.prueba+july@ejemplo.test", "ana.prueba+july@ejemplo.test")]
+    public async Task La_cedula_el_telefono_y_el_correo_entran_cifrados_por_los_dos_canales(string texto, string dato)
+    {
+        // Las marcas que escriba el prospecto se quitan: no puede fabricar un cifrado.
+        await WebAsync(await AbrirAsync(), "m1", "\u0002" + texto + "\u0003");
+        await WebhookAsync(Texto("wamid.dato", texto));
+
+        _cola.Pendientes.Should().HaveCount(2);
+        foreach (var contenido in _cola.Pendientes.Select(e => e.Mensaje!.Contenido))
+        {
+            contenido.Should().NotContain(dato);
+            var partes = contenido.Split(MensajeRecibido.InicioCifrado, MensajeRecibido.FinCifrado);
+            partes.Should().HaveCount(3);
+            (partes[0] + _cifrador.Descifrar(Convert.FromBase64String(partes[1])) + partes[2]).Should().Be(texto);
+        }
+    }
+
     [Fact]
     public async Task Un_mensaje_web_repetido_se_descarta_sin_afectar_a_otra_sesion()
     {

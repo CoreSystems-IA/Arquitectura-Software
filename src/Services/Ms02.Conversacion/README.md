@@ -107,7 +107,7 @@ Los identificadores salen del mensaje (`simulacion:`, `cita:`, `alternativa:{idM
 
 En cada paso se atienden el retiro y pedir un asesor. MS-03 solo recibe texto en los pasos que no esperan identidad, ingresos o actividad (`2·6` y de `2·36` en adelante; «Iniciar mi solicitud» no pasa por él); en los demás se reconocen en local (asesor exige un verbo como «hablar» y «asesor», «persona» o «humano»: «asesor de ventas» es una actividad). Una pregunta frecuente exige «?». Volver del menú, de un asesor o con la solicitud a medias retoma con «Iniciar mi solicitud».
 
-Todo grupo de 10 o más dígitos que escribe el prospecto se guarda, se publica y llega a MS-03 enmascarado (`••••••` y los últimos 4); a MS-04 llega completo.
+Todo grupo de 10 o más dígitos que escribe el prospecto se guarda, se publica y llega a MS-03 enmascarado (`••••••` y los últimos 4), y un correo, con su inicial y su dominio (`a***@ejemplo.test`); a MS-04 llegan completos. A MS-06, el destino y la actividad (texto libre) van enmascarados igual; monto, plazo e ingresos, tal cual (U `El_texto_libre_llega_a_MS06_enmascarado…`). Lo que MS-01 cifró se descifra al consumir `MensajeRecibido` (`DatosCifrados.Revelar`; U `Lo_que_MS01_cifro_se_revela…`). Los nombres quedan en claro en `mensaje.contenido`.
 
 ### Abandono y retoma (CU-08 flujo 2, A5, pasos 24e a 33e)
 

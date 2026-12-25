@@ -125,7 +125,7 @@ public sealed partial class RecibirMensajeWhatsappManejador(
                     Convert.ToBase64String(cifrador.Cifrar(telefono)),
                     null,
                     datos.Tipo,
-                    contenido,
+                    DatosPersonales.Proteger(contenido, cifrador),
                     datos.Opcion is null ? [] : [datos.Opcion],
                     datos.Adjunto is null ? [] : [datos.Adjunto],
                     Fecha(mensaje.Timestamp),

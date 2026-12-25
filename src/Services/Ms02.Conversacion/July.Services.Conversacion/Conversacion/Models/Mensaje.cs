@@ -61,12 +61,17 @@ public sealed partial class Mensaje
             Adjuntos = (adjuntos ?? []).Select((a, i) => new AdjuntoMensaje(i + 1, Recortar(a, LargoAdjunto))).ToList(),
         };
 
-    /// <summary>Cédulas y teléfonos (10 dígitos o más) quedan con sus 4 últimos.</summary>
+    /// <summary>Cédulas y teléfonos (10 dígitos o más) quedan con sus 4 últimos; un correo, con su inicial y dominio.</summary>
     public static string Enmascarar(string texto)
     {
         ArgumentNullException.ThrowIfNull(texto);
-        return Identificador().Replace(texto, m => "••••••" + string.Concat(m.Value.Where(char.IsAsciiDigit))[^4..]);
+        var sinCorreos = Correo().Replace(texto, "$1***@$2");
+        return Identificador()
+            .Replace(sinCorreos, m => "••••••" + string.Concat(m.Value.Where(char.IsAsciiDigit))[^4..]);
     }
+
+    [GeneratedRegex(@"([^\s@<>()\[\],;:""])[^\s@<>()\[\],;:""]*@([^\s@<>()\[\],;:""]+\.\p{L}{2,})")]
+    private static partial Regex Correo();
 
     [GeneratedRegex("[0-9](?:[ -]*[0-9]){9,}")]
     private static partial Regex Identificador();

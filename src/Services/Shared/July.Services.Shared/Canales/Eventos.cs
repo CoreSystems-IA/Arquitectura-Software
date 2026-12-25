@@ -23,6 +23,11 @@ public sealed record MensajeRecibido(
 {
     public const string Clave = "ms01.mensaje-recibido";
 
+    /// <summary>En <c>Contenido</c>, lo que va entre estas marcas es un dato personal cifrado (base64).</summary>
+    public const char InicioCifrado = '\u0002';
+
+    public const char FinCifrado = '\u0003';
+
     public override string ClaveEnrutamiento => Clave;
 }
 

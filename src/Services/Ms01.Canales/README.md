@@ -52,7 +52,7 @@ El adaptador real de WhatsApp debe usar el **texto de la opción como `id` del b
 | `ms01:salida:<huella>` | Stream de respuestas al widget, hasta 200 | 24 h desde la última |
 | `ms01:aviso:<remitente>` | aviso de espera ya enviado | `VigenciaAviso` |
 
-Las claves no llevan token ni teléfono. El `wamid` de WhatsApp lleva el teléfono en base64, así que el `idExterno` de WhatsApp es su SHA-256 desde que entra: ni Redis, ni el evento, ni el outbox, ni MS-02 ven el original. El contenido del mensaje sí va en los streams y nunca se registra. La cola de entrada vive solo en Redis: en producción necesita persistencia (AOF) y `maxmemory-policy noeviction`.
+Las claves no llevan token ni teléfono. El `wamid` de WhatsApp lleva el teléfono en base64, así que el `idExterno` de WhatsApp es su SHA-256 desde que entra: ni Redis, ni el evento, ni el outbox, ni MS-02 ven el original. El contenido del mensaje sí va en los streams y nunca se registra; cada cédula, teléfono o correo que escriba el prospecto entra cifrado (`DatosPersonales`, entre U+0002 y U+0003), así que Redis, el outbox y el broker no lo ven en claro y MS-02 lo descifra con las mismas llaves (U `La_cedula_el_telefono_y_el_correo_entran_cifrados…`). La cola de entrada vive solo en Redis: en producción necesita persistencia (AOF) y `maxmemory-policy noeviction`.
 
 ## Configuración
 
@@ -60,7 +60,7 @@ Las claves no llevan token ni teléfono. El `wamid` de WhatsApp lleva el teléfo
 |---|---|
 | `ConnectionStrings:ms01`, `ConnectionStrings:rabbitmq`, `ConnectionStrings:redis` | Oracle, RabbitMQ y Redis (el host arranca sin Redis) |
 | `JwtInterno:Autoridad`, `JwtInterno:Audiencia` | JWT interno |
-| `Cifrado:*` | Llaves del teléfono cifrado |
+| `Cifrado:*` | Llaves de los datos personales cifrados; las mismas que MS-02 |
 | `Canales:CapacidadPorMinuto` (600), `TamanoLote` (100), `IntervaloPublicacion` (1 s) | Salida de la cola de entrada, por réplica |
 | `Canales:UmbralAviso` (1 min), `VigenciaAviso` (1 h) | Aviso de tiempo de espera |
 | `Canales:InactividadReclamo` (1 min) | Tras cuánto sin confirmar otra réplica toma una entrada |

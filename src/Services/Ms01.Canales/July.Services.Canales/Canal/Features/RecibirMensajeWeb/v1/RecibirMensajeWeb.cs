@@ -1,6 +1,7 @@
 using FluentValidation;
 using July.BuildingBlocks.Core.Cqrs;
 using July.BuildingBlocks.Core.Results;
+using July.BuildingBlocks.Security.Cifrado;
 using July.Services.Canales.Contracts;
 using July.Services.Canales.Dtos.V1;
 using July.Services.Shared.Enumeraciones;
@@ -35,6 +36,7 @@ public sealed class CuerpoMensajeWebValidador : AbstractValidator<CuerpoMensajeW
 public sealed class RecibirMensajeWebManejador(
     ISesionesWeb sesiones,
     IColaEntrada cola,
+    CifradorColumna cifrador,
     ISalidaWeb salida,
     AvisoEspera aviso,
     TimeProvider reloj
@@ -69,7 +71,7 @@ public sealed class RecibirMensajeWebManejador(
                     null,
                     huella,
                     TipoMensaje.Texto,
-                    comando.Contenido,
+                    DatosPersonales.Proteger(comando.Contenido, cifrador),
                     [],
                     [],
                     reloj.GetUtcNow(),

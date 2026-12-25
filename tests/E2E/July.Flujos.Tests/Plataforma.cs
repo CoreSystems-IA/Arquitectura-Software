@@ -1,23 +1,35 @@
 using System.Collections.Concurrent;
 using System.Data;
+using System.Globalization;
+using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using July.BuildingBlocks.Persistence.Oracle;
 using July.BuildingBlocks.Security.Cifrado;
+using July.Services.Agenda.Shared.Data;
+using July.Services.Agenda.Shared.Extensions;
 using July.Services.Canales.Models;
 using July.Services.Canales.Shared.Data;
 using July.Services.Canales.Shared.Extensions;
 using July.Services.Canales.TestShared;
+using July.Services.Catalogo.Shared.Data;
+using July.Services.Catalogo.Shared.Extensions;
 using July.Services.Comprension.Shared.Extensions;
 using July.Services.Conversaciones.Shared.Data;
 using July.Services.Conversaciones.Shared.Extensions;
 using July.Services.Leads.Shared.Data;
 using July.Services.Leads.Shared.Extensions;
+using July.Services.Precalificaciones.Shared.Data;
+using July.Services.Precalificaciones.Shared.Extensions;
 using July.Services.Prospectos.Shared.Data;
 using July.Services.Prospectos.Shared.Extensions;
 using July.Services.Shared.Enumeraciones;
+using July.Services.Simulaciones.Shared.Data;
+using July.Services.Simulaciones.Shared.Extensions;
+using July.Services.Solicitudes.Shared.Data;
+using July.Services.Solicitudes.Shared.Extensions;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -30,7 +42,6 @@ using Oracle.ManagedDataAccess.Client;
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
 using StackExchange.Redis;
-using Tests.Shared.Api;
 using Tests.Shared.Fixtures;
 using Tests.Shared.Seguridad;
 
@@ -42,9 +53,16 @@ public sealed record EnElBroker(string Clave, Guid Id, string Texto)
     public JsonElement Cuerpo { get; } = JsonElement.Parse(Texto);
 }
 
+/// <summary>Los flujos comparten la plataforma: un solo Oracle para las dos clases, y en serie.</summary>
+[CollectionDefinition(Nombre)]
+public sealed class ColeccionPlataforma : ICollectionFixture<Plataforma>
+{
+    public const string Nombre = "plataforma";
+}
+
 /// <summary>
-/// Los cinco servicios del flujo 1 compuestos como sus <c>Program.cs</c>, en un proceso, con un esquema de Oracle
-/// cada uno y RabbitMQ y Redis reales. MS-08 es un doble HTTP con su contrato.
+/// MS-01 a MS-10 compuestos como sus <c>Program.cs</c>, en un proceso, con un esquema de Oracle cada uno (MS-03 no
+/// guarda nada) y RabbitMQ y Redis reales. Los datos de partida se publican por las API de cada servicio.
 /// </summary>
 public sealed class Plataforma : IAsyncLifetime
 {
@@ -55,7 +73,11 @@ public sealed class Plataforma : IAsyncLifetime
     private const string Ms03 = "ms03-comprension";
     private const string Ms04 = "ms04-prospectos";
     private const string Ms05 = "ms05-leads";
+    private const string Ms06 = "ms06-solicitud";
+    private const string Ms07 = "ms07-simulacion";
     private const string Ms08 = "ms08-catalogo";
+    private const string Ms09 = "ms09-precalificacion";
+    private const string Ms10 = "ms10-agenda";
     private const string ColaEspia = "prueba.todo";
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -65,7 +87,6 @@ public sealed class Plataforma : IAsyncLifetime
     private readonly RedisFixture _redis = new();
     private readonly List<WebApplication> _hosts = [];
     private readonly Dictionary<string, string> _cadenas = [];
-    private ApiEnMemoria? _ms08;
     private IConnection? _conexion;
 
     /// <summary>Todo lo publicado en el broker, en orden.</summary>
@@ -85,6 +106,16 @@ public sealed class Plataforma : IAsyncLifetime
     public WebApplication Prospectos { get; private set; } = null!;
 
     public WebApplication Leads { get; private set; } = null!;
+
+    public WebApplication Solicitud { get; private set; } = null!;
+
+    public WebApplication Simulacion { get; private set; } = null!;
+
+    public WebApplication Catalogo { get; private set; } = null!;
+
+    public WebApplication Precalificacion { get; private set; } = null!;
+
+    public WebApplication Agenda { get; private set; } = null!;
 
     public static string Url(WebApplication app) => app.Urls.First();
 
@@ -114,15 +145,16 @@ public sealed class Plataforma : IAsyncLifetime
         await _oracle.InitializeAsync();
         await _rabbitmq.InitializeAsync();
         await _redis.InitializeAsync();
-        foreach (var esquema in new[] { "ms01", "ms02", "ms04", "ms05" })
+        foreach (var esquema in new[] { "ms01", "ms02", "ms04", "ms05", "ms06", "ms07", "ms08", "ms09", "ms10" })
         {
             _cadenas[esquema] = await _oracle.CrearEsquemaAsync(esquema);
         }
 
         await EspiarAsync();
-        _ms08 = await IniciarCatalogoAsync();
-
-        var urls = new Dictionary<string, string?> { [$"services:{Ms08}:http:0"] = Url(_ms08.App) };
+        var urls = new Dictionary<string, string?>();
+        Catalogo = await IniciarAsync(Ms08, "ms08", urls, b => b.AddCatalogo(), app => app.MapCatalogoEndpoints());
+        await Catalogo.Services.MigrarAsync<CatalogoDbContext>();
+        urls[$"services:{Ms08}:http:0"] = Url(Catalogo);
         var comprension = await IniciarAsync(
             Ms03,
             null,
@@ -146,8 +178,63 @@ public sealed class Plataforma : IAsyncLifetime
             app => app.MapProspectosEndpoints()
         );
         await Prospectos.Services.MigrarAsync<ProspectosDbContext>();
-        Leads = await IniciarAsync(Ms05, "ms05", urls, b => b.AddLeads(), app => app.MapLeadsEndpoints());
+        urls[$"services:{Ms04}:http:0"] = Url(Prospectos);
+        Leads = await IniciarAsync(
+            Ms05,
+            "ms05",
+            urls,
+            builder =>
+            {
+                builder.AddLeads();
+                ConToken(builder, "ICatalogoLineas", Ms05, Ms08);
+            },
+            app => app.MapLeadsEndpoints()
+        );
         await Leads.Services.MigrarAsync<LeadsDbContext>();
+        Simulacion = await IniciarAsync(
+            Ms07,
+            "ms07",
+            urls,
+            builder =>
+            {
+                builder.AddSimulacion();
+                ConToken(builder, "ICatalogoLineas", Ms07, Ms08);
+            },
+            app => app.MapSimulacionEndpoints()
+        );
+        await Simulacion.Services.MigrarAsync<SimulacionDbContext>();
+        urls[$"services:{Ms07}:http:0"] = Url(Simulacion);
+        Solicitud = await IniciarAsync(
+            Ms06,
+            "ms06",
+            urls,
+            builder =>
+            {
+                builder.AddSolicitud();
+                ConToken(builder, "IProspectos", Ms06, Ms04);
+                ConToken(builder, "ICatalogoLineas", Ms06, Ms08);
+                ConToken(builder, "ISimulaciones", Ms06, Ms07);
+            },
+            app => app.MapSolicitudEndpoints()
+        );
+        await Solicitud.Services.MigrarAsync<SolicitudDbContext>();
+        urls[$"services:{Ms06}:http:0"] = Url(Solicitud);
+        Precalificacion = await IniciarAsync(
+            Ms09,
+            "ms09",
+            urls,
+            builder =>
+            {
+                builder.AddPrecalificacion();
+                ConToken(builder, "ISolicitudes", Ms09, Ms06);
+                ConToken(builder, "ISimulaciones", Ms09, Ms07);
+                ConToken(builder, "IProspectos", Ms09, Ms04);
+            },
+            app => app.MapPrecalificacionEndpoints()
+        );
+        await Precalificacion.Services.MigrarAsync<PrecalificacionDbContext>();
+        Agenda = await IniciarAsync(Ms10, "ms10", urls, b => b.AddAgenda(), app => app.MapAgendaEndpoints());
+        await Agenda.Services.MigrarAsync<AgendaDbContext>();
         Canales = await IniciarAsync(
             Ms01,
             "ms01",
@@ -161,8 +248,9 @@ public sealed class Plataforma : IAsyncLifetime
         );
         await Canales.Services.MigrarAsync<CanalesDbContext>();
         urls[$"services:{Ms03}:http:0"] = Url(comprension);
-        urls[$"services:{Ms04}:http:0"] = Url(Prospectos);
         urls[$"services:{Ms05}:http:0"] = Url(Leads);
+        urls[$"services:{Ms09}:http:0"] = Url(Precalificacion);
+        urls[$"services:{Ms10}:http:0"] = Url(Agenda);
         Conversacion = await IniciarAsync(
             Ms02,
             "ms02",
@@ -174,6 +262,10 @@ public sealed class Plataforma : IAsyncLifetime
                 ConToken(builder, "ILeads", Ms02, Ms05);
                 ConToken(builder, "IComprension", Ms02, Ms03);
                 ConToken(builder, "ICatalogoLineas", Ms02, Ms08);
+                ConToken(builder, "ISolicitudes", Ms02, Ms06);
+                ConToken(builder, "ISimulaciones", Ms02, Ms07);
+                ConToken(builder, "IPrecalificaciones", Ms02, Ms09);
+                ConToken(builder, "IAgenda", Ms02, Ms10);
             },
             app => app.MapConversacionEndpoints()
         );
@@ -183,10 +275,15 @@ public sealed class Plataforma : IAsyncLifetime
             async () =>
                 await ConConsumidorAsync($"{Ms02}.ms01.mensaje-recibido")
                 && await ConConsumidorAsync($"{Ms02}.ms12.asignacion-aceptada")
-                && await ConConsumidorAsync($"{Ms01}.ms01.enviar-mensaje"),
+                && await ConConsumidorAsync($"{Ms01}.ms01.enviar-mensaje")
+                && await ConConsumidorAsync($"{Ms08}.ms02.valor-publicado")
+                && await ConConsumidorAsync($"{Ms05}.ms09.precalificacion-emitida")
+                && await ConConsumidorAsync($"{Ms06}.ms09.precalificacion-emitida"),
             "los consumidores no se suscribieron"
         );
         await PublicarGuionAsync();
+        await PublicarCatalogoAsync();
+        await PublicarReglaAsync();
         await using var alcance = Canales.Services.CreateAsyncScope();
         var contexto = alcance.ServiceProvider.GetRequiredService<CanalesDbContext>();
         contexto.Campanas.Add(Datos.Campana(Campana));
@@ -199,11 +296,6 @@ public sealed class Plataforma : IAsyncLifetime
         {
             await host.StopAsync();
             await host.DisposeAsync();
-        }
-
-        if (_ms08 is not null)
-        {
-            await _ms08.DisposeAsync();
         }
 
         if (_conexion is not null)
@@ -229,12 +321,43 @@ public sealed class Plataforma : IAsyncLifetime
         );
     }
 
-    /// <summary>Cada fila de cada tabla de los cuatro esquemas, outbox incluido, como texto.</summary>
+    /// <summary>La agencia la publica el Administrador y sus horarios, su propio personal.</summary>
+    public async Task PublicarAgenciaAsync(string codigo, string nombre, params DateTimeOffset[] horarios)
+    {
+        using var administrador = Cliente(Agenda, TokensPrueba.Para(RolColaborador.Administrador, Ms10));
+        using var alta = await administrador.PutAsJsonAsync(
+            new Uri($"/v1/agencias/{codigo}", UriKind.Relative),
+            new { nombre, activa = true }
+        );
+        alta.EnsureSuccessStatusCode();
+        using var personal = Cliente(Agenda, TokensPrueba.Para(RolColaborador.Agencia, Ms10, codigo));
+        using var publicados = await personal.PostAsJsonAsync(
+            new Uri($"/v1/agencias/{codigo}/horarios", UriKind.Relative),
+            new
+            {
+                horarios = horarios.Select(h => h.ToString("yyyy-MM-dd'T'HH:mm:sszzz", CultureInfo.InvariantCulture)),
+            }
+        );
+        publicados.EnsureSuccessStatusCode();
+    }
+
+    /// <summary>Cada fila de cada tabla de todos los esquemas, outbox incluido, como texto.</summary>
     public async Task<string> VolcarOracleAsync()
     {
         var volcado = new StringBuilder();
-        foreach (var cadena in _cadenas.Values)
+        foreach (var esquema in _cadenas.Keys)
         {
+            volcado.Append(await VolcarEsquemaAsync(esquema));
+        }
+
+        return volcado.ToString();
+    }
+
+    public async Task<string> VolcarEsquemaAsync(string esquema)
+    {
+        var volcado = new StringBuilder();
+        {
+            var cadena = _cadenas[esquema];
             await using var conexion = new OracleConnection(cadena);
             await conexion.OpenAsync();
             var tablas = new List<string>();
@@ -300,31 +423,6 @@ public sealed class Plataforma : IAsyncLifetime
     /// <summary>El token de servicio de la llamada (SCRUM-62 lo pondrá en el servicio).</summary>
     private static void ConToken(WebApplicationBuilder builder, string cliente, string servicio, string audiencia) =>
         builder.Services.AddHttpClient(cliente).AddHttpMessageHandler(() => new TokenServicio(servicio, audiencia));
-
-    private static async Task<ApiEnMemoria> IniciarCatalogoAsync()
-    {
-        // Lo de src/Contracts/openapi/ms08-catalogo.
-        var lineas = new[]
-        {
-            new
-            {
-                codigo = "MICRO",
-                nombre = "Microcrédito",
-                palabrasClave = new[] { "negocio" },
-            },
-            new
-            {
-                codigo = "CONSUMO",
-                nombre = "Crédito de consumo",
-                palabrasClave = new[] { "consumo" },
-            },
-        };
-        return await ApiEnMemoria.IniciarAsync(
-            Ms08,
-            _ => { },
-            app => app.MapGet("/v1/lineas-credito", () => Results.Ok(lineas)).RequireAuthorization()
-        );
-    }
 
     private async Task<WebApplication> IniciarAsync(
         string servicio,
@@ -430,6 +528,7 @@ public sealed class Plataforma : IAsyncLifetime
             (TipoPlantilla.AvisoPrivacidad, "Aviso de privacidad de prueba.", []),
             (TipoPlantilla.Menu, "¿En qué te ayudo?", ["Solicitar un crédito", "Hablar con un asesor"]),
             (TipoPlantilla.MenuBasico, "Información general.", ["Horarios de atención"]),
+            (TipoPlantilla.Retoma, "Tu solicitud quedó a medias. ¿Seguimos?", ["Continuar"]),
         ];
         foreach (var (tipo, texto, opciones) in guion)
         {
@@ -441,10 +540,95 @@ public sealed class Plataforma : IAsyncLifetime
                     version = "v1",
                     texto,
                     opciones,
+                    // Solo lo exige la de retoma (CU-09: fuera de la ventana de WhatsApp).
+                    plantillaProveedor = tipo == TipoPlantilla.Retoma ? "retoma_prueba" : null,
                 }
             );
             respuesta.EnsureSuccessStatusCode();
         }
+    }
+
+    /// <summary>
+    /// La tasa la propone el Administrador y la aprueba Productos (MS-02); la línea la publica Productos (MS-08) cuando
+    /// ya le llegó la tasa.
+    /// </summary>
+    private async Task PublicarCatalogoAsync()
+    {
+        using var administrador = Cliente(Conversacion, TokensPrueba.Para(RolColaborador.Administrador, Ms02));
+        using var aprobador = Cliente(Conversacion, TokensPrueba.Para(RolColaborador.ProductosCredito, Ms02));
+        using var productos = Cliente(Catalogo, TokensPrueba.Para(RolColaborador.ProductosCredito, Ms08));
+        (string Codigo, string Nombre, string Palabra, string Tasa)[] lineas =
+        [
+            ("CONSUMO", "Crédito de consumo", "consumo", "16"),
+            ("MICRO", "Microcrédito", "negocio", "18"),
+        ];
+        foreach (var (codigo, nombre, palabra, tasa) in lineas)
+        {
+            var idParametro = Guid.NewGuid();
+            using var propuesta = await administrador.PostAsJsonAsync(
+                new Uri("/v1/parametros", UriKind.Relative),
+                new
+                {
+                    idParametro,
+                    clave = $"tasa{codigo}",
+                    valor = tasa,
+                }
+            );
+            propuesta.EnsureSuccessStatusCode();
+            using var aprobacion = await aprobador.PostAsync(
+                new Uri($"/v1/parametros/{idParametro}/aprobacion", UriKind.Relative),
+                null
+            );
+            aprobacion.EnsureSuccessStatusCode();
+            var linea = new
+            {
+                idLineaVersion = Guid.NewGuid(),
+                codigo,
+                nombre,
+                montoMinimo = 500,
+                montoMaximo = 20000,
+                plazos = new[] { 6, 12, 24, 36, 48 },
+                palabrasClave = new[] { palabra },
+                requisitos = new[] { "Cédula", "Rol de pagos o RUC" },
+                requisitosAfiliacion = new[] { "Solicitud de afiliación" },
+                seguroTasaMensual = 0,
+                cargosFijos = 0,
+            };
+            await EsperarAsync(
+                async () =>
+                {
+                    using var publicada = await productos.PostAsJsonAsync(
+                        new Uri("/v1/lineas-credito", UriKind.Relative),
+                        linea
+                    );
+                    if (publicada.StatusCode == HttpStatusCode.Conflict)
+                    {
+                        return false;
+                    }
+
+                    publicada.EnsureSuccessStatusCode();
+                    return true;
+                },
+                $"la tasa de {codigo} no llegó a MS-08"
+            );
+        }
+    }
+
+    private async Task PublicarReglaAsync()
+    {
+        using var comite = Cliente(Precalificacion, TokensPrueba.Para(RolColaborador.ComiteCredito, Ms09));
+        using var regla = await comite.PostAsJsonAsync(
+            new Uri("/v1/reglas-precalificacion", UriKind.Relative),
+            new
+            {
+                idRegla = Guid.NewGuid(),
+                porcentajeMaximoCuota = 0.4m,
+                edadMinima = 18,
+                edadMaxima = 75,
+                umbralRevision = 0.8m,
+            }
+        );
+        regla.EnsureSuccessStatusCode();
     }
 
     private sealed class TokenServicio(string servicio, string audiencia) : DelegatingHandler

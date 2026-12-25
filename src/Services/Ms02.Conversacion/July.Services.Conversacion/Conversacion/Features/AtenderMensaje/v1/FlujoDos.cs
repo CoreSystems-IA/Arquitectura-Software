@@ -220,8 +220,18 @@ public sealed partial class FlujoDos(
         }
     }
 
-    private static DatoSolicitud Dato(CampoSolicitud campo, string valor) =>
-        new(campo, valor.Length <= LargoValor ? valor : valor[..LargoValor]);
+    /// <summary>
+    /// El texto libre va a MS-06 sin cédulas, teléfonos ni correos; el resto, tal cual para que lo valide.
+    /// </summary>
+    private static DatoSolicitud Dato(CampoSolicitud campo, string valor)
+    {
+        if (campo is CampoSolicitud.Destino or CampoSolicitud.ActividadEconomica)
+        {
+            valor = Mensaje.Enmascarar(valor);
+        }
+
+        return new(campo, valor.Length <= LargoValor ? valor : valor[..LargoValor]);
+    }
 
     private static string Nombre(CampoSolicitud campo) => Corregibles.Single(x => x.Campo == campo).Nombre;
 
@@ -312,7 +322,7 @@ public sealed partial class FlujoDos(
 
         if (detectada.Destino is { } destino)
         {
-            datos.Add(new(CampoSolicitud.Destino, destino));
+            datos.Add(Dato(CampoSolicitud.Destino, destino));
         }
 
         if (!datos.Exists(d => d.Campo == pedido))

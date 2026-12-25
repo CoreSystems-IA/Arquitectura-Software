@@ -1,6 +1,6 @@
 # MS-05 · Leads
 
-> **Estado:** **construido** para el flujo 1 y el paso 68 (SCRUM-36) según [PLA-04](../../../Documentacion/Complementarios/planes/prompt-backend-por-epicas.md). MS-09 (precalificación), MS-11 y MS-12 aún no existen.
+> **Estado:** **construido** para el flujo 1 y el paso 68 (SCRUM-36) según [PLA-04](../../../Documentacion/Complementarios/planes/prompt-backend-por-epicas.md). MS-11 y MS-12 aún no existen.
 
 Crea el lead y es el único que cambia su estado (`EstadoLead`). Recibe comandos y eventos de MS-09 (precalificación), MS-11 (prioridad e `idCRM`) y MS-12 (asesor), y publica `LeadPrecalificado`, que activa la entrega en MS-11.
 

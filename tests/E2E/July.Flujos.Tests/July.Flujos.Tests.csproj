@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Los cinco servicios del flujo 1 en un proceso, con Oracle, RabbitMQ y Redis reales. -->
+  <!-- MS-01 a MS-10 en un proceso, con Oracle, RabbitMQ y Redis reales. -->
   <ItemGroup>
     <ProjectReference Include="..\..\..\src\Aspire\July.ServiceDefaults\July.ServiceDefaults.csproj" />
     <ProjectReference Include="..\..\..\src\Services\Ms01.Canales\July.Services.Canales\July.Services.Canales.csproj" />
@@ -7,7 +7,13 @@
     <ProjectReference Include="..\..\..\src\Services\Ms03.Comprension\July.Services.Comprension\July.Services.Comprension.csproj" />
     <ProjectReference Include="..\..\..\src\Services\Ms04.Prospectos\July.Services.Prospectos\July.Services.Prospectos.csproj" />
     <ProjectReference Include="..\..\..\src\Services\Ms05.Leads\July.Services.Leads\July.Services.Leads.csproj" />
+    <ProjectReference Include="..\..\..\src\Services\Ms06.Solicitud\July.Services.Solicitud\July.Services.Solicitud.csproj" />
+    <ProjectReference Include="..\..\..\src\Services\Ms07.Simulacion\July.Services.Simulacion\July.Services.Simulacion.csproj" />
+    <ProjectReference Include="..\..\..\src\Services\Ms08.Catalogo\July.Services.Catalogo\July.Services.Catalogo.csproj" />
+    <ProjectReference Include="..\..\..\src\Services\Ms09.Precalificacion\July.Services.Precalificacion\July.Services.Precalificacion.csproj" />
+    <ProjectReference Include="..\..\..\src\Services\Ms10.Agenda\July.Services.Agenda\July.Services.Agenda.csproj" />
     <ProjectReference Include="..\..\Services\Ms01.Canales\July.Services.Canales.TestShared\July.Services.Canales.TestShared.csproj" />
+    <ProjectReference Include="..\..\Services\Ms04.Prospectos\July.Services.Prospectos.TestShared\July.Services.Prospectos.TestShared.csproj" />
     <ProjectReference Include="..\..\Shared\Tests.Shared\Tests.Shared.csproj" />
   </ItemGroup>
 </Project>

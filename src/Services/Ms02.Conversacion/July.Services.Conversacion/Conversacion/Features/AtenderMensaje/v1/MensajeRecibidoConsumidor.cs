@@ -1,6 +1,7 @@
 using July.BuildingBlocks.Core.Cqrs;
 using July.BuildingBlocks.Messaging.RabbitMQ;
 using July.BuildingBlocks.Persistence.Oracle;
+using July.BuildingBlocks.Security.Cifrado;
 using July.Services.Shared.Canales;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -28,7 +29,10 @@ public sealed class MensajeRecibidoConsumidor<TContexto>(
     {
         var resultado = await servicios
             .GetRequiredService<ICommandHandler<AtenderMensajeComando, bool>>()
-            .HandleAsync(new(evento), cancelacion)
+            .HandleAsync(
+                new(DatosCifrados.Revelar(evento, servicios.GetRequiredService<CifradorColumna>())),
+                cancelacion
+            )
             .ConfigureAwait(false);
         if (resultado.Fallo)
         {

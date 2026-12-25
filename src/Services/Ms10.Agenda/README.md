@@ -43,7 +43,7 @@ En `Development` el servicio aplica sus migraciones al arrancar.
 
 C1: usa los horarios que publica el Personal de agencia. C2: se puede reservar, confirmar y reprogramar. C3: se publican `CitaReservada` y `CitaReprogramada`.
 
-Clases de prueba: `CitaTests`, `ManejadoresTests` (unitarias), `AgendaIntegracionTests` (integración), `AgendaApiTests` (extremo a extremo), `DependenciasTests`. Sin pactos: aún no hay consumidores.
+Clases de prueba: `CitaTests`, `ManejadoresTests` (unitarias), `AgendaIntegracionTests` (integración), `AgendaApiTests` (extremo a extremo), `DependenciasTests`. Pacto con MS-02 en `tests/Contrato/`.
 
 | Función | Prueba | Criterio |
 |---|---|---|

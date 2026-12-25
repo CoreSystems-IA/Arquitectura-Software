@@ -29,7 +29,11 @@ channels:
                 telefonoCifrado: { type: [string, 'null'], contentEncoding: base64, description: Solo WhatsApp. }
                 huellaSesion: { type: [string, 'null'], pattern: '^[0-9a-f]{64}$', description: SHA-256 del token; solo web. }
                 tipo: { type: string, enum: [TEXTO, AUDIO, IMAGEN, PLANTILLA, AVISO] }
-                contenido: { type: string }
+                contenido:
+                  type: string
+                  description: >-
+                    Lo que escribió el prospecto. Cada cédula, teléfono o correo va cifrado (base64) entre U+0002 y
+                    U+0003, con las llaves de la aplicación.
                 opciones: { type: array, items: { type: string } }
                 adjuntos: { type: array, items: { type: string } }
                 fechaHora: { type: string, format: date-time }

@@ -1,8 +1,11 @@
+using July.BuildingBlocks.Security.Cifrado;
 using July.Services.Conversaciones.Contracts;
+using July.Services.Conversaciones.Features.AtenderMensaje.V1;
 using July.Services.Conversaciones.Models;
 using July.Services.Conversaciones.TestShared;
 using July.Services.Shared.Canales;
 using July.Services.Shared.Enumeraciones;
+using Microsoft.Extensions.Configuration;
 
 namespace July.Services.Conversaciones.UnitTests;
 
@@ -369,12 +372,72 @@ public sealed partial class AtenderMensajeTests
     }
 
     [Theory]
+    [InlineData(Pasos.Condiciones, CampoSolicitud.Destino, "pagar a 1710034065", "pagar a ••••••4065")]
+    [InlineData(Pasos.Correccion, CampoSolicitud.Destino, "avisar a ana@prueba.ec", "avisar a a***@prueba.ec")]
+    [InlineData(Pasos.Ingresos, CampoSolicitud.ActividadEconomica, "tienda 098 765-4321", "tienda ••••••4321")]
+    [InlineData(Pasos.Correccion, CampoSolicitud.ActividadEconomica, "RUC 1710034065001", "RUC ••••••5001")]
+    [InlineData(Pasos.Ingresos, CampoSolicitud.IngresosMensuales, "12345678901", "12345678901")]
+    public async Task El_texto_libre_llega_a_MS06_enmascarado_y_las_cifras_tal_cual(
+        string paso,
+        CampoSolicitud campo,
+        string texto,
+        string esperado
+    )
+    {
+        await EnPasoAsync(paso, campo);
+
+        await DecirleAsync(texto);
+
+        _e.Solicitudes.Registrados.Should().Equal(new DatoSolicitud(campo, esperado));
+    }
+
+    [Fact]
+    public async Task El_destino_que_trae_MS03_tambien_llega_enmascarado()
+    {
+        await EnPasoAsync(Pasos.Condiciones, CampoSolicitud.Monto);
+        _e.Comprension.Respuesta = new(Intencion.Credito, "MICRO", 5000, 24, "pagar a 1710034065");
+
+        await DecirleAsync("5000 a 24 meses para pagar");
+
+        _e.Solicitudes.Datos[CampoSolicitud.Destino].Should().Be("pagar a ••••••4065");
+    }
+
+    [Theory]
     [InlineData("mi cédula es 1710034065.", "mi cédula es ••••••4065.")]
     [InlineData("llámame al 098 765-4321", "llámame al ••••••4321")]
     [InlineData("+593987654321", "+••••••4321")]
     [InlineData("5000 a 24 meses, 123456789", "5000 a 24 meses, 123456789")]
+    [InlineData("Correo: ana.prueba@ejemplo.test.", "Correo: a***@ejemplo.test.")]
     public void Las_cedulas_y_telefonos_se_enmascaran(string texto, string esperado) =>
         Mensaje.Enmascarar(texto).Should().Be(esperado);
+
+    [Fact]
+    public void Lo_que_MS01_cifro_se_revela_al_entrar_y_un_cifrado_roto_falla()
+    {
+        var cifrador = new CifradorColumna(
+            new ProveedorLlavesConfiguracion(
+                new ConfigurationBuilder()
+                    .AddInMemoryCollection(
+                        new Dictionary<string, string?>
+                        {
+                            ["Cifrado:Llaves:1"] = Convert.ToBase64String(new byte[32]),
+                            ["Cifrado:LlaveIndice"] = Convert.ToBase64String(new byte[32]),
+                        }
+                    )
+                    .Build()
+            )
+        );
+        string Marcar(string base64) => $"{MensajeRecibido.InicioCifrado}{base64}{MensajeRecibido.FinCifrado}";
+        var cifrado = Marcar(Convert.ToBase64String(cifrador.Cifrar("1710034065")));
+
+        DatosCifrados
+            .Revelar(Datos.Recibido($"cédula {cifrado}."), cifrador)
+            .Contenido.Should()
+            .Be("cédula 1710034065.");
+        DatosCifrados.Revelar(Datos.Recibido("Hola"), cifrador).Contenido.Should().Be("Hola");
+        var roto = () => DatosCifrados.Revelar(Datos.Recibido(Marcar("AAAA")), cifrador);
+        roto.Should().Throw<System.Security.Cryptography.CryptographicException>();
+    }
 
     private Task<bool> DecirleAsync(string texto) => _e.AtenderAsync(Datos.Recibido(texto));
 
