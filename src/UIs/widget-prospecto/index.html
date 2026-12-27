@@ -2,13 +2,18 @@
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>July · Prueba local</title>
 <style>
+select{font:inherit;padding:6px;border:1px solid #8ab7ac;border-radius:8px;background:white;color:inherit}
+small{display:block;margin-top:8px}
 body{margin:0;background:radial-gradient(ellipse at 85% 25%,#cdebe0,transparent 56%),#f4f7f3;font:17px/1.6 system-ui;color:#103e39;min-height:100dvh}
 main{padding:8vh 7vw;max-width:min(480px,40vw)}strong{letter-spacing:2px;font-size:13px}
 h1{font-size:clamp(42px,6vw,88px);letter-spacing:-.06em;line-height:1.03;margin:14vh 0 24px}
 p{max-width:370px}label{display:block;margin-top:38px;font-size:15px}input{accent-color:#036557}
 @media(max-width:800px){main{max-width:none}}
 </style></head><body><main><strong>JULY / FRONTEND</strong>
-<h1>Prueba el chat</h1><p>Consulta información general sin aceptar el aviso o acepta para probar el chat. Recarga la página para empezar de nuevo.</p>
-<label><input id="fail" type="checkbox"> Simular un fallo en el próximo envío</label>
+<h1>Simula un crédito</h1><p>Acepta el aviso de la demo, elige «Simular un crédito» y pulsa «Usar datos ficticios». Compara dos plazos y elige uno para ver el resultado.</p>
+<label>Resultado de prueba
+<select id="scenario"><option>APTO</option><option>A_REVISAR</option><option>NO_APTO</option></select></label>
+<small>Elige el resultado antes de seleccionar el plazo. Recarga para repetir la prueba.</small>
+<label><input id="fail" type="checkbox"> Simular un fallo en el próximo mensaje del chat</label>
 <p>Demo local con respuestas simuladas. Usa solo datos ficticios.</p></main>
 <script type="module" src="/src/demo.ts"></script></body></html>

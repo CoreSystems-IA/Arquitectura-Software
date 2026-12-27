@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { scenarios } from './finance.mjs'
+import { schedule } from './agenda.mjs'
 const requests = new Map()
 import { error, groups } from './src/fields.ts'
 
@@ -23,7 +24,7 @@ export function handle(action, data) {
   const request = requests.get(data.idSolicitud)
   if (!request || request.expires<Date.now()) throw Error('Solicitud no disponible')
   if (action==='simular') return request.plans
-  throw Error('Operación no disponible')
+  return schedule(action,data,request,requests)
 }
 
 export function demoServer(server) {

@@ -15,6 +15,10 @@ Ejecuta `npm test` para probar la sesión y `npm run build` para comprobar tipos
 
 ## Integración provisional
 
+SCRUM-73 muestra el resultado al elegir un plazo. Cambia el selector de prueba de la página antes de elegirlo para recorrer APTO, A_REVISAR y NO_APTO. El servidor no evalúa a personas. Muestra documentos de ejemplo según la línea y permite reservar o cambiar el horario en la misma agencia. Vuelve al chat y pulsa «Precalificarme» para recuperar la cita durante la sesión. Al recargar se pierde el acceso desde el navegador.
+
+Las operaciones resultado, horarios, reservar y reprogramar de la demo representan la futura coordinación de MS-08, MS-09 y MS-10. No se deben enviar demoResult ni los datos de ejemplo a producción. Las citas se guardan solo en memoria y no bloquean agendas reales. Para probar otra línea, recarga y cambia la selección del paso 3. Ninguna de estas pruebas certifica la conexión con WSO2.
+
 SCRUM-72 compara el plazo solicitado con otra opción. El servidor de desarrollo conserva hasta 100 solicitudes de ejemplo con sus escenarios durante una ventana de acceso de 30 minutos. Solo guarda importes, línea, plazos e identificadores. La tasa de prueba es ficticia. La operación simular recibe idSolicitud y entrega los escenarios con amortizacion. En producción MS-02 debe obtenerlos de MS-07 y MS-08. No exponer el JWT interno en el navegador.
 
 SCRUM-71 añade captura en tres grupos y un resumen editable. Tras aceptar, pulsa «Simular un crédito» y «Usar datos ficticios». Prueba un plazo de 61 meses para comprobar el rechazo del servidor local y corrígelo a 12. Las restricciones de la demo no son políticas de la cooperativa.

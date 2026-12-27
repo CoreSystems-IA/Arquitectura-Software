@@ -2,6 +2,31 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { session } from './src/chat.ts'
 import { handle } from './server.mjs'
+function application(linea='Consumo'){
+  const id = handle('validar',{...sample,linea})
+  return {...id,idSimulacion:handle('simular',id)[0].idSimulacion}
+}
+test('tres resultados independientes de los datos y requisitos por línea',()=>{
+  for(const demoResult of ['APTO','NO_APTO','A_REVISAR']){
+    const result = handle('resultado',{...application(),demoResult})
+    assert.equal(result.resultado,demoResult)
+    assert.ok(result.explicacion)
+    assert.notDeepEqual(result.documentos,handle('resultado',{...application('Microcrédito'),demoResult}).documentos)
+  }
+})
+test('reserva única, conflicto y reprogramación conservando la cita',()=>{
+  const data = {...application(),agencia:'Centro (demo)'}
+  const [first,second] = handle('horarios',data).horarios
+  const initial = handle('reservar',{...data,fechaHora:first})
+  const other = {...application(),agencia:data.agencia,fechaHora:first}
+  assert.throws(()=>handle('reservar',other))
+  assert.throws(()=>handle('reprogramar',{...data,fechaHora:second,idCita:'incorrecta'}))
+  const changed = handle('reprogramar',{...data,idCita:initial.idCita,fechaHora:second})
+  assert.equal(changed.idCita,initial.idCita)
+  assert.equal(changed.estado,'REPROGRAMADA')
+  assert.equal(changed.fechaHora,second)
+  assert.ok(handle('reservar',other).idCita)
+})
 test('dos plazos, tabla completa y totales coincidentes en el servidor',()=>{
   for (const plazo of [1,12,48,60]) {
     const id = handle('validar',{...sample,plazo})

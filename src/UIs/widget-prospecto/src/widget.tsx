@@ -14,6 +14,7 @@ function Chat({send, initial, notice, version, service, example}: {
   const [info, explain] = useState('')
   const accepted = mode === 'accepted'
   const [flow, start] = useState(false)
+  const [started,remember] = useState(false)
   const [open, show] = useState(initial)
   const [log, setLog] = useState<{mine:boolean,text:string}[]>([])
   const [draft, edit] = useState('')
@@ -56,7 +57,10 @@ function Chat({send, initial, notice, version, service, example}: {
   <section hidden={!open} aria-label="Chat con July" onKeyDown={e => e.key === 'Escape' && close()}>
     <header><b>J</b><div>July<small>Asistente virtual</small></div>
       <button aria-label="Cerrar chat" onClick={close}>×</button></header>
-    {flow && service ? <Flow call={service} example={example} back={()=>start(false)}/> : <>
+    {started && service && <div hidden={!flow} className="workspace">
+      <Flow call={service} example={example} back={()=>start(false)}/>
+    </div>}
+    {!flow && <>
     <div ref={box} role="log" aria-label="Conversación">
       <p>¡Hola! Soy July, tu asistente virtual de la Cooperativa Padre Julián Lorente.</p>
       {mode === 'notice' && <div className="notice">
@@ -84,7 +88,10 @@ function Chat({send, initial, notice, version, service, example}: {
       {retry && <div role="alert">No se pudo confirmar el envío. <button onClick={() => submit(retry)}>Reintentar</button></div>}
     </div>
     <nav aria-label="Respuestas rápidas" className="choices">
-      {accepted && options.map(label => <button key={label} disabled={locked} onClick={() => service && label!==options[0] ? start(true) : choose(label)}>{label}</button>)}
+      {accepted && options.map(label => <button key={label} disabled={locked} onClick={() => {
+        if(service && label!==options[0]) {remember(true);start(true)}
+        else choose(label)
+      }}>{label}</button>)}
       <button disabled={locked} onClick={() => choose(advisor)}>{advisor}</button>
     </nav>
     {accepted && <form onSubmit={e => {e.preventDefault(); choose(draft.trim()); edit('')}}>

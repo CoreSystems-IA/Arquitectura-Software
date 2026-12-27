@@ -28,6 +28,7 @@ nav.choices{padding:10px 16px;background:white;margin:0;border-top:1px solid #df
 .choices button:disabled{opacity:.65}
 nav button:last-child{flex-grow:1;background:#e3f5ec}
 form{padding-top:6px}
+.workspace{display:contents}
 .flow{overflow:auto;padding:16px;display:flex;flex-direction:column;gap:12px;overflow-wrap:anywhere}
 .flow>*{flex-shrink:0}
 .flow h2{margin:0;font-size:21px;line-height:1.25}
@@ -37,6 +38,11 @@ form{padding-top:6px}
 .flow [aria-invalid=true]{border-color:#ad3012}
 .flow label small{color:#932f18}
 .flow small{color:#466862}
+.flow .demo{background:#ffedc7;color:#684609;border-radius:10px;padding:6px 10px;font-weight:600}
+.flow .card.APTO{border-left:5px solid #057462}
+.flow .card.A_REVISAR{border-left:5px solid #ba7300}
+.flow .card.NO_APTO{border-left:5px solid #994237}
+.flow ul{margin:8px 0;padding-left:20px}
 .flow .card{border:1px solid #cfdfda}
 [hidden]{display:none!important}
 .plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}

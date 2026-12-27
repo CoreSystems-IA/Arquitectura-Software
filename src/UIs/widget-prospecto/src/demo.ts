@@ -25,7 +25,8 @@ Object.assign(chat, {
     linea:'Consumo',monto:'2000',plazo:'12',destino:'Estudios'},
   service:async (action:string,data:object)=>{
     const response = await fetch('/demo-api',{method:'POST', headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({action,data}),signal:AbortSignal.timeout(12000)})
+      body:JSON.stringify({action,data:action==='resultado'?{...data,
+        demoResult:document.querySelector<HTMLSelectElement>('#scenario')!.value}:data}),signal:AbortSignal.timeout(12000)})
     if (!response.ok) throw Error()
     return response.json()
   }
