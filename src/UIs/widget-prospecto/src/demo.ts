@@ -1,4 +1,5 @@
 import './widget'
+import { answers } from './menu'
 import { session } from './chat'
 
 // Transporte local exclusivo de la página de prueba.
@@ -13,9 +14,13 @@ const mock: typeof fetch = async (url, options) => {
     failure.checked = false
     return new Response(null, { status: 503 })
   }
-  return Response.json({ respuesta: 'Recibí tu mensaje. Esta es una prueba local del chat. Todavía no hay un asesor conectado.' })
+  const { texto, avisoAceptado } = JSON.parse(String(options?.body))
+  if (avisoAceptado) return Response.json({ avisoRegistrado: avisoAceptado, respuesta: '¿Qué quieres hacer hoy?' })
+  return Response.json({ respuesta: Object.hasOwn(answers, texto) ? answers[texto] : 'Recibí tu mensaje. Esta es una respuesta simulada.' })
 }
 const chat = document.createElement('july-chat')
 Object.assign(chat, { send: session('https://demo.invalid', mock) })
 chat.setAttribute('open', '')
+chat.setAttribute('aviso', '/privacidad.html')
+chat.setAttribute('version-aviso', 'demo-1')
 document.body.append(chat)

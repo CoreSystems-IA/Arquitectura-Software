@@ -1,12 +1,15 @@
 # widget-prospecto · chat del prospecto
 
-> **SCRUM-69 en desarrollo.** Demo local con respuestas simuladas. Falta validar el contrato con MS-01 y WSO2.
+> **SCRUM-69 y SCRUM-70.** Demo local con respuestas simuladas. Faltan el aviso institucional y la integración con WSO2, MS-01, MS-02 y MS-04.
 
 ## Prueba local
 
 Desde esta carpeta con Node 24, ejecuta `npm ci` si faltan las dependencias y después `npm run dev -- --host 127.0.0.1 --port 5174`. Abre la URL que imprime Vite. Usa datos ficticios.
 
-Marca la casilla de fallo, envía un mensaje, reintenta y vuelve a abrir el chat. Debe aparecer una sola copia del mensaje. La sesión se conserva al minimizar, se pierde al recargar y no se escribe en almacenamiento local.
+1. Continúa sin aceptar y comprueba que solo hay consultas generales locales, sin campo de texto.
+2. Revisa el aviso, marca la casilla de fallo y acepta. El campo debe seguir oculto hasta confirmar el reintento.
+3. Prueba las respuestas rápidas y la solicitud de asesor. La demo no transfiere conversaciones reales.
+4. Simula un fallo al enviar un mensaje, reintenta y vuelve a abrir el chat. Debe aparecer una sola copia del mensaje. La sesión se conserva al minimizar y se pierde al recargar.
 
 Ejecuta `npm test` para probar la sesión y `npm run build` para comprobar tipos y generar `dist/july.js`. La simulación de la página de prueba no forma parte de la biblioteca.
 
@@ -14,8 +17,11 @@ Ejecuta `npm test` para probar la sesión y `npm run build` para comprobar tipos
 
 ```html
 <script defer src="/july.js"></script>
-<july-chat gateway="https://gateway.example.org/widget"></july-chat>
+<july-chat gateway="https://gateway.example.org/widget"
+  aviso="https://example.org/privacidad" version-aviso="v1"></july-chat>
 ```
+
+Sustituir los ejemplos por la URL y versión aprobadas. El archivo privacidad.html es exclusivo de la demo. La aceptación envía la versión en avisoAceptado y requiere la misma versión en avisoRegistrado. El servidor deberá verificar el consentimiento en cada sesión antes de tratar datos y gestionar la transferencia al asesor.
 
 El adaptador de `src/chat.ts` supone POST /sesiones con respuesta `{token}` y POST /mensajes con Bearer, `{idExterno,texto}` y respuesta `{respuesta}`. Confirmar rutas, autenticación, caducidad, deduplicación y entrega asíncrona antes de usar el gateway real. El reintento conserva idExterno.
 

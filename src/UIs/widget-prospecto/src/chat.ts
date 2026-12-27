@@ -1,4 +1,4 @@
-export type Message = { idExterno: string; texto: string }
+export type Message = { idExterno: string; texto: string; avisoAceptado?: string }
 export function session(base: string, request = fetch) {
   let token = ''
   async function post(path: string, body: object, auth = '') {
@@ -21,7 +21,8 @@ export function session(base: string, request = fetch) {
     }
     const result = post('/mensajes', message, token)
     waiting()
-    const { respuesta } = await result
+    const { respuesta, avisoRegistrado } = await result
+    if (message.avisoAceptado && avisoRegistrado !== message.avisoAceptado) throw Error()
     if (typeof respuesta !== 'string' || !respuesta.trim()) throw Error()
     return respuesta
   }

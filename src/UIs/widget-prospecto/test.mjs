@@ -1,6 +1,17 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { session } from './src/chat.ts'
+test('solo confirma el consentimiento para la versión enviada', async () => {
+  const message = { texto:'Acepto', avisoAceptado:'demo-1', idExterno:'a' }
+  for (const avisoRegistrado of [undefined, 'anterior', 'demo-1']) {
+    const send = session('https://local.invalid', async url => url.pathname === '/sesiones'
+      ? Response.json({token:'local'})
+      : Response.json({respuesta:'ok', avisoRegistrado}))
+    const result = send(message, () => {})
+    if (avisoRegistrado === 'demo-1') assert.equal(await result, 'ok')
+    else await assert.rejects(result)
+  }
+})
 test('reutiliza el token y lo renueva tras 401 sin cambiar idExterno', async () => {
   let count = 0
   const calls = []
