@@ -38,5 +38,17 @@ form{padding-top:6px}
 .flow label small{color:#932f18}
 .flow small{color:#466862}
 .flow .card{border:1px solid #cfdfda}
+[hidden]{display:none!important}
+.plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.plans button{border-radius:16px;padding:14px 6px;font-size:14px;border:2px solid #c5dfd8;background:white;color:#064a41}
+.plans button[aria-pressed=true]{background:#064a41;color:white;border-color:#064a41}
+.plans strong,.plans span{display:block;margin-top:10px}
+.plans strong{font-size:19px}
+.card>*{min-width:0}
+summary{cursor:pointer;font-weight:600;color:#066253}
+.scroll{overflow:auto;max-height:235px;margin-top:10px}
+table{font-size:14px;border-collapse:collapse;font-variant-numeric:tabular-nums;width:100%}
+td,th{padding:8px;text-align:right;white-space:nowrap;border-bottom:1px solid #dbe9e5}
+thead th{position:sticky;top:0;background:#e3f5ec}
 [role=log]{min-height:0}
 @media(max-height:480px){section{overflow:auto}[role=log]{flex:none}header{padding:8px}}

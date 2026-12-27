@@ -2,6 +2,19 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { session } from './src/chat.ts'
 import { handle } from './server.mjs'
+test('dos plazos, tabla completa y totales coincidentes en el servidor',()=>{
+  for (const plazo of [1,12,48,60]) {
+    const id = handle('validar',{...sample,plazo})
+    const plans = handle('simular',id)
+    assert.equal(new Set(plans.map(p=>p.plazo)).size,2)
+    for(const p of plans){
+      assert.equal(p.amortizacion.length,p.plazo)
+      assert.equal(p.amortizacion.at(-1).saldo,0)
+      for (const [field,sum] of [['capital',sample.monto],['cuota',p.totalPagar],['interes',p.intereses]])
+        assert.equal(p.amortizacion.reduce((a,r)=>a+Math.round(r[field]*100),0),Math.round(sum*100))
+    }
+  }
+})
 import { error } from './src/fields.ts'
 const sample = {nombres:'Prueba Local',cedula:'0123456789',telefono:'0900000000',correo:'test@example.invalid',
   ingresosMensuales:800,actividadEconomica:'Comercio',monto:2000,plazo:12,linea:'Consumo',destino:'Estudios'}

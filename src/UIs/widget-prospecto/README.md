@@ -15,6 +15,8 @@ Ejecuta `npm test` para probar la sesión y `npm run build` para comprobar tipos
 
 ## Integración provisional
 
+SCRUM-72 compara el plazo solicitado con otra opción. El servidor de desarrollo conserva hasta 100 solicitudes de ejemplo con sus escenarios durante una ventana de acceso de 30 minutos. Solo guarda importes, línea, plazos e identificadores. La tasa de prueba es ficticia. La operación simular recibe idSolicitud y entrega los escenarios con amortizacion. En producción MS-02 debe obtenerlos de MS-07 y MS-08. No exponer el JWT interno en el navegador.
+
 SCRUM-71 añade captura en tres grupos y un resumen editable. Tras aceptar, pulsa «Simular un crédito» y «Usar datos ficticios». Prueba un plazo de 61 meses para comprobar el rechazo del servidor local y corrígelo a 12. Las restricciones de la demo no son políticas de la cooperativa.
 
 La página de pruebas inyecta la función `service(action,data)` antes de conectar el elemento. La operación validar devuelve idSolicitud o errores por campo. El plugin de Vite solo sirve la demo. Para producción se requiere un adaptador autenticado del gateway que coordine MS-04 y MS-06. El canal de MS-01 propuesto en SCRUM-9 responde 202 y entrega por WebSocket, distinto del transporte provisional de SCRUM-69.

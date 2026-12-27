@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto'
+import { scenarios } from './finance.mjs'
+const requests = new Map()
 import { error, groups } from './src/fields.ts'
 
 export function handle(action, data) {
@@ -12,8 +14,15 @@ export function handle(action, data) {
     if (data.plazo > 60) errores.plazo = 'La demo admite hasta 60 meses.'
     if (/^(\d)\1{9}$/.test(data.cedula)) errores.cedula = 'Cédula no válida en la demo.'
     if (Object.keys(errores).length) return {errores}
-    return { idSolicitud: randomUUID() }
+    if (Number(data.monto)<1) return {errores:{monto:'La demo requiere al menos 1 USD.'}}
+    const idSolicitud = randomUUID()
+    if (requests.size>=100) requests.delete(requests.keys().next().value)
+    requests.set(idSolicitud,{plans:scenarios(data),expires:Date.now()+1800000})
+    return { idSolicitud }
   }
+  const request = requests.get(data.idSolicitud)
+  if (!request || request.expires<Date.now()) throw Error('Solicitud no disponible')
+  if (action==='simular') return request.plans
   throw Error('Operación no disponible')
 }
 

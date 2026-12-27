@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react'
+import { Compare, type Plan } from './Compare'
 import { labels, error, groups, type Data, type Key } from './fields'
 
 export type Service = <T>(action:string, payload:object) => Promise<T>
@@ -12,6 +13,7 @@ export function Flow({call, back, example}: {call:Service; back:()=>void; exampl
   const [busy, wait] = useState(false)
   const [failed, fail] = useState(false)
   const [id, confirm] = useState('')
+  const [chosen, choose] = useState<Plan>()
   const title = useRef<HTMLHeadingElement>(null)
   useEffect(()=>{ title.current?.focus() }, [step,id])
   async function next() {
@@ -38,7 +40,10 @@ export function Flow({call, back, example}: {call:Service; back:()=>void; exampl
   }
   return <article className="flow">
     <button className="secondary" disabled={busy} onClick={back}>← Volver al chat</button>
-    {id ? <h2 ref={title} tabIndex={-1}>Datos confirmados</h2> : <>
+    {chosen ? <>
+      <h2>Seleccionaste {chosen.plazo} meses</h2>
+      <button onClick={()=>choose(undefined)}>Volver a comparar</button>
+    </> : id ? <Compare call={call} id={id} edit={()=>confirm('')} select={choose}/> : <>
       <small>Paso {step+1} de 4</small>
       <h2 ref={title} tabIndex={-1}>{titles[step]}</h2>
       {example && step===0 && <button className="secondary" onClick={()=>{update(example);report({})}}>Usar datos ficticios</button>}

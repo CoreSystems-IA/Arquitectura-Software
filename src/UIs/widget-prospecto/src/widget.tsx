@@ -52,8 +52,8 @@ function Chat({send, initial, notice, version, service, example}: {
     }
     void submit({texto,idExterno:crypto.randomUUID()})
   }
-  if (!open) return <button ref={launcher} onClick={() => show(true)}>Abrir chat con July</button>
-  return <section aria-label="Chat con July" onKeyDown={e => e.key === 'Escape' && close()}>
+  return <><button hidden={open} ref={launcher} onClick={() => show(true)}>Abrir chat con July</button>
+  <section hidden={!open} aria-label="Chat con July" onKeyDown={e => e.key === 'Escape' && close()}>
     <header><b>J</b><div>July<small>Asistente virtual</small></div>
       <button aria-label="Cerrar chat" onClick={close}>×</button></header>
     {flow && service ? <Flow call={service} example={example} back={()=>start(false)}/> : <>
@@ -93,7 +93,7 @@ function Chat({send, initial, notice, version, service, example}: {
       <button aria-label="Enviar mensaje" disabled={!draft.trim() || !!status || !!retry}>↑</button>
     </form>}
     </>}
-  </section>
+  </section></>
 }
 
 class JulyChat extends HTMLElement {
