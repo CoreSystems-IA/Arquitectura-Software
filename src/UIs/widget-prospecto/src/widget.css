@@ -28,5 +28,15 @@ nav.choices{padding:10px 16px;background:white;margin:0;border-top:1px solid #df
 .choices button:disabled{opacity:.65}
 nav button:last-child{flex-grow:1;background:#e3f5ec}
 form{padding-top:6px}
+.flow{overflow:auto;padding:16px;display:flex;flex-direction:column;gap:12px;overflow-wrap:anywhere}
+.flow>*{flex-shrink:0}
+.flow h2{margin:0;font-size:21px;line-height:1.25}
+.flow form,.card{display:grid;gap:12px;padding:15px;background:white;border-radius:16px;min-width:0}
+.flow form button,.flow input,.flow select{width:100%;height:auto;border-radius:12px;font:inherit;padding:10px 12px}
+.flow select,.flow input{display:block;border:1px solid #b1ccc6;color:#103e39;background:#fafdfc}
+.flow [aria-invalid=true]{border-color:#ad3012}
+.flow label small{color:#932f18}
+.flow small{color:#466862}
+.flow .card{border:1px solid #cfdfda}
 [role=log]{min-height:0}
 @media(max-height:480px){section{overflow:auto}[role=log]{flex:none}header{padding:8px}}

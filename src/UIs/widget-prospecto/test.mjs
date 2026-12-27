@@ -1,6 +1,16 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { session } from './src/chat.ts'
+import { handle } from './server.mjs'
+import { error } from './src/fields.ts'
+const sample = {nombres:'Prueba Local',cedula:'0123456789',telefono:'0900000000',correo:'test@example.invalid',
+  ingresosMensuales:800,actividadEconomica:'Comercio',monto:2000,plazo:12,linea:'Consumo',destino:'Estudios'}
+test('formato y validación definitiva del servidor local',()=>{
+  for(const [key,value] of Object.entries({cedula:'ab',telefono:'001',correo:'@',plazo:'1.5',monto:'-1',ingresosMensuales:'0'}))
+    assert.ok(error(key,value))
+  assert.ok(handle('validar',{...sample,plazo:61}).errores.plazo)
+  assert.ok(handle('validar',sample).idSolicitud)
+})
 test('solo confirma el consentimiento para la versión enviada', async () => {
   const message = { texto:'Acepto', avisoAceptado:'demo-1', idExterno:'a' }
   for (const avisoRegistrado of [undefined, 'anterior', 'demo-1']) {

@@ -3,13 +3,17 @@ import { createRoot, type Root } from 'react-dom/client'
 import { session, type Message } from './chat'
 import css from './widget.css?inline'
 import { basic, options, advisor } from './menu'
+import { Flow, type Service } from './Flow'
+import type { Data } from './fields'
 
-function Chat({send, initial, notice, version}: {
+function Chat({send, initial, notice, version, service, example}: {
+  service?:Service; example?:Data
   send: ReturnType<typeof session>; initial:boolean; notice:string; version:string
 }) {
   const [mode, change] = useState<'notice'|'basic'|'accepted'>('notice')
   const [info, explain] = useState('')
   const accepted = mode === 'accepted'
+  const [flow, start] = useState(false)
   const [open, show] = useState(initial)
   const [log, setLog] = useState<{mine:boolean,text:string}[]>([])
   const [draft, edit] = useState('')
@@ -22,7 +26,7 @@ function Chat({send, initial, notice, version}: {
   useEffect(() => {
     if (box.current) box.current.scrollTop = box.current.scrollHeight
     if (open && !status) field.current?.focus()
-  }, [open, status, log, mode, info, retry])
+  }, [open, status, log, mode, info, retry, flow])
   function close() {
     show(false)
     requestAnimationFrame(() => launcher.current?.focus())
@@ -52,6 +56,7 @@ function Chat({send, initial, notice, version}: {
   return <section aria-label="Chat con July" onKeyDown={e => e.key === 'Escape' && close()}>
     <header><b>J</b><div>July<small>Asistente virtual</small></div>
       <button aria-label="Cerrar chat" onClick={close}>×</button></header>
+    {flow && service ? <Flow call={service} example={example} back={()=>start(false)}/> : <>
     <div ref={box} role="log" aria-label="Conversación">
       <p>¡Hola! Soy July, tu asistente virtual de la Cooperativa Padre Julián Lorente.</p>
       {mode === 'notice' && <div className="notice">
@@ -79,7 +84,7 @@ function Chat({send, initial, notice, version}: {
       {retry && <div role="alert">No se pudo confirmar el envío. <button onClick={() => submit(retry)}>Reintentar</button></div>}
     </div>
     <nav aria-label="Respuestas rápidas" className="choices">
-      {accepted && options.map(label => <button key={label} disabled={locked} onClick={() => choose(label)}>{label}</button>)}
+      {accepted && options.map(label => <button key={label} disabled={locked} onClick={() => service && label!==options[0] ? start(true) : choose(label)}>{label}</button>)}
       <button disabled={locked} onClick={() => choose(advisor)}>{advisor}</button>
     </nav>
     {accepted && <form onSubmit={e => {e.preventDefault(); choose(draft.trim()); edit('')}}>
@@ -87,18 +92,21 @@ function Chat({send, initial, notice, version}: {
         onChange={e => edit(e.target.value)} disabled={!!status || !!retry}/>
       <button aria-label="Enviar mensaje" disabled={!draft.trim() || !!status || !!retry}>↑</button>
     </form>}
+    </>}
   </section>
 }
 
 class JulyChat extends HTMLElement {
   private root?: Root
   send?: ReturnType<typeof session>
+  service?: Service
+  example?: Data
   connectedCallback() {
     this.root = createRoot(this.shadowRoot ?? this.attachShadow({mode:'open'}))
     const send = this.send ?? session(this.getAttribute('gateway') ?? '')
     const url = URL.parse(this.getAttribute('aviso') || 'about:blank', document.baseURI)
     const notice = url && (url.protocol === 'https:' || (url.protocol === 'http:' && url.origin === location.origin)) ? url.href : ''
-    this.root.render(<><style>{css}</style><Chat initial={this.hasAttribute('open')} send={send}
+    this.root.render(<><style>{css}</style><Chat service={this.service} example={this.example} initial={this.hasAttribute('open')} send={send}
       notice={notice} version={this.getAttribute('version-aviso')?.trim() ?? ''}/></>)
   }
   disconnectedCallback() { this.root?.unmount() }
