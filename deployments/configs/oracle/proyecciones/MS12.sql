@@ -1,6 +1,6 @@
 -- Escritura local de MS12, sin publicar contratos ni mensajes de otros servicios.
 CREATE OR REPLACE PROCEDURE actualizar_carga (
-    p_id RAW, p_instante TIMESTAMP WITH TIME ZONE, p_lead RAW, p_asesor RAW, p_estado VARCHAR2
+    p_id RAW, p_instante VARCHAR2, p_lead RAW, p_asesor RAW, p_estado VARCHAR2
 ) AUTHID DEFINER IS
     datos JSON_OBJECT_T := JSON_OBJECT_T();
 BEGIN

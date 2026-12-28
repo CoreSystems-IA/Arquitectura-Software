@@ -7,7 +7,7 @@ AUTHID DEFINER IS
     propietario CONSTANT VARCHAR2(128) := SYS_CONTEXT('USERENV', 'CURRENT_USER');
     tema VARCHAR2(48) := p_ruta;
     objeto RAW(16);
-    instante TIMESTAMP(7) WITH TIME ZONE;
+    instante VARCHAR2(40);
     valido NUMBER;
 
     FUNCTION texto(nombre VARCHAR2) RETURN VARCHAR2 IS
@@ -41,13 +41,15 @@ AUTHID DEFINER IS
         END IF;
     END;
 
-    FUNCTION fecha(nombre VARCHAR2) RETURN TIMESTAMP WITH TIME ZONE IS
+    FUNCTION fecha(nombre VARCHAR2) RETURN VARCHAR2 IS
         valor VARCHAR2(100) := REPLACE(texto(nombre), 'Z', '+00:00');
+        convertido TIMESTAMP(7) WITH TIME ZONE;
     BEGIN
         IF NOT REGEXP_LIKE(valor, 'T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]{1,7})?[+-][0-9]{2}:[0-9]{2}$') THEN
             RAISE_APPLICATION_ERROR(-20074, 'Instante sin zona o precision incorrecta');
         END IF;
-        RETURN TO_TIMESTAMP_TZ(valor, 'YYYY-MM-DD"T"HH24:MI:SS.FFTZH:TZM');
+        convertido := TO_TIMESTAMP_TZ(valor, 'YYYY-MM-DD"T"HH24:MI:SS.FFTZH:TZM');
+        RETURN TO_CHAR(convertido, 'YYYY-MM-DD"T"HH24:MI:SS.FF7TZH:TZM');
     END;
 
     PROCEDURE importe(nombre VARCHAR2) IS
@@ -112,7 +114,7 @@ AUTHID DEFINER IS
                 tema := 'cita';
                 objeto := uuid('idCita');
                 referencia('idLead');
-                datos.put('fechaHora', TO_CHAR(fecha('fechaHora'), 'YYYY-MM-DD"T"HH24:MI:SS.FF7TZH:TZM'));
+                datos.put('fechaHora', fecha('fechaHora'));
             ELSE RAISE_APPLICATION_ERROR(-20076, 'Ruta sin proyeccion en MS11');
         END CASE;
     END;

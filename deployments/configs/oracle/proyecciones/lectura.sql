@@ -24,17 +24,20 @@ FROM lectura_actual a JOIN lectura_evento e ON e.id_evento = a.id_evento;
 
 -- Uso interno del propietario. Sin COMMIT para compartir la transacción del inbox.
 CREATE OR REPLACE PROCEDURE guardar_lectura (
-    p_id RAW, p_tema VARCHAR2, p_objeto RAW, p_instante TIMESTAMP WITH TIME ZONE, p_datos CLOB
+    p_id RAW, p_tema VARCHAR2, p_objeto RAW, p_fecha VARCHAR2, p_datos CLOB
 ) AUTHID DEFINER IS
     iguales NUMBER;
+    -- Un parámetro TIMESTAMP sin precisión explícita redondea el séptimo decimal de .NET.
+    instante TIMESTAMP(7) WITH TIME ZONE;
 BEGIN
+    instante := TO_TIMESTAMP_TZ(REPLACE(p_fecha, 'Z', '+00:00'), 'YYYY-MM-DD"T"HH24:MI:SS.FFTZH:TZM');
     BEGIN
         INSERT INTO lectura_evento (id_evento, tema, id_objeto, ocurrido_en, datos)
-        VALUES (p_id, p_tema, p_objeto, p_instante, p_datos);
+        VALUES (p_id, p_tema, p_objeto, instante, p_datos);
     EXCEPTION WHEN DUP_VAL_ON_INDEX THEN
         SELECT COUNT(*) INTO iguales FROM lectura_evento
         WHERE id_evento = p_id AND tema = p_tema AND id_objeto = p_objeto
-          AND ocurrido_en = p_instante AND JSON_EQUAL(datos, p_datos ERROR ON ERROR);
+          AND ocurrido_en = instante AND JSON_EQUAL(datos, p_datos ERROR ON ERROR);
         IF iguales = 0 THEN
             RAISE_APPLICATION_ERROR(-20071, 'Identificador de evento reutilizado con datos distintos');
         END IF;
@@ -42,12 +45,12 @@ BEGIN
     END;
     BEGIN
         INSERT INTO lectura_actual (tema, id_objeto, ocurrido_en, id_evento)
-        VALUES (p_tema, p_objeto, p_instante, p_id);
+        VALUES (p_tema, p_objeto, instante, p_id);
     EXCEPTION WHEN DUP_VAL_ON_INDEX THEN
         -- También resuelve dos primeras entregas que compiten por el mismo objeto.
-        UPDATE lectura_actual SET ocurrido_en = p_instante, id_evento = p_id
+        UPDATE lectura_actual SET ocurrido_en = instante, id_evento = p_id
         WHERE tema = p_tema AND id_objeto = p_objeto
-          AND (ocurrido_en < p_instante OR (ocurrido_en = p_instante AND id_evento < p_id));
+          AND (ocurrido_en < instante OR (ocurrido_en = instante AND id_evento < p_id));
     END;
 END;
 /
