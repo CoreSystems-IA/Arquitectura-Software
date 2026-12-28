@@ -1,20 +1,20 @@
 #!/usr/bin/env bash
-# SCRUM-51, SCRUM-49 y SCRUM-53. Contenedor nuevo, red interna y ningún puerto publicado.
+# Pruebas de BD. Contenedor nuevo, red interna y ningún puerto publicado.
 set -euo pipefail
 set +x
 cd "$(dirname "$0")/.."
 prueba=SCRUM-51
-if [[ $# == 1 && ( $1 == --ddl || $1 == --versionado ) ]]; then
+if [[ $# == 1 && ( $1 == --ddl || $1 == --versionado || $1 == --bitacora ) ]]; then
   prueba=SCRUM-49
   python=(python3)
   if command -v cygpath >/dev/null; then python=(py -X utf8); fi
   "${python[@]}" -B tests/Shared/Oracle/test_ddl.py
-  if [[ $1 == --versionado ]]; then
+  if [[ $1 != --ddl ]]; then
     "${python[@]}" -B tests/Shared/Oracle/test_versionado.py
   fi
   "${python[@]}" -B scripts/generar-ddl-backend.py
 elif (( $# != 0 )); then
-  echo "Uso: bash scripts/probar-oracle.sh [--ddl|--versionado]" >&2
+  echo "Uso: bash scripts/probar-oracle.sh [--ddl|--versionado|--bitacora]" >&2
   exit 2
 fi
 raiz=$(pwd)
@@ -60,8 +60,11 @@ esperar_oracle
 if [[ $prueba == SCRUM-49 ]]; then
   docker exec -i "$id" bash -s < scripts/verificar-oracle.sh
   "${python[@]}" -B scripts/ddl_oracle.py "$id"
-  if [[ $1 == --versionado ]]; then
+  if [[ $1 != --ddl ]]; then
     "${python[@]}" -B tests/Shared/Oracle/prueba_versionado.py "$id"
+  fi
+  if [[ $1 == --bitacora ]]; then
+    "${python[@]}" -B tests/Shared/Oracle/prueba_bitacora.py "$id"
   fi
 else
   docker exec -i "$id" bash -s -- inicial < scripts/verificar-oracle.sh

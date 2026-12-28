@@ -1,15 +1,13 @@
 """Pruebas de SCRUM-53 sobre las migraciones y los complementos de SCRUM-49."""
 
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager
 from pathlib import Path
-import subprocess
 import sys
-import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
 
-from ddl_oracle import SESION, asegurar_aislamiento, ejecutar
+from ddl_oracle import asegurar_aislamiento, ejecutar
+from sesiones_oracle import esperar_sesion, transaccion_abierta
 from versionado_oracle import CONFIGURACIONES, instalar
 
 TIPOS = {"MS09": "PRECALIFICACION", "MS11": "PRIORIDAD", "MS12": "ENRUTAMIENTO"}
@@ -87,50 +85,16 @@ def comprobar_bloqueos(contenedor, ms):
     ejecutar(contenedor, ms, "\n".join(pruebas))
 
 
-def esperar_sesion(contenedor, condicion):
-    limite = time.monotonic() + 40
-    while time.monotonic() < limite:
-        filas = ejecutar(contenedor, "inventario", f"SELECT COUNT(*) FROM v$session WHERE {condicion};")
-        if int(filas[0]) == 1:
-            return
-        time.sleep(0.25)
-    raise TimeoutError("Oracle no confirmó la sincronización entre las dos sesiones")
-
-
-@contextmanager
-def publicacion_pendiente(contenedor, ms):
-    """Mantiene V1 abierta hasta observar el bloqueo real de la segunda sesión."""
-    comando = ["docker", "exec", "-i", contenedor, "bash", "-c", SESION, "july", ms]
-    with subprocess.Popen(comando, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                          stderr=subprocess.PIPE, encoding="utf-8") as primera:
-        cierre = "ROLLBACK;\n"
-        try:
-            primera.stdin.write("\n".join([alta(ms, "V1"), *detalles(ms),
-                "EXEC DBMS_APPLICATION_INFO.SET_MODULE('JULY53','V1');", ""]))
-            primera.stdin.flush()
-            esperar_sesion(contenedor, "module = 'JULY53' AND action = 'V1'")
-            yield
-            cierre = "COMMIT;\n"
-        finally:
-            try:
-                salida, _ = primera.communicate(cierre, timeout=30)
-            except subprocess.TimeoutExpired:
-                primera.kill()
-                raise
-        if primera.returncode or not salida.strip().endswith("JULY_OK"):
-            raise RuntimeError(f"{ms}: fallo al confirmar la primera publicación")
-
-
 def probar_concurrencia(contenedor, ms):
     indice = INDICES.get(ms, "UX_REGLA_VIGENTE")
     rival = "EXEC DBMS_APPLICATION_INFO.SET_MODULE('JULY53','V2');\n"
     rival += exigir_error(alta(ms, "V2"), -1, indice)
     with ThreadPoolExecutor(max_workers=1) as grupo:
-        with publicacion_pendiente(contenedor, ms):
+        with transaccion_abierta(contenedor, ms, "\n".join([alta(ms, "V1"), *detalles(ms)])):
             segunda = grupo.submit(ejecutar, contenedor, ms, rival)
             esperar_sesion(contenedor, """
                 module = 'JULY53' AND action = 'V2' AND blocking_session IN
-                (SELECT sid FROM v$session WHERE module = 'JULY53' AND action = 'V1')
+                (SELECT sid FROM v$session WHERE module = 'JULY_PRUEBA' AND action = 'A')
             """)
         segunda.result()
     print(f"{ms}: bloqueo real y rechazo por {indice}", flush=True)
