@@ -4,7 +4,7 @@ set -euo pipefail
 set +x
 cd "$(dirname "$0")/.."
 prueba=SCRUM-51
-if [[ $# == 1 && ( $1 == --ddl || $1 == --versionado || $1 == --bitacora ) ]]; then
+if [[ $# == 1 && ( $1 == --ddl || $1 == --versionado || $1 == --bitacora || $1 == --proyecciones ) ]]; then
   prueba=SCRUM-49
   python=(python3)
   if command -v cygpath >/dev/null; then python=(py -X utf8); fi
@@ -14,7 +14,7 @@ if [[ $# == 1 && ( $1 == --ddl || $1 == --versionado || $1 == --bitacora ) ]]; t
   fi
   "${python[@]}" -B scripts/generar-ddl-backend.py
 elif (( $# != 0 )); then
-  echo "Uso: bash scripts/probar-oracle.sh [--ddl|--versionado|--bitacora]" >&2
+  echo "Uso: bash scripts/probar-oracle.sh [--ddl|--versionado|--bitacora|--proyecciones]" >&2
   exit 2
 fi
 raiz=$(pwd)
@@ -63,8 +63,11 @@ if [[ $prueba == SCRUM-49 ]]; then
   if [[ $1 != --ddl ]]; then
     "${python[@]}" -B tests/Shared/Oracle/prueba_versionado.py "$id"
   fi
-  if [[ $1 == --bitacora ]]; then
+  if [[ $1 == --bitacora || $1 == --proyecciones ]]; then
     "${python[@]}" -B tests/Shared/Oracle/prueba_bitacora.py "$id"
+  fi
+  if [[ $1 == --proyecciones ]]; then
+    "${python[@]}" -B tests/Shared/Oracle/prueba_proyecciones.py "$id"
   fi
 else
   docker exec -i "$id" bash -s -- inicial < scripts/verificar-oracle.sh

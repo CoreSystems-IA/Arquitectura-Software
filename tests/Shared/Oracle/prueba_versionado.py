@@ -1,13 +1,12 @@
 """Pruebas de SCRUM-53 sobre las migraciones y los complementos de SCRUM-49."""
 
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
 
 from ddl_oracle import asegurar_aislamiento, ejecutar
-from sesiones_oracle import esperar_sesion, transaccion_abierta
+from sesiones_oracle import comprobar_bloqueo
 from versionado_oracle import CONFIGURACIONES, instalar
 
 TIPOS = {"MS09": "PRECALIFICACION", "MS11": "PRIORIDAD", "MS12": "ENRUTAMIENTO"}
@@ -87,16 +86,8 @@ def comprobar_bloqueos(contenedor, ms):
 
 def probar_concurrencia(contenedor, ms):
     indice = INDICES.get(ms, "UX_REGLA_VIGENTE")
-    rival = "EXEC DBMS_APPLICATION_INFO.SET_MODULE('JULY53','V2');\n"
-    rival += exigir_error(alta(ms, "V2"), -1, indice)
-    with ThreadPoolExecutor(max_workers=1) as grupo:
-        with transaccion_abierta(contenedor, ms, "\n".join([alta(ms, "V1"), *detalles(ms)])):
-            segunda = grupo.submit(ejecutar, contenedor, ms, rival)
-            esperar_sesion(contenedor, """
-                module = 'JULY53' AND action = 'V2' AND blocking_session IN
-                (SELECT sid FROM v$session WHERE module = 'JULY_PRUEBA' AND action = 'A')
-            """)
-        segunda.result()
+    primera = "\n".join([alta(ms, "V1"), *detalles(ms)])
+    comprobar_bloqueo(contenedor, ms, primera, exigir_error(alta(ms, "V2"), -1, indice))
     print(f"{ms}: bloqueo real y rechazo por {indice}", flush=True)
 
 

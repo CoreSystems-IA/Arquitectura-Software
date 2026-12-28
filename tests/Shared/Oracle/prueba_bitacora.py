@@ -1,6 +1,5 @@
 """Instalación y pruebas de SCRUM-54 sobre la tabla de MS14 de SCRUM-49."""
 
-from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 from pathlib import Path
 import sys
@@ -8,7 +7,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
 
 from ddl_oracle import DDL, asegurar_aislamiento, ejecutar
-from sesiones_oracle import esperar_sesion, transaccion_abierta
+from sesiones_oracle import comprobar_bloqueo
 
 SQL = DDL.parent / "bitacora"
 ESCRITOR = "MS14[PRUEBA_INGESTA]"
@@ -115,15 +114,7 @@ def comprobar_permisos(contenedor):
 
 def comprobar_concurrencia(contenedor):
     # La primera sesión mantiene el bloqueo hasta que se observa la espera de la segunda.
-    with ThreadPoolExecutor(max_workers=1) as grupo:
-        with transaccion_abierta(contenedor, ESCRITOR, alta(2)):
-            segunda = grupo.submit(ejecutar, contenedor, ESCRITOR,
-                                   "EXEC DBMS_APPLICATION_INFO.SET_MODULE('JULY54','B');\n" + alta(3))
-            esperar_sesion(contenedor, """
-                module = 'JULY54' AND action = 'B' AND blocking_session IN
-                (SELECT sid FROM v$session WHERE module = 'JULY_PRUEBA' AND action = 'A')
-            """)
-        segunda.result()
+    comprobar_bloqueo(contenedor, ESCRITOR, alta(2), alta(3))
     exigir(contenedor, "MS14", """
         SELECT LISTAGG(secuencia, ',') WITHIN GROUP (ORDER BY secuencia) FROM evento;
     """, "1,2,3,4")
