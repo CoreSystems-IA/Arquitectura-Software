@@ -1,8 +1,19 @@
 #!/usr/bin/env bash
-# SCRUM-51. Prueba exclusivamente sobre un contenedor nuevo, en una red interna sin puertos publicados.
+# SCRUM-51 y SCRUM-49. Contenedor nuevo, red interna y ningún puerto publicado.
 set -euo pipefail
 set +x
 cd "$(dirname "$0")/.."
+prueba=SCRUM-51
+if [[ $# == 1 && $1 == --ddl ]]; then
+  prueba=SCRUM-49
+  python=(python3)
+  if command -v cygpath >/dev/null; then python=(py -X utf8); fi
+  "${python[@]}" -B tests/Shared/Oracle/test_ddl.py
+  "${python[@]}" -B scripts/generar-ddl-backend.py
+elif (( $# != 0 )); then
+  echo "Uso: bash scripts/probar-oracle.sh [--ddl]" >&2
+  exit 2
+fi
 raiz=$(pwd)
 if command -v cygpath >/dev/null; then
   raiz=$(cygpath -m "$raiz")
@@ -27,7 +38,7 @@ JULY_SCHEMA_PASSWORD="J&$(openssl rand -hex 14)"
 export ORACLE_PASSWORD JULY_SCHEMA_PASSWORD
 limpiar_prueba() {
   if [[ -n ${id:-} ]]; then
-    docker stop --time 60 "$id" >/dev/null && docker rm -v "$id" >/dev/null
+    docker stop --timeout 60 "$id" >/dev/null && docker rm -v "$id" >/dev/null
   fi
   docker network rm "$red" >/dev/null
 }
@@ -36,14 +47,19 @@ limpiar_prueba() {
 id=''
 red=$(docker network create --internal "july-prueba-$(openssl rand -hex 8)")
 trap limpiar_prueba EXIT
-id=$(docker run -d --network "$red" --label july.prueba=SCRUM-51 \
-  -e ORACLE_PASSWORD -e JULY_SCHEMA_PASSWORD -e JULY_PRUEBA_AISLADA=SCRUM-51 \
+id=$(docker run -d --network "$red" --label "july.prueba=$prueba" \
+  -e ORACLE_PASSWORD -e JULY_SCHEMA_PASSWORD -e "JULY_PRUEBA_AISLADA=$prueba" \
   --mount "type=bind,src=$raiz/deployments/configs/oracle/init,dst=/container-entrypoint-initdb.d,readonly" \
   --mount type=volume,dst=/opt/oracle/oradata gvenzl/oracle-free:23-slim)
 unset ORACLE_PASSWORD JULY_SCHEMA_PASSWORD
 echo "Arranque aislado de Oracle Free 23-slim..."
 esperar_oracle
-docker exec -i "$id" bash -s -- inicial < scripts/verificar-oracle.sh
-docker restart --time 60 "$id" >/dev/null
-esperar_oracle
-docker exec -i "$id" bash -s -- reinicio < scripts/verificar-oracle.sh
+if [[ $prueba == SCRUM-49 ]]; then
+  docker exec -i "$id" bash -s < scripts/verificar-oracle.sh
+  "${python[@]}" -B scripts/ddl_oracle.py "$id"
+else
+  docker exec -i "$id" bash -s -- inicial < scripts/verificar-oracle.sh
+  docker restart --timeout 60 "$id" >/dev/null
+  esperar_oracle
+  docker exec -i "$id" bash -s -- reinicio < scripts/verificar-oracle.sh
+fi
