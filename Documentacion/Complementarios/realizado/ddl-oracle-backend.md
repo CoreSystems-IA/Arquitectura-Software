@@ -2,12 +2,22 @@
 
 | Campo | Valor |
 |---|---|
-| Versión y fecha | 1.0 · 2026-12-28 |
+| Versión y fecha | 1.1 · 2026-12-28 |
 | Estado | Borrador de Base de Datos · SCRUM-49, BD-E1.H1 |
 | Deriva de | DAT-01 v1.2 §7.5, DAT-02 v1.1, SAD-05 §6.2, PLA-02 y REA-06 |
 | Relaciones | SAD-03, SAD-07 PO-04 y PO-09, PLA-06, PLA-07, SCRUM-50 y SCRUM-52 |
 
-## Qué se probó
+## Resultado actualizado · 1.1
+
+Se repitió la instalación en un Oracle aislado con los mismos doce cambios de Backend. Se superaron ocho ensayos SQL y ocho pruebas del comparador. El inventario actual incluye **236 columnas, 18 FK locales, 121 índices válidos y 61 diferencias**. El detalle de la primera ejecución se conserva abajo para comparar.
+
+- MS10 ya incluye FECHA_RECORDATORIO opcional con zona e índice. La restricción compara su instante UTC con FECHA_HORA, almacenada en UTC por FechaUtc. Se probó una sesión en +03:00 y un recordatorio en −05:00. Se aceptó el segundo anterior y se rechazó el instante de la cita. No se modificaron la clave de horario ni el conversor.
+- MS02 conserva NUMBER(10) en los tres campos ORDEN de opciones y adjuntos. El límite superior de SMALLINT de DAT-02 se combina con la positividad de Backend. Las tres restricciones están habilitadas y validadas. Se probó 32767 y se rechazó 32768 en PLANTILLA_OPCION. Las diferencias físicas siguen visibles.
+- El comparador falla si falta un importe o tasa NUMERIC, se altera su precisión o escala, o desaparece una relación interna. Para la agencia de una cita se acepta la FK directa o la ruta completa por HORARIO_AGENCIA. Se sigue informando el cambio estructural.
+
+Quedan dos columnas ausentes de MS04, 14 adicionales, 3 tablas adicionales, 37 variaciones de tipo, 2 de nulabilidad y 3 diferencias de FK. No se dedujo la identidad del aviso a partir de VERSION_AVISO. Las decisiones compartidas del informe inicial siguen pendientes salvo la incorporación del recordatorio.
+
+## Primera ejecución · 1.0
 
 Se compararon los modelos de `origin/main@3019dda` con las 12 migraciones de `origin/SCRUM-9-backend-flujo-2@b7b11ce`. Esa rama incluye el flujo 1. La rama local `SCRUM-49-ddl-oracle-esquemas` parte de `SCRUM-50-referencias-entre-esquemas@882a4b9`. No se incorporó código de Backend a la rama de BD.
 

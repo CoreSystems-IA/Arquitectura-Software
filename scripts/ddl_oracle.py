@@ -66,7 +66,7 @@ def aplicar(contenedor):
         ejecutar(contenedor, esquema, sql)
         print(f"{esquema} · Backend OK", flush=True)
 
-    for esquema in ("MS05", "MS06", "MS11", "MS12"):
+    for esquema in ("MS02", "MS05", "MS06", "MS10", "MS11", "MS12"):
         if esquema in ("MS11", "MS12"):
             ejecutar(contenedor, esquema, (DDL / "reglas.sql").read_text(encoding="utf-8"))
         ejecutar(contenedor, esquema, (DDL / f"{esquema}.sql").read_text(encoding="utf-8"))
@@ -118,7 +118,7 @@ def verificar_integridad(contenedor):
     """)
     if problemas:
         raise ValueError(f"Objetos, restricciones o permisos inesperados: {problemas}")
-    for esquema in ("MS05", "MS06", "MS07", *NUEVOS):
+    for esquema in ("MS02", "MS05", "MS06", "MS07", "MS10", *NUEVOS):
         prueba = RAIZ / "tests/Shared/Oracle" / f"{esquema}.sql"
         ejecutar(contenedor, esquema, prueba.read_text(encoding="utf-8"))
         print(f"{esquema} · Integridad OK", flush=True)

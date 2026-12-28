@@ -64,6 +64,28 @@ def relaciones_logicas(ddl, reparto):
     return locales
 
 
+def validar_integridad_logica(esperado, fisico, locales, claves):
+    """Falla si se pierden montos, tasas o una relación local de DAT-02."""
+    faltantes = locales - set(claves)
+    agenda = {
+        "MS10.CITA.AGENCIA_CODIGO,FECHA_HORA -> MS10.HORARIO_AGENCIA.AGENCIA,FECHA_HORA",
+        "MS10.HORARIO_AGENCIA.AGENCIA -> MS10.AGENCIA.CODIGO",
+    }
+    # La diferencia se sigue informando aunque el camino por horario sea válido.
+    if agenda.issubset(claves):
+        faltantes.discard("MS10.CITA.AGENCIA_CODIGO -> MS10.AGENCIA.CODIGO")
+    if faltantes:
+        raise ValueError(f"FK internas sin respaldo: {sorted(faltantes)}")
+
+    for tabla, campos in esperado.items():
+        for nombre, (tipo, _) in campos.items():
+            if not tipo.startswith("NUMERIC("):
+                continue
+            real = fisico.get(tabla, {}).get(nombre)
+            if not real or real[0] != tipo_oracle(tipo):
+                raise ValueError(f"Falta el tipo financiero de {tabla}.{nombre}: {tipo}")
+
+
 def tipo_oracle(tipo):
     if tipo.startswith("NUMERIC("):
         return tipo.replace("NUMERIC", "NUMBER")
@@ -111,3 +133,4 @@ def comparar(filas, claves):
         yield f"FALTA FK {clave}"
     for clave in sorted(set(claves) - locales):
         yield f"EXTRA FK {clave}"
+    validar_integridad_logica(esperado, fisico, locales, claves)

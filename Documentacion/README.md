@@ -161,7 +161,7 @@ Documentacion/
 | REA-03 | Handoff de la aplicación del plan de REV-04 (2026-12-01), versión 1.0: objetivo, dónde quedó el trabajo, archivos modificados, qué cambió, qué falló y por qué, y siguiente paso | [`Complementarios/realizado/handoff.md`](Complementarios/realizado/handoff.md) | Registro (Markdown) | REV-04 | REA-02, REV-04 | 2026-12-01 | Borrador |
 | REA-04 | Handoff de la sesión del 2026-12-10, versión 1.0: vuelta al stack de SAD-05 (revert de `07e2902`), recuperación de SAD-09 y su evolución hasta la v1.9 (diagrama UML sobre las referencias `refe/`, Identity Server y API Manager separados, una base por microservicio, Kubernetes con plano de control y objetos por micro, conexiones de componente a interfaz sin tramos compartidos), modelo ArchiMate alineado hasta la v1.7; qué falló, estado de Git y siguiente paso (PO-08 de SAD-07) | [`Complementarios/realizado/handoff1.md`](Complementarios/realizado/handoff1.md) | Registro (Markdown) | SAD-09, SAD-07 | REA-03, SAD-09, SAD-05 | 2026-12-10 | Borrador |
 | REA-06 | Oracle local y pruebas de aislamiento, versión 1.0 | [Oracle local](Complementarios/realizado/oracle-local.md) | Registro (Markdown) | SAD-07, SAD-05, DAT-01, PLA-02, INF-05, INF-06 | SCRUM-51, SCRUM-52, REA-02 | 2026-12-27 | Borrador |
-| REA-07 | Contraste del DDL de Backend con el modelo de July, versión 1.0 | [DDL Oracle y Backend](Complementarios/realizado/ddl-oracle-backend.md) | Registro (Markdown) | DAT-01, DAT-02, SAD-05, PLA-02, REA-06 | SCRUM-49, SCRUM-50, SCRUM-52, PLA-06, PLA-07 | 2026-12-28 | Borrador |
+| REA-07 | Contraste del DDL de Backend con el modelo de July, versión 1.1 | [DDL Oracle y Backend](Complementarios/realizado/ddl-oracle-backend.md) | Registro (Markdown) | DAT-01, DAT-02, SAD-05, PLA-02, REA-06 | SCRUM-49, SCRUM-50, SCRUM-52, PLA-06, PLA-07 | 2026-12-28 | Borrador |
 
 ## Historial de cambios del índice
 
@@ -245,3 +245,4 @@ Documentacion/
 | 2026-12-27 | PLA-06 compara EF Core y Liquibase para SCRUM-52 y registra las dependencias del rol de Base de Datos. |
 | 2026-12-27 | PLA-07 registra las referencias lógicas y los casos de prueba de SCRUM-50. |
 | 2026-12-28 | REA-07 registra el ensayo de SCRUM-49 con las migraciones de Backend y los complementos por esquema en Oracle temporal. |
+| 2026-12-28 | REA-07 v1.1 documenta el recordatorio de MS10, los límites de MS02 y la validación de precisión y FK locales. |

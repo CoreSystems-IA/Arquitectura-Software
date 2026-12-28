@@ -52,6 +52,21 @@ class PruebasComparacion(unittest.TestCase):
             with self.assertRaises(ValueError):
                 oracle.asegurar_aislamiento("f" * 64)
 
+    def test_agenda_requiere_la_ruta_completa_hasta_agencia(self):
+        directas = {"MS10.CITA.AGENCIA_CODIGO -> MS10.AGENCIA.CODIGO"}
+        horario = "MS10.CITA.AGENCIA_CODIGO,FECHA_HORA -> MS10.HORARIO_AGENCIA.AGENCIA,FECHA_HORA"
+        agencia = "MS10.HORARIO_AGENCIA.AGENCIA -> MS10.AGENCIA.CODIGO"
+        modelo.validar_integridad_logica({}, {}, directas, [horario, agencia])
+        for incompleta in ([horario], [agencia], []):
+            with self.assertRaises(ValueError):
+                modelo.validar_integridad_logica({}, {}, directas, incompleta)
+
+    def test_no_permite_omitir_un_importe_ni_reducir_su_escala(self):
+        logico = {"T": {"MONTO": ("NUMERIC(14,2)", True)}}
+        for fisico in ({}, {"T": {"MONTO": ("NUMBER(14,1)", False)}}):
+            with self.assertRaises(ValueError):
+                modelo.validar_integridad_logica(logico, fisico, set(), [])
+
     def test_revoca_permiso_si_falla_la_identidad(self):
         def simular(_contenedor, usuario, _sql):
             if usuario == "MS14":
