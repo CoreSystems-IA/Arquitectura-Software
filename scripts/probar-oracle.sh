@@ -1,17 +1,20 @@
 #!/usr/bin/env bash
-# SCRUM-51 y SCRUM-49. Contenedor nuevo, red interna y ningún puerto publicado.
+# SCRUM-51, SCRUM-49 y SCRUM-53. Contenedor nuevo, red interna y ningún puerto publicado.
 set -euo pipefail
 set +x
 cd "$(dirname "$0")/.."
 prueba=SCRUM-51
-if [[ $# == 1 && $1 == --ddl ]]; then
+if [[ $# == 1 && ( $1 == --ddl || $1 == --versionado ) ]]; then
   prueba=SCRUM-49
   python=(python3)
   if command -v cygpath >/dev/null; then python=(py -X utf8); fi
   "${python[@]}" -B tests/Shared/Oracle/test_ddl.py
+  if [[ $1 == --versionado ]]; then
+    "${python[@]}" -B tests/Shared/Oracle/test_versionado.py
+  fi
   "${python[@]}" -B scripts/generar-ddl-backend.py
 elif (( $# != 0 )); then
-  echo "Uso: bash scripts/probar-oracle.sh [--ddl]" >&2
+  echo "Uso: bash scripts/probar-oracle.sh [--ddl|--versionado]" >&2
   exit 2
 fi
 raiz=$(pwd)
@@ -57,6 +60,9 @@ esperar_oracle
 if [[ $prueba == SCRUM-49 ]]; then
   docker exec -i "$id" bash -s < scripts/verificar-oracle.sh
   "${python[@]}" -B scripts/ddl_oracle.py "$id"
+  if [[ $1 == --versionado ]]; then
+    "${python[@]}" -B tests/Shared/Oracle/prueba_versionado.py "$id"
+  fi
 else
   docker exec -i "$id" bash -s -- inicial < scripts/verificar-oracle.sh
   docker restart --timeout 60 "$id" >/dev/null
