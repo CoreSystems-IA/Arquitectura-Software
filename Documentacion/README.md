@@ -164,6 +164,7 @@ Documentacion/
 | REA-07 | Contraste del DDL de Backend con el modelo de July, versión 1.1 | [DDL Oracle y Backend](Complementarios/realizado/ddl-oracle-backend.md) | Registro (Markdown) | DAT-01, DAT-02, SAD-05, PLA-02, REA-06 | SCRUM-49, SCRUM-50, SCRUM-52, PLA-06, PLA-07 | 2026-12-28 | Borrador |
 | REA-08 | Versionado de configuración y conservación de resultados en Oracle, versión 1.0 | [Versionado en Oracle](Complementarios/realizado/versionado-oracle.md) | Registro (Markdown) | DAT-01, DAT-02, CLS-01, PLA-02, REA-07 | SCRUM-53, SCRUM-49, SAD-07 | 2026-12-28 | Borrador |
 | REA-09 | Bitácora de eventos de MS14 y verificación de la cadena en Oracle, versión 1.0 | [Bitácora de MS14](Complementarios/realizado/bitacora-oracle.md) | Registro (Markdown) | DAT-01, DAT-02, SAD-03, PLA-02, REA-07 | SCRUM-54, SCRUM-49, REA-08, SAD-07 | 2026-12-28 | Borrador |
+| REA-10 | Proyecciones locales de ficha, carga y embudo en Oracle, versión 1.0 | [Proyecciones de lectura](Complementarios/realizado/proyecciones-oracle.md) | Registro (Markdown) | DAT-01, DAT-02, CLS-01, SAD-03, PLA-02, REA-07, REA-09 | SCRUM-55, SCRUM-49, SCRUM-54, SAD-07 | 2026-12-28 | Borrador |
 
 ## Historial de cambios del índice
 
@@ -250,3 +251,4 @@ Documentacion/
 | 2026-12-28 | REA-07 v1.1 documenta el recordatorio de MS10, los límites de MS02 y la validación de precisión y FK locales. |
 | 2026-12-28 | REA-08 registra las pruebas de publicación concurrente e historial de SCRUM-53 sobre el DDL de SCRUM-49. |
 | 2026-12-28 | REA-09 documenta el encadenamiento, el acceso por rol y la verificación de integridad de MS14 en SCRUM-54. |
+| 2026-12-28 | REA-10 registra las proyecciones de SCRUM-55, los eventos de Backend que las alimentan y sus límites de integración. |
