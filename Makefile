@@ -5,9 +5,11 @@ SHELL := /bin/bash
 SOLUCION    := July.slnx
 COMPOSE_INF := deployments/docker-compose/docker-compose.infrastructure.yaml
 ENV_INF     := deployments/docker-compose/.env
+OVERRIDE_INF ?=
+COMPOSE_JULY = docker compose -f $(COMPOSE_INF) $(if $(OVERRIDE_INF),-f "$(OVERRIDE_INF)") --env-file $(ENV_INF)
 UIS         := src/UIs
 
-.PHONY: help prepare restore build check format test trazabilidad run infra-up infra-down infra-wso2 helm-lint version
+.PHONY: help prepare restore build check format test test-oracle trazabilidad run infra-up infra-down infra-wso2 helm-lint version
 
 help: ## Muestra los objetivos disponibles
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
@@ -37,6 +39,9 @@ format: ## Aplica el formato de csharpier
 test: ## Pruebas unitarias, de integración y de contrato
 	dotnet test --solution $(SOLUCION)
 
+test-oracle: ## Prueba el arranque y aislamiento en un Oracle temporal sin puertos
+	bash scripts/probar-oracle.sh
+
 trazabilidad: ## Reglas V1–V8 de la cadena de trazabilidad de Documentacion/
 	python3 Documentacion/Complementarios/revisiones/verificar-trazabilidad.py
 
@@ -45,13 +50,14 @@ run: ## Levanta el entorno local con Aspire (infraestructura y servicios)
 
 infra-up: ## Levanta Oracle Free, RabbitMQ, Redis y Vault con Docker Compose
 	@[ -f $(ENV_INF) ] || cp deployments/docker-compose/.env.sample $(ENV_INF)
-	docker compose -f $(COMPOSE_INF) --env-file $(ENV_INF) up -d --wait
+	$(COMPOSE_JULY) up -d --wait --wait-timeout 900
+	$(COMPOSE_JULY) exec -T oracle bash -s < scripts/verificar-oracle.sh
 
 infra-wso2: ## Añade el API Manager, el Identity Server y el Micro Integrator de WSO2
-	docker compose -f $(COMPOSE_INF) --env-file $(ENV_INF) --profile wso2 up -d
+	$(COMPOSE_JULY) --profile wso2 up -d
 
 infra-down: ## Detiene la infraestructura local (los volúmenes se conservan)
-	docker compose -f $(COMPOSE_INF) --env-file $(ENV_INF) --profile wso2 down
+	$(COMPOSE_JULY) --profile wso2 down
 
 helm-lint: ## Valida el chart de biblioteca y los charts de servicio
 	helm lint deployments/helm/july-servicio
