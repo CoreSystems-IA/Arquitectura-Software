@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\src\Services\Ms14.Auditoria\July.Services.Auditoria\July.Services.Auditoria.csproj" />
+    <ProjectReference Include="..\July.Services.Auditoria.TestShared\July.Services.Auditoria.TestShared.csproj" />
+    <ProjectReference Include="..\..\..\Shared\Tests.Shared\Tests.Shared.csproj" />
+  </ItemGroup>
+</Project>

@@ -97,6 +97,13 @@ var ms10 = Servicio(
     NombresRecursos.Esquemas.Ms10
 );
 
+// MS-14 solo escucha el broker: no lee de nadie y nadie lo llama.
+Servicio(
+    NombresRecursos.Servicios.Ms14Auditoria,
+    "../../Services/Ms14.Auditoria/July.Services.Auditoria.Api",
+    NombresRecursos.Esquemas.Ms14
+);
+
 // MS-03 no tiene estado: sin esquema de Oracle.
 var ms03 = Servicio(
     NombresRecursos.Servicios.Ms03Comprension,

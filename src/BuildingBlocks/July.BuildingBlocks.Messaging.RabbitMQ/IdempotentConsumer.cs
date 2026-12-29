@@ -41,6 +41,17 @@ public abstract class IdempotentConsumer<TEvento, TContexto>(
         CancellationToken cancelacion
     );
 
+    /// <summary>
+    /// Arma el evento desde la entrega; lo que lance manda el mensaje a fallidos sin reintentar. Se sustituye
+    /// cuando hace falta la clave o el JSON sin tipo.
+    /// </summary>
+    protected virtual TEvento Leer(BasicDeliverEventArgs entrega)
+    {
+        ArgumentNullException.ThrowIfNull(entrega);
+        return JsonSerializer.Deserialize<TEvento>(entrega.Body.Span, Json)
+            ?? throw new InvalidOperationException("El evento llegó vacío.");
+    }
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         // Ni RabbitMQ caído al arrancar ni un canal cerrado pueden tumbar el host.
@@ -123,8 +134,7 @@ public abstract class IdempotentConsumer<TEvento, TContexto>(
         TEvento evento;
         try
         {
-            evento = JsonSerializer.Deserialize<TEvento>(entrega.Body.Span, Json)
-                ?? throw new InvalidOperationException("El evento llegó vacío.");
+            evento = Leer(entrega);
         }
         catch (Exception ex)
         {

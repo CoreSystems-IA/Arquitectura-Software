@@ -105,6 +105,80 @@ public sealed class ContratosMensajeTests
             .Verify();
     }
 
+    /// <summary>Lo que MS-01 publica tras recibirlo por su canal y sacarlo de la cola.</summary>
+    internal static async Task<MensajeRecibido> RecibidoPorMs01Async(bool web)
+    {
+        var outbox = new Canales.OutboxEnMemoria();
+        var sesiones = new Canales.SesionesEnMemoria(TimeProvider.System);
+        var campanas = new Canales.CampanasEnMemoria();
+        campanas.Campanas.Add(Canales.Datos.Campana("NAVIDAD"));
+        var servicios = new ServiceCollection().AddLogging().AddCanalesCasosDeUso();
+        servicios.AddOptions<OpcionesCanales>();
+        servicios.AddSingleton(Canales.Datos.Cifrador());
+        servicios.AddSingleton<IColaEntrada>(new Canales.ColaEnMemoria());
+        servicios.AddSingleton<ISesionesWeb>(sesiones);
+        servicios.AddSingleton<ISalidaWeb>(new Canales.SalidaWebEnMemoria());
+        servicios.AddSingleton<IAvisosEspera>(new Canales.AvisosEnMemoria(TimeProvider.System));
+        servicios.AddSingleton<ICanalWhatsapp>(new Canales.CanalWhatsappEnMemoria());
+        servicios.AddSingleton<IVerificadorFirmaWhatsapp>(new FirmaValida());
+        servicios.AddSingleton<ICampanas>(campanas);
+        servicios.AddSingleton<IRegistroEntrantes>(outbox);
+        servicios.AddSingleton<IEventPublisher>(outbox);
+        await using var proveedor = servicios.BuildServiceProvider();
+        await using var alcance = proveedor.CreateAsyncScope();
+        T Manejador<T>()
+            where T : notnull => alcance.ServiceProvider.GetRequiredService<T>();
+
+        if (web)
+        {
+            const string Token = "token-de-prueba";
+            await sesiones.GuardarAsync(
+                July.Services.Canales.Features.Huella.De(Token),
+                new("https://coop.july.prueba"),
+                TimeSpan.FromHours(1),
+                Cancelacion
+            );
+            await Manejador<ICommandHandler<RecibirMensajeWebComando, bool>>()
+                .HandleAsync(new(Token, "m1", "Hola"), Cancelacion);
+        }
+        else
+        {
+            var cuerpo = $$$"""
+                {"entry":[{"changes":[{"value":{"messages":[{"id":"wamid.PRUEBA","from":"{{{Canales.Datos.TelefonoMeta}}}",
+                "type":"interactive","interactive":{"button_reply":{"id":"Acepto","title":"Acepto"}},
+                "referral":{"source_id":"NAVIDAD"}}]}}]}]}
+                """;
+            await Manejador<ICommandHandler<RecibirMensajeWhatsappComando, int>>()
+                .HandleAsync(new(System.Text.Encoding.UTF8.GetBytes(cuerpo), null), Cancelacion);
+        }
+
+        await Manejador<ICommandHandler<PublicarEntrantesComando, int>>().HandleAsync(new(), Cancelacion);
+        return outbox.Eventos.OfType<MensajeRecibido>().Single();
+    }
+
+    /// <summary>Lo que MS-02 publica al aprobar una tasa.</summary>
+    internal static async Task<ValorPublicado> AprobadoPorMs02Async()
+    {
+        var parametros = new Conversaciones.ParametrosEnMemoria();
+        var publicador = new Conversaciones.PublicadorEnMemoria();
+        var pendiente = Parametro.Proponer(
+            Guid.NewGuid(),
+            "tasaMicro",
+            "15.60",
+            "v1",
+            Guid.NewGuid(),
+            DateTimeOffset.UtcNow
+        );
+        parametros.Parametros.Add(pendiente);
+
+        await new AprobarCambioManejador(parametros, publicador).HandleAsync(
+            new(pendiente.IdParametro, Guid.NewGuid()),
+            Cancelacion
+        );
+
+        return publicador.Eventos.OfType<ValorPublicado>().Single();
+    }
+
     private static async Task<FileInfo> PactoValorAsync()
     {
         var config = Pactos.Configuracion();
@@ -140,29 +214,6 @@ public sealed class ContratosMensajeTests
                 (vigente.Tasa, vigente.PublicadoPor).Should().Be((0.156m, valor.AprobadoPor));
             });
         return Pactos.Archivo(config, Ms08, Ms02);
-    }
-
-    /// <summary>Lo que MS-02 publica al aprobar una tasa.</summary>
-    private static async Task<ValorPublicado> AprobadoPorMs02Async()
-    {
-        var parametros = new Conversaciones.ParametrosEnMemoria();
-        var publicador = new Conversaciones.PublicadorEnMemoria();
-        var pendiente = Parametro.Proponer(
-            Guid.NewGuid(),
-            "tasaMicro",
-            "15.60",
-            "v1",
-            Guid.NewGuid(),
-            DateTimeOffset.UtcNow
-        );
-        parametros.Parametros.Add(pendiente);
-
-        await new AprobarCambioManejador(parametros, publicador).HandleAsync(
-            new(pendiente.IdParametro, Guid.NewGuid()),
-            Cancelacion
-        );
-
-        return publicador.Eventos.OfType<ValorPublicado>().Single();
     }
 
     private static TEvento Leer<TEvento>(JsonElement cable) => cable.Deserialize<TEvento>(Pactos.Json)!;
@@ -315,57 +366,6 @@ public sealed class ContratosMensajeTests
         {
             web.Mensajes.Should().ContainSingle().Which.Huella.Should().Be(mensaje.HuellaSesion);
         }
-    }
-
-    /// <summary>Lo que MS-01 publica tras recibirlo por su canal y sacarlo de la cola.</summary>
-    private static async Task<MensajeRecibido> RecibidoPorMs01Async(bool web)
-    {
-        var outbox = new Canales.OutboxEnMemoria();
-        var sesiones = new Canales.SesionesEnMemoria(TimeProvider.System);
-        var campanas = new Canales.CampanasEnMemoria();
-        campanas.Campanas.Add(Canales.Datos.Campana("NAVIDAD"));
-        var servicios = new ServiceCollection().AddLogging().AddCanalesCasosDeUso();
-        servicios.AddOptions<OpcionesCanales>();
-        servicios.AddSingleton(Canales.Datos.Cifrador());
-        servicios.AddSingleton<IColaEntrada>(new Canales.ColaEnMemoria());
-        servicios.AddSingleton<ISesionesWeb>(sesiones);
-        servicios.AddSingleton<ISalidaWeb>(new Canales.SalidaWebEnMemoria());
-        servicios.AddSingleton<IAvisosEspera>(new Canales.AvisosEnMemoria(TimeProvider.System));
-        servicios.AddSingleton<ICanalWhatsapp>(new Canales.CanalWhatsappEnMemoria());
-        servicios.AddSingleton<IVerificadorFirmaWhatsapp>(new FirmaValida());
-        servicios.AddSingleton<ICampanas>(campanas);
-        servicios.AddSingleton<IRegistroEntrantes>(outbox);
-        servicios.AddSingleton<IEventPublisher>(outbox);
-        await using var proveedor = servicios.BuildServiceProvider();
-        await using var alcance = proveedor.CreateAsyncScope();
-        T Manejador<T>()
-            where T : notnull => alcance.ServiceProvider.GetRequiredService<T>();
-
-        if (web)
-        {
-            const string Token = "token-de-prueba";
-            await sesiones.GuardarAsync(
-                July.Services.Canales.Features.Huella.De(Token),
-                new("https://coop.july.prueba"),
-                TimeSpan.FromHours(1),
-                Cancelacion
-            );
-            await Manejador<ICommandHandler<RecibirMensajeWebComando, bool>>()
-                .HandleAsync(new(Token, "m1", "Hola"), Cancelacion);
-        }
-        else
-        {
-            var cuerpo = $$$"""
-                {"entry":[{"changes":[{"value":{"messages":[{"id":"wamid.PRUEBA","from":"{{{Canales.Datos.TelefonoMeta}}}",
-                "type":"interactive","interactive":{"button_reply":{"id":"Acepto","title":"Acepto"}},
-                "referral":{"source_id":"NAVIDAD"}}]}}]}]}
-                """;
-            await Manejador<ICommandHandler<RecibirMensajeWhatsappComando, int>>()
-                .HandleAsync(new(System.Text.Encoding.UTF8.GetBytes(cuerpo), null), Cancelacion);
-        }
-
-        await Manejador<ICommandHandler<PublicarEntrantesComando, int>>().HandleAsync(new(), Cancelacion);
-        return outbox.Eventos.OfType<MensajeRecibido>().Single();
     }
 
     /// <summary>Lo que MS-02 publica al decirle algo al prospecto.</summary>

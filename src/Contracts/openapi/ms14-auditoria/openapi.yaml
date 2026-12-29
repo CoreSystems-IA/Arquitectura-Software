@@ -1,0 +1,114 @@
+# Propuesta para Arquitectura (SCRUM-48).
+openapi: 3.1.0
+info:
+  title: July · MS-14 Auditoría y trazabilidad
+  version: 0.1.0
+security:
+  - jwtInterno: []
+paths:
+  /v1/bitacora:
+    get:
+      summary: Filas de la bitácora por secuencia, máximo 200 (rol PROTECCION_DATOS).
+      parameters:
+        - { name: entidad, in: query, schema: { type: string } }
+        - { name: id, in: query, schema: { type: string, format: uuid } }
+        - { name: desde, in: query, schema: { type: string, format: date-time }, description: Sin zona se toma UTC. }
+        - { name: hasta, in: query, schema: { type: string, format: date-time } }
+        - { name: despuesDe, in: query, schema: { type: integer, format: int64, minimum: 0 } }
+      responses:
+        '200':
+          description: Una página; siguiente es el despuesDe de la que sigue.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Pagina' }
+        '400': { $ref: '../comun/errores.yaml#/components/responses/Validacion' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+  /v1/bitacora/verificacion:
+    get:
+      summary: Recalcula la cadena (rol PROTECCION_DATOS).
+      responses:
+        '200':
+          description: Íntegra, o la primera secuencia con problema.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Verificacion' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+  /v1/leads/{id}/recorrido:
+    get:
+      summary: Todo lo del lead y lo vinculado, en orden de ocurrencia (PROTECCION_DATOS o JEFE_COMERCIAL).
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Las filas.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Evento' } }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+  /v1/embudo:
+    get:
+      summary: Cuántos alcanzaron cada etapa (JEFE_COMERCIAL, MARKETING o PROTECCION_DATOS).
+      parameters:
+        - { name: desde, in: query, schema: { type: string, format: date-time }, description: Sin zona se toma UTC. }
+        - { name: hasta, in: query, schema: { type: string, format: date-time } }
+      responses:
+        '200':
+          description: Cada uno cuenta una vez por etapa.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Embudo' }
+        '400': { $ref: '../comun/errores.yaml#/components/responses/Validacion' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+components:
+  securitySchemes:
+    jwtInterno: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    Evento:
+      type: object
+      required: [secuencia, ocurridoEn, entidad, idEntidad, atributo, metodo, agente, hash]
+      properties:
+        secuencia: { type: integer, format: int64 }
+        ocurridoEn: { type: string, format: date-time }
+        entidad: { type: string }
+        idEntidad: { type: string, format: uuid }
+        atributo: { type: string }
+        valorAnterior: { type: [string, 'null'] }
+        valorNuevo: { type: [string, 'null'] }
+        metodo: { type: string }
+        paso: { type: [string, 'null'] }
+        capacidad: { type: [string, 'null'] }
+        agente: { type: string, enum: [PROSPECTO, JULY, COLABORADOR, CANAL, SISTEMA_CORE, CRM, TEMPORIZADOR] }
+        idColaborador: { type: [string, 'null'], format: uuid }
+        idMensajeOrigen: { type: [string, 'null'], format: uuid }
+        hash: { type: string, pattern: '^[0-9a-f]{64}$' }
+    Pagina:
+      type: object
+      required: [eventos]
+      properties:
+        eventos: { type: array, maxItems: 200, items: { $ref: '#/components/schemas/Evento' } }
+        siguiente: { type: [integer, 'null'], format: int64 }
+    Verificacion:
+      type: object
+      required: [integra, verificados]
+      properties:
+        integra: { type: boolean }
+        verificados: { type: integer, format: int64 }
+        secuencia: { type: [integer, 'null'], format: int64 }
+        problema: { type: [string, 'null'], enum: [huella alterada, cadena rota, null] }
+    Embudo:
+      type: object
+      properties:
+        conversaciones: { type: integer }
+        leadsRegistrados: { type: integer }
+        solicitudesConfirmadas: { type: integer }
+        precalificados: { type: integer }
+        conCita: { type: integer }
+        asignados: { type: integer }
+        enGestion: { type: integer }
+        desembolsados: { type: integer }
+        perdidos: { type: integer }

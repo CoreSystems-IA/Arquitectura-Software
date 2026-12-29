@@ -125,6 +125,27 @@ public sealed class ContratosPrecalificacionTests
     public async Task MS09_publica_PrecalificacionEmitida_como_MS05_la_espera() =>
         ContratosMensajeTests.Verificar(await PactoParaLeadsAsync(), Ms09, (Emitida, await EmitidaAsync()));
 
+    /// <summary>Lo que MS-09 publica con un resultado A_REVISAR, que lleva todos los campos.</summary>
+    internal static async Task<PrecalificacionEmitida> EmitidaAsync()
+    {
+        var fuentes = Precalificacion.FuentesFalsas.Confirmada(cuota: 200);
+        var reglas = new Precalificacion.ReglasEnMemoria();
+        reglas.Filas.Add(Precalificacion.Datos.Regla());
+        var outbox = new Precalificacion.OutboxEnMemoria();
+
+        await new PrecalificarManejador(
+            reglas,
+            fuentes,
+            fuentes,
+            fuentes,
+            outbox,
+            outbox,
+            TimeProvider.System
+        ).HandleAsync(new(fuentes.IdSolicitud), Cancelacion);
+
+        return outbox.Eventos.OfType<PrecalificacionEmitida>().Single();
+    }
+
     /// <summary>Confirmada y con el escenario elegido: lo que MS-09 lee y a lo que responde.</summary>
     private static async Task<July.Services.Solicitudes.Models.SolicitudCredito> ElegidaAsync(Guid id, Guid simulacion)
     {
@@ -146,27 +167,6 @@ public sealed class ContratosPrecalificacionTests
         solicitud.ActualizarEstado(EstadoSolicitud.Confirmada);
         solicitud.Elegir(simulacion, DateTimeOffset.UtcNow);
         return solicitud;
-    }
-
-    /// <summary>Lo que MS-09 publica con un resultado A_REVISAR, que lleva todos los campos.</summary>
-    private static async Task<PrecalificacionEmitida> EmitidaAsync()
-    {
-        var fuentes = Precalificacion.FuentesFalsas.Confirmada(cuota: 200);
-        var reglas = new Precalificacion.ReglasEnMemoria();
-        reglas.Filas.Add(Precalificacion.Datos.Regla());
-        var outbox = new Precalificacion.OutboxEnMemoria();
-
-        await new PrecalificarManejador(
-            reglas,
-            fuentes,
-            fuentes,
-            fuentes,
-            outbox,
-            outbox,
-            TimeProvider.System
-        ).HandleAsync(new(fuentes.IdSolicitud), Cancelacion);
-
-        return outbox.Eventos.OfType<PrecalificacionEmitida>().Single();
     }
 
     private static async Task<FileInfo> PactoParaSolicitudAsync()

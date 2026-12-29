@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- Host de MS-14: solo compone. -->
+  <ItemGroup>
+    <ProjectReference Include="..\July.Services.Auditoria\July.Services.Auditoria.csproj" />
+  </ItemGroup>
+</Project>

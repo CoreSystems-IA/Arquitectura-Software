@@ -15,6 +15,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using RabbitMQ.Client;
+using RabbitMQ.Client.Events;
 using Tests.Shared.Fixtures;
 
 [assembly: AssemblyFixture(typeof(OracleFixture))]
@@ -264,6 +265,30 @@ public sealed class MensajeriaTests(OracleFixture oracle, RabbitMqFixture rabbit
         _recibidos.Where(t => t is "primero" or "segundo").Distinct().Should().Equal("primero", "segundo");
     }
 
+    [Fact]
+    public async Task Un_consumidor_puede_armar_el_evento_desde_la_entrega_con_su_clave_y_su_JSON()
+    {
+        // El host de la clase sigue con su consumidor: este escucha otra clave, en otra cola.
+        var builder = Host.CreateApplicationBuilder();
+        builder.Logging.ClearProviders();
+        builder.Configuration.AddConfiguration(_host.Services.GetRequiredService<IConfiguration>());
+        builder.Services.AddJulyOracle<ContextoPrueba>(builder.Configuration, "bloques");
+        builder.Services.AddJulyMensajeria<ContextoPrueba>(builder.Configuration);
+        builder.Services.AddSingleton(new Testigos(_recibidos, _intentos));
+        builder.Services.AddSingleton<ILogger>(new RegistroEnMemoria(_registro));
+        builder.Services.AddHostedService<ConsumidorCrudo>();
+        using var host = builder.Build();
+        await host.StartAsync(Cancelacion);
+        await EsperarAsync(() => ConsumidorListoAsync("bloques.cruda.#"));
+
+        await ConCanalAsync(async canal =>
+            await canal.BasicPublishAsync("july.eventos", "cruda.una", "[1]"u8.ToArray(), Cancelacion)
+        );
+
+        await EsperarAsync(() => Task.FromResult(_recibidos.Contains("cruda.una [1]")));
+        await host.StopAsync(Cancelacion);
+    }
+
     private static async Task ReenviarAsync(TcpListener escucha, Uri destino, CancellationToken cancelacion)
     {
         var conexiones = new List<Task>();
@@ -354,13 +379,15 @@ public sealed class MensajeriaTests(OracleFixture oracle, RabbitMqFixture rabbit
         await accion(canal);
     }
 
-    private async Task<bool> ConsumidorListoAsync()
+    private Task<bool> ConsumidorListoAsync() => ConsumidorListoAsync("bloques.prueba.evento");
+
+    private async Task<bool> ConsumidorListoAsync(string cola)
     {
         var consumidores = 0u;
         try
         {
             await ConCanalAsync(async canal =>
-                consumidores = (await canal.QueueDeclarePassiveAsync("bloques.prueba.evento")).ConsumerCount
+                consumidores = (await canal.QueueDeclarePassiveAsync(cola)).ConsumerCount
             );
         }
         catch (RabbitMQ.Client.Exceptions.OperationInterruptedException)
@@ -422,6 +449,31 @@ public sealed class MensajeriaTests(OracleFixture oracle, RabbitMqFixture rabbit
                 throw new InvalidOperationException("Fallo de prueba.");
             }
 
+            testigos.Recibidos.Enqueue(evento.Texto);
+            return Task.CompletedTask;
+        }
+    }
+
+    private sealed class ConsumidorCrudo(
+        IServiceScopeFactory alcances,
+        ConexionRabbitMq conexion,
+        IOptions<OpcionesRabbitMq> opciones,
+        Testigos testigos,
+        ILogger registro
+    ) : IdempotentConsumer<EventoPrueba, ContextoPrueba>(alcances, conexion, opciones, registro)
+    {
+        protected override string ClaveEnrutamiento => "cruda.#";
+
+        protected override EventoPrueba Leer(BasicDeliverEventArgs entrega) =>
+            new($"{entrega.RoutingKey} {Encoding.UTF8.GetString(entrega.Body.Span)}");
+
+        protected override Task ProcesarAsync(
+            EventoPrueba evento,
+            ContextoPrueba contexto,
+            IServiceProvider servicios,
+            CancellationToken cancelacion
+        )
+        {
             testigos.Recibidos.Enqueue(evento.Texto);
             return Task.CompletedTask;
         }

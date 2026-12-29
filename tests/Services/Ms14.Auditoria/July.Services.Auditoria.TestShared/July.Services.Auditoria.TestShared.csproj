@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Dobles de los puertos de MS-14 y constructores de datos ficticios. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\src\Services\Ms14.Auditoria\July.Services.Auditoria\July.Services.Auditoria.csproj" />
+  </ItemGroup>
+</Project>
