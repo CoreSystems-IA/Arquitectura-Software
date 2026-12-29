@@ -1,5 +1,9 @@
-# panel-cooperativa · panel de la cooperativa
+# July · Panel de la cooperativa
 
-> **Estado:** organización hecha; el contenido llega en la **etapa 3 (flujo 3 de CU-08)** ([SAD-07, sección 10](../../../Documentacion/Complementarios/planes/plan-organizacion-monorepositorio.md#10-plan-de-migración-por-etapas)).
+Aplicación Angular 21 para SCRUM-18. Desde esta carpeta, con Node 24.11 y npm, ejecutar `npm ci`, `npm test` y `npm start`. Abrir http://127.0.0.1:4218 y elegir un rol. Solo datos ficticios. El servidor de pruebas conserva los cambios en memoria hasta reiniciarse. No desplegar demo.mjs.
 
-Angular 21: la clase `PanelCooperativa` de CLS-01. Bandejas, catálogo, reglas y plantillas para los 8 roles. Habla solo con `Panel.Bff`. Cliente generado con `openapi-generator` (`typescript-angular`). Responsables: Frontend y UI/UX.
+## SCRUM-74
+
+El perfil local se limita a 127.0.0.1. El servidor concede sesiones efímeras de prueba y verifica permisos en cada operación. Los ocho nombres de rol proceden de RolesPanel.cs. Política provisional hasta validar con Seguridad.
+
+En producción servir solo dist/panel/browser y proporcionar /runtime.json con demo false, authority (emisor HTTPS de WSO2), clientId y scope. Registrar la raíz del sitio para ingreso y salida. La SPA usa código OIDC con PKCE y mantiene el token en memoria. MFA se configura en WSO2. Las llamadas POST /bff con Bearer y {page,action,data} son una propuesta de contrato. session devuelve {role,name}. Panel.Bff debe validar los tokens, roles, titularidad y permisos en servidor. Sustituir este adaptador por el cliente generado cuando Backend publique OpenAPI. No hay verificación institucional todavía.

@@ -1,0 +1,26 @@
+@if(!page()){
+  <main class="login">
+    <div class="hero"><div class="brand"><i>J</i> July</div>
+      <h1>Panel de la<br>cooperativa</h1><p>Cooperativa de Ahorro y Crédito<br>Padre Julián Lorente</p>
+      <svg viewBox="0 0 440 155" aria-hidden="true"><path fill="#1676b4" d="M0 112L100 42L166 97L265 16L440 122V155H0Z"/><circle fill="#ffc96c" cx="350" cy="42" r="24"/><path fill="#3295c9" d="M0 140L160 62L258 120L375 76L440 109V155H0Z"/><path fill="#49bea8" d="M0 155L80 119L190 144L282 91L440 155Z"/></svg>
+    </div>
+    <section><small>ACCESO INTERNO</small><h2>Bienvenido</h2>
+    @if(demo()){
+      <p>Elige un perfil para explorar el panel con datos ficticios.</p>
+      <label>Rol de demostración<select [(ngModel)]="role">@for(r of roles;track r){<option [value]="r">{{names[r]}}</option>}</select></label>
+    }
+    <button [disabled]="!ready() || busy()" (click)="login()">{{demo()?'Entrar al panel':'Ingresar con WSO2'}} →</button>
+    @if(error()){<p role="alert">{{error()}}</p>}</section>
+  </main>
+} @else {
+  <header><div class="brand"><i>J</i> July</div><span>Padre Julián Lorente</span>
+    <div class="user">{{name}} @if(demo()){<b>Demo</b>}</div><button (click)="logout()">Salir</button></header>
+  <nav>@for(item of menu;track item){<a [href]="'#'+item" [attr.aria-current]="page()===item?'page':null">{{item}}</a>}</nav>
+  <main><div class="row"><h1>{{page()}}</h1><button class="outline" [disabled]="busy()" (click)="run()">Actualizar</button></div>
+    @if(error()){<p role="alert">{{error()}}</p>}
+    @if(busy()){<div role="status">Procesando…</div>}
+    @switch(page()){
+      @default{<section>Acceso habilitado para {{names[role]}}.</section>}
+    }
+  </main>
+}
