@@ -43,8 +43,9 @@ public static class CanalesExtensions
                     o.CapacidadPorMinuto > 0
                     && o.TamanoLote > 0
                     && o.IntervaloPublicacion > TimeSpan.Zero
-                    && o.InactividadReclamo > TimeSpan.Zero,
-                "Canales: la capacidad, el lote, el intervalo y la inactividad deben ser positivos."
+                    && o.InactividadReclamo > TimeSpan.Zero
+                    && o.VentanaWebhook > TimeSpan.Zero,
+                "Canales: la capacidad, el lote, el intervalo, la inactividad y la ventana deben ser positivos."
             )
             .ValidateOnStart();
         builder.Services.AddSingleton<IProveedorLlaves>(new ProveedorLlavesConfiguracion(configuracion));
@@ -57,7 +58,7 @@ public static class CanalesExtensions
         builder.Services.AddScoped<ICampanas, CampanasRepositorio>();
         builder.Services.AddScoped<IRegistroEntrantes, RegistroEntrantes>();
         builder.Services.AddSingleton<ICanalWhatsapp, CanalWhatsappSimulado>();
-        builder.Services.AddSingleton<IVerificadorFirmaWhatsapp, VerificadorFirmaPendiente>();
+        builder.Services.AddSingleton<IVerificadorFirmaWhatsapp, VerificadorFirmaWhatsapp>();
         builder.Services.AddJulyMensajeria<CanalesDbContext>(configuracion);
         builder.Services.AddHostedService<EnviarMensajeConsumidor<CanalesDbContext>>();
         builder.Services.AddHostedService<PublicadorEntrantesTrabajador>();

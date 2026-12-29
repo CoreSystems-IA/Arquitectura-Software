@@ -257,7 +257,7 @@ public sealed class RedisAdaptadoresTests(RedisFixture fixture) : IAsyncLifetime
         {
             await ManejarAsync<RecibirMensajeWebComando, bool>(new(token, $"m{i}", "Hola"));
             var cuerpo =
-                $$$"""{"entry":[{"changes":[{"value":{"messages":[{"id":"w{{{i}}}","from":"{{{Datos.TelefonoMeta}}}","type":"text","text":{"body":"Hola"}}]}}]}]}""";
+                $$$"""{"entry":[{"changes":[{"value":{"messages":[{"id":"w{{{i}}}","from":"{{{Datos.TelefonoMeta}}}","timestamp":"{{{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}}}","type":"text","text":{"body":"Hola"}}]}}]}]}""";
             await ManejarAsync<RecibirMensajeWhatsappComando, int>(new(Encoding.UTF8.GetBytes(cuerpo), null));
         }
 

@@ -351,7 +351,7 @@ public sealed class ContratosMensajeTests
         {
             var cuerpo = $$$"""
                 {"entry":[{"changes":[{"value":{"messages":[{"id":"wamid.PRUEBA","from":"{{{Canales.Datos.TelefonoMeta}}}",
-                "type":"interactive","interactive":{"button_reply":{"id":"Acepto","title":"Acepto"}},
+                "timestamp":"{{{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}}}","type":"interactive","interactive":{"button_reply":{"id":"Acepto","title":"Acepto"}},
                 "referral":{"source_id":"NAVIDAD"}}]}}]}]}
                 """;
             await Manejador<ICommandHandler<RecibirMensajeWhatsappComando, int>>()

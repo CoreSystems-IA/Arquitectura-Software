@@ -175,7 +175,7 @@ public sealed class CanalesIntegracionTests(OracleFixture oracle, RabbitMqFixtur
         await using (var alcance = _host.Services.CreateAsyncScope())
         {
             var cuerpo = $$$"""
-                {"entry":[{"changes":[{"value":{"messages":[{"id":"wamid.{{{codigo}}}","from":"{{{Datos.TelefonoMeta}}}",
+                {"entry":[{"changes":[{"value":{"messages":[{"id":"wamid.{{{codigo}}}","from":"{{{Datos.TelefonoMeta}}}","timestamp":"{{{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}}}",
                 "type":"text","text":{"body":"Hola"},"referral":{"source_id":"{{{codigo}}}"}}]}}]}]}
                 """;
             var resultado = await alcance
@@ -325,7 +325,7 @@ public sealed class CanalesIntegracionTests(OracleFixture oracle, RabbitMqFixtur
         async Task<HttpStatusCode> WebhookAsync(string id)
         {
             using var contenido = new StringContent(
-                $$$"""{"entry":[{"changes":[{"value":{"messages":[{"id":"{{{id}}}","from":"{{{Datos.TelefonoMeta}}}","type":"text","text":{"body":"Hola"}}]}}]}]}""",
+                $$$"""{"entry":[{"changes":[{"value":{"messages":[{"id":"{{{id}}}","from":"{{{Datos.TelefonoMeta}}}","timestamp":"{{{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}}}","type":"text","text":{"body":"Hola"}}]}}]}]}""",
                 Encoding.UTF8,
                 "application/json"
             );
@@ -399,7 +399,7 @@ public sealed class CanalesIntegracionTests(OracleFixture oracle, RabbitMqFixtur
 
     private static byte[] Webhook(string wamid) =>
         Encoding.UTF8.GetBytes(
-            $$$"""{"entry":[{"changes":[{"value":{"messages":[{"id":"{{{wamid}}}","from":"{{{Datos.TelefonoMeta}}}","type":"text","text":{"body":"Hola"}}]}}]}]}"""
+            $$$"""{"entry":[{"changes":[{"value":{"messages":[{"id":"{{{wamid}}}","from":"{{{Datos.TelefonoMeta}}}","timestamp":"{{{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}}}","type":"text","text":{"body":"Hola"}}]}}]}]}"""
         );
 
     private static async Task EscucharAsync(IChannel canal, string cola, string exchange, string clave)

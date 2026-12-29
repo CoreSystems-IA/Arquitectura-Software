@@ -103,7 +103,7 @@ var ms03 = Servicio(
 );
 ms03.WithReference(ms08);
 
-// Sin la firma real (SCRUM-59) el webhook se rechaza; solo aquí, en desarrollo, se omite.
+// Sin el secreto de la app de Meta el webhook se rechaza; solo aquí, en desarrollo, se omite la firma.
 Servicio(
         NombresRecursos.Servicios.Ms01Canales,
         "../../Services/Ms01.Canales/July.Services.Canales.Api",

@@ -7,6 +7,7 @@ using July.Services.Canales.Contracts;
 using July.Services.Canales.Dtos.V1;
 using July.Services.Shared.Enumeraciones;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace July.Services.Canales.Features.RecibirMensajeWhatsapp.V1;
 
@@ -21,6 +22,7 @@ public sealed partial class RecibirMensajeWhatsappManejador(
     AvisoEspera aviso,
     CifradorColumna cifrador,
     TimeProvider reloj,
+    IOptions<OpcionesCanales> opciones,
     ILogger<RecibirMensajeWhatsappManejador> registro
 ) : ICommandHandler<RecibirMensajeWhatsappComando, int>
 {
@@ -40,6 +42,7 @@ public sealed partial class RecibirMensajeWhatsappManejador(
 
         if (!verificador.VerificarAutenticidad(comando.Cuerpo, comando.Firma))
         {
+            Rechazado(registro, "FIRMA_INVALIDA", null);
             return Error.NoAutorizado("MS01.FIRMA_INVALIDA", "La firma del webhook no es válida.");
         }
 
@@ -80,8 +83,24 @@ public sealed partial class RecibirMensajeWhatsappManejador(
             ? "0" + origen[3..]
             : null;
 
+    private static DateTimeOffset? Fecha(string? segundos) =>
+        long.TryParse(segundos, NumberStyles.None, CultureInfo.InvariantCulture, out var s) && s < 4_102_444_800
+            ? DateTimeOffset.FromUnixTimeSeconds(s)
+            : null;
+
     [LoggerMessage(Level = LogLevel.Warning, Message = "Mensaje de WhatsApp ignorado, de tipo {Tipo}.")]
     private static partial void Ignorado(ILogger registro, string tipo);
+
+    /// <summary>
+    /// Evento de seguridad (SCRUM-59). <paramref name="idExterno"/> es la huella: el original lleva el teléfono.
+    /// </summary>
+    [LoggerMessage(
+        EventId = 5900,
+        EventName = "WebhookRechazado",
+        Level = LogLevel.Warning,
+        Message = "Evento de seguridad: webhook de WhatsApp rechazado por {Motivo}, mensaje {IdExterno}."
+    )]
+    private static partial void Rechazado(ILogger registro, string motivo, string? idExterno);
 
     private async Task<bool> EncolarAsync(MensajeWhatsapp mensaje, CancellationToken cancelacion)
     {
@@ -116,11 +135,21 @@ public sealed partial class RecibirMensajeWhatsappManejador(
             return false;
         }
 
+        // El wamid lleva el teléfono en base64: sale de aquí solo su huella.
+        var huella = Huella.De(idExterno);
+        if (
+            Fecha(mensaje.Timestamp) is not { } fecha
+            || (reloj.GetUtcNow() - fecha).Duration() > opciones.Value.VentanaWebhook
+        )
+        {
+            Rechazado(registro, "FUERA_DE_VENTANA", huella);
+            return false;
+        }
+
         var nuevo = await cola.EncolarAsync(
                 new(
                     Guid.CreateVersion7(),
-                    // El wamid lleva el teléfono en base64: sale de aquí solo su huella.
-                    Huella.De(idExterno),
+                    huella,
                     TipoCanal.Whatsapp,
                     Convert.ToBase64String(cifrador.Cifrar(telefono)),
                     null,
@@ -128,7 +157,7 @@ public sealed partial class RecibirMensajeWhatsappManejador(
                     contenido,
                     datos.Opcion is null ? [] : [datos.Opcion],
                     datos.Adjunto is null ? [] : [datos.Adjunto],
-                    Fecha(mensaje.Timestamp),
+                    fecha,
                     Campanas.Etiqueta(mensaje.Referral?.SourceUrl, mensaje.Referral?.SourceId)
                 ),
                 cancelacion
@@ -144,12 +173,11 @@ public sealed partial class RecibirMensajeWhatsappManejador(
                 )
                 .ConfigureAwait(false);
         }
+        else
+        {
+            Rechazado(registro, "REPETIDO", huella);
+        }
 
         return nuevo;
     }
-
-    private DateTimeOffset Fecha(string? segundos) =>
-        long.TryParse(segundos, NumberStyles.None, CultureInfo.InvariantCulture, out var s) && s < 4_102_444_800
-            ? DateTimeOffset.FromUnixTimeSeconds(s)
-            : reloj.GetUtcNow();
 }

@@ -165,6 +165,9 @@ public sealed class Whatsapp(Plataforma plataforma, string telefono) : Interlocu
                                     {
                                         id = wamid,
                                         from = TelefonoMeta,
+                                        timestamp = DateTimeOffset
+                                            .UtcNow.ToUnixTimeSeconds()
+                                            .ToString(System.Globalization.CultureInfo.InvariantCulture),
                                         type = "text",
                                         text = new { body = texto },
                                         referral = anuncio is null ? null : new { source_id = anuncio },

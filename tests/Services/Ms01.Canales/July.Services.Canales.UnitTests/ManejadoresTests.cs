@@ -230,7 +230,9 @@ public sealed class ManejadoresTests : IDisposable
         string? adjunto
     )
     {
-        await WebhookAsync($$"""{"id":"wamid.t","from":"{{Datos.TelefonoMeta}}",{{parte[1..]}}""");
+        await WebhookAsync(
+            $$"""{"id":"wamid.t","from":"{{Datos.TelefonoMeta}}","timestamp":"1798124400",{{parte[1..]}}"""
+        );
 
         var mensaje = _cola.Pendientes.Should().ContainSingle().Which.Mensaje!;
         ValorCls.De(mensaje.Tipo).Should().Be(tipo);
@@ -316,6 +318,49 @@ public sealed class ManejadoresTests : IDisposable
         resultado.Error.Codigo.Should().Be("MS01.FIRMA_INVALIDA");
         resultado.Error.Tipo.Should().Be(TipoError.NoAutorizado);
         _cola.Pendientes.Should().BeEmpty();
+        Rechazos().Should().ContainSingle().Which.Should().Contain("FIRMA_INVALIDA");
+    }
+
+    [Theory]
+    [InlineData(-300, true)]
+    [InlineData(-301, false)]
+    [InlineData(300, true)]
+    [InlineData(301, false)]
+    public async Task Solo_se_admiten_mensajes_a_5_minutos_o_menos_de_la_hora_actual(int segundos, bool admite)
+    {
+        var hora = _reloj.Ahora.AddSeconds(segundos).ToUnixTimeSeconds();
+
+        var resultado = await WebhookAsync(Texto("wamid.1", "Hola").Replace("1798124400", $"{hora}"));
+
+        resultado.Valor.Should().Be(admite ? 1 : 0);
+        _cola.Pendientes.Should().HaveCount(admite ? 1 : 0);
+        Rechazos().Should().HaveCount(admite ? 0 : 1).And.OnlyContain(l => l.Contains("FUERA_DE_VENTANA"));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("ayer")]
+    [InlineData("-1798124400")]
+    [InlineData("99999999999999")]
+    public async Task Sin_una_hora_valida_el_mensaje_queda_fuera_de_ventana(string hora)
+    {
+        var resultado = await WebhookAsync(Texto("wamid.1", "Hola").Replace("1798124400", hora));
+
+        resultado.Valor.Should().Be(0);
+        Rechazos().Should().ContainSingle().Which.Should().Contain("FUERA_DE_VENTANA");
+    }
+
+    [Fact]
+    public async Task Un_mensaje_repetido_queda_como_evento_de_seguridad_sin_datos_personales()
+    {
+        await WebhookAsync(Texto("wamid.1", "Hola"));
+        Rechazos().Should().BeEmpty();
+
+        await WebhookAsync(Texto("wamid.1", "Hola"));
+
+        var evento = Rechazos().Should().ContainSingle().Which;
+        evento.Should().Contain("REPETIDO").And.Contain(Huella.De("wamid.1")).And.NotContain("wamid.1");
+        SinDatosEnClaro(evento);
     }
 
     [Theory]
@@ -324,14 +369,53 @@ public sealed class ManejadoresTests : IDisposable
     [InlineData(true, "Staging", false)]
     [InlineData(false, "Production", false)]
     [InlineData(true, "Development", true)]
-    public void La_firma_pendiente_rechaza_salvo_en_desarrollo_y_pidiendolo(bool omitir, string entorno, bool acepta) =>
-        new VerificadorFirmaPendiente(
-            Options.Create(new OpcionesCanales { OmitirFirmaWebhook = omitir }),
-            new Entorno { EnvironmentName = entorno }
-        )
-            .VerificarAutenticidad(default, "sha256=cualquiera")
+    public void Sin_firma_valida_se_rechaza_salvo_en_desarrollo_y_pidiendolo(
+        bool omitir,
+        string entorno,
+        bool acepta
+    ) => Firma("secreto", omitir, entorno).VerificarAutenticidad(default, "sha256=cualquiera").Should().Be(acepta);
+
+    // Vector calculado aparte: printf '{"a":"ñ"}' | openssl dgst -sha256 -hmac secreto-de-prueba
+    [Theory]
+    [InlineData("sha256=bdb8c143bbcf73885823b147058b47aca3ed420ce1621d4678bf6679fb8bf3be", true)]
+    [InlineData("sha256=BDB8C143BBCF73885823B147058B47ACA3ED420CE1621D4678BF6679FB8BF3BE", true)]
+    [InlineData("bdb8c143bbcf73885823b147058b47aca3ed420ce1621d4678bf6679fb8bf3be", false)]
+    [InlineData("sha1=bdb8c143bbcf73885823b147058b47aca3ed420ce1621d4678bf6679fb8bf3be", false)]
+    [InlineData("SHA256=bdb8c143bbcf73885823b147058b47aca3ed420ce1621d4678bf6679fb8bf3be", false)]
+    [InlineData("sha256=bdb8c143bbcf73885823b147058b47aca3ed420ce1621d4678bf6679fb8bf3be00", false)]
+    [InlineData("sha256=bdb8c143bbcf73885823b147058b47aca3ed420ce1621d4678bf6679fb8bf3", false)]
+    [InlineData("sha256=zzbdb8c143bbcf73885823b147058b47aca3ed420ce1621d4678bf6679fb8bf3", false)]
+    [InlineData("sha256=0000000000000000000000000000000000000000000000000000000000000000", false)]
+    [InlineData("", false)]
+    [InlineData(null, false)]
+    public void La_firma_es_el_HMAC_SHA256_del_cuerpo_crudo(string? firma, bool valida) =>
+        Firma("secreto-de-prueba")
+            .VerificarAutenticidad(Encoding.UTF8.GetBytes("""{"a":"ñ"}"""), firma)
             .Should()
-            .Be(acepta);
+            .Be(valida);
+
+    [Fact]
+    public void Un_byte_cambiado_en_el_cuerpo_u_otro_secreto_invalidan_la_firma()
+    {
+        const string Valida = "sha256=bdb8c143bbcf73885823b147058b47aca3ed420ce1621d4678bf6679fb8bf3be";
+
+        Firma("secreto-de-prueba")
+            .VerificarAutenticidad(Encoding.UTF8.GetBytes("""{"a":"n"}"""), Valida)
+            .Should()
+            .BeFalse();
+        Firma("otro-secreto").VerificarAutenticidad(Encoding.UTF8.GetBytes("""{"a":"ñ"}"""), Valida).Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(" ")]
+    public void Sin_secreto_se_rechaza_todo_aunque_la_firma_use_la_llave_vacia(string? secreto)
+    {
+        var firma = Convert.ToHexStringLower(System.Security.Cryptography.HMACSHA256.HashData([], "{}"u8));
+
+        Firma(secreto).VerificarAutenticidad("{}"u8.ToArray(), $"sha256={firma}").Should().BeFalse();
+    }
 
     [Theory]
     [InlineData("https://a.ec/?utm_campaign=NAVIDAD&x=1", "anuncio-1", "NAVIDAD")]
@@ -351,7 +435,7 @@ public sealed class ManejadoresTests : IDisposable
     public async Task La_campana_de_WhatsApp_llega_por_referral()
     {
         await WebhookAsync(
-            $$$"""{"id":"r","from":"{{{Datos.TelefonoMeta}}}","type":"text","text":{"body":"a"},"referral":{"source_url":"https://fb.prueba/x","source_id":"120210"}}"""
+            $$$"""{"id":"r","from":"{{{Datos.TelefonoMeta}}}","timestamp":"1798124400","type":"text","text":{"body":"a"},"referral":{"source_url":"https://fb.prueba/x","source_id":"120210"}}"""
         );
 
         _cola.Pendientes[0].Mensaje!.CampanaEtiqueta.Should().Be("120210");
@@ -502,7 +586,7 @@ public sealed class ManejadoresTests : IDisposable
         web.Mensaje.Contenido.Should().Contain("3 minutos");
 
         _reloj.Ahora = _reloj.Ahora.AddHours(1);
-        await WebhookAsync(Texto("f", "6"));
+        await WebhookAsync(Texto("f", "6").Replace("1798124400", $"{_reloj.Ahora.ToUnixTimeSeconds()}"));
         _whatsapp.Enviados.Should().HaveCount(2, "la marca venció");
     }
 
@@ -518,7 +602,7 @@ public sealed class ManejadoresTests : IDisposable
         _whatsapp.Enviados.Should().ContainSingle();
 
         _reloj.Ahora = _reloj.Ahora.AddHours(2);
-        await WebhookAsync(Texto("c", "3"));
+        await WebhookAsync(Texto("c", "3").Replace("1798124400", $"{_reloj.Ahora.ToUnixTimeSeconds()}"));
         _whatsapp.Enviados.Should().ContainSingle();
     }
 
@@ -623,6 +707,17 @@ public sealed class ManejadoresTests : IDisposable
         await trabajador.StopAsync(Cancelacion);
     }
 
+    private static VerificadorFirmaWhatsapp Firma(
+        string? secreto,
+        bool omitir = false,
+        string entorno = "Production"
+    ) =>
+        new(
+            Options.Create(new OpcionesCanales { SecretoAppWhatsapp = secreto, OmitirFirmaWebhook = omitir }),
+            new Entorno { EnvironmentName = entorno },
+            NullLogger<VerificadorFirmaWhatsapp>.Instance
+        );
+
     private static string Texto(string id, string texto) =>
         $$$"""{"id":"{{{id}}}","from":"{{{Datos.TelefonoMeta}}}","timestamp":"1798124400","type":"text","text":{"body":"{{{texto}}}"}}""";
 
@@ -647,6 +742,9 @@ public sealed class ManejadoresTests : IDisposable
             [],
             []
         );
+
+    private IEnumerable<string> Rechazos() =>
+        _registros.Lineas.Where(l => l.StartsWith("Evento de seguridad", StringComparison.Ordinal));
 
     private Task<Result<T>> ManejarAsync<TComando, T>(TComando comando)
         where TComando : ICommand<T> =>

@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Net.WebSockets;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using July.BuildingBlocks.Core.Messaging;
@@ -19,17 +20,18 @@ using Tests.Shared.Seguridad;
 
 namespace July.Services.Canales.EndToEndTests;
 
-/// <summary>La API de MS-01 con dobles en sus puertos y el verificador de firma real (pendiente).</summary>
+/// <summary>La API de MS-01 con dobles en sus puertos y el verificador de firma real.</summary>
 public sealed class CanalesApiTests : IAsyncLifetime
 {
     private const string Audiencia = "ms01-canales";
     private const string Sesiones = "/v1/canales/web/sesiones";
     private const string Mensajes = "/v1/canales/web/mensajes";
     private const string Webhook = "/v1/canales/whatsapp/webhook";
+    private const string Secreto = "secreto-de-prueba";
     private const string Conexion = "/v1/canales/web/conexion";
 
     private static readonly string Cuerpo =
-        $$$"""{"entry":[{"changes":[{"value":{"messages":[{"id":"w1","from":"{{{Datos.TelefonoMeta}}}","type":"text","text":{"body":"Hola"}}]}}]}]}""";
+        $$$"""{"entry":[{"changes":[{"value":{"messages":[{"id":"w1","from":"{{{Datos.TelefonoMeta}}}","timestamp":"1798124400","type":"text","text":{"body":"Hola"}}]}}]}]}""";
 
     private readonly Reloj _reloj = new();
     private readonly ColaEnMemoria _cola = new();
@@ -120,6 +122,29 @@ public sealed class CanalesApiTests : IAsyncLifetime
             await respuesta.DebeSerProblemaAsync(HttpStatusCode.Unauthorized, "MS01.FIRMA_INVALIDA", Cancelacion);
             _cola.Pendientes.Should().BeEmpty();
         }
+    }
+
+    [Fact]
+    public async Task El_webhook_firmado_se_encola_en_produccion_y_alterado_es_401()
+    {
+        using var firmado = await FirmadoAsync(Cuerpo, Cuerpo);
+        using var alterado = await FirmadoAsync(Cuerpo.Replace("Hola", "Otro"), Cuerpo);
+
+        firmado.StatusCode.Should().Be(HttpStatusCode.OK);
+        await alterado.DebeSerProblemaAsync(HttpStatusCode.Unauthorized, "MS01.FIRMA_INVALIDA", Cancelacion);
+        _cola.Pendientes.Should().ContainSingle().Which.Mensaje!.Contenido.Should().Be("Hola");
+    }
+
+    [Fact]
+    public async Task El_webhook_firmado_pero_viejo_responde_200_sin_encolar()
+    {
+        _reloj.Ahora = _reloj.Ahora.AddMinutes(6);
+
+        using var respuesta = await FirmadoAsync(Cuerpo, Cuerpo);
+
+        // Con un error, Meta lo reenviaría durante días.
+        respuesta.StatusCode.Should().Be(HttpStatusCode.OK);
+        _cola.Pendientes.Should().BeEmpty();
     }
 
     [Fact]
@@ -354,6 +379,17 @@ public sealed class CanalesApiTests : IAsyncLifetime
         return await _api.Cliente.PostAsync(new Uri(ruta, UriKind.Relative), contenido, Cancelacion);
     }
 
+    private async Task<HttpResponseMessage> FirmadoAsync(string cuerpo, string cuerpoFirmado)
+    {
+        var firma = HMACSHA256.HashData(Encoding.UTF8.GetBytes(Secreto), Encoding.UTF8.GetBytes(cuerpoFirmado));
+        using var peticion = new HttpRequestMessage(HttpMethod.Post, Webhook)
+        {
+            Content = new StringContent(cuerpo, Encoding.UTF8, "application/json"),
+        };
+        peticion.Headers.Add("X-Hub-Signature-256", $"sha256={Convert.ToHexStringLower(firma)}");
+        return await _api.Cliente.SendAsync(peticion, Cancelacion);
+    }
+
     private async Task<ApiEnMemoria> IniciarAsync(string entorno, bool omitir)
     {
         var api = await ApiEnMemoria.IniciarAsync(
@@ -364,7 +400,11 @@ public sealed class CanalesApiTests : IAsyncLifetime
                 // El IHostEnvironment ya registrado no ve el cambio de nombre.
                 builder.Services.AddSingleton<IHostEnvironment>(builder.Environment);
                 builder.AddServiceDefaults();
-                builder.Services.Configure<OpcionesCanales>(o => o.OmitirFirmaWebhook = omitir);
+                builder.Services.Configure<OpcionesCanales>(o =>
+                {
+                    o.OmitirFirmaWebhook = omitir;
+                    o.SecretoAppWhatsapp = Secreto;
+                });
                 builder.Services.AddSingleton<TimeProvider>(_reloj);
                 builder.Services.AddCanalesCasosDeUso();
                 builder.Services.AddSingleton(Datos.Cifrador());
@@ -373,7 +413,7 @@ public sealed class CanalesApiTests : IAsyncLifetime
                 builder.Services.AddSingleton<ISalidaWeb>(_salida);
                 builder.Services.AddSingleton<IAvisosEspera>(new AvisosEnMemoria(_reloj));
                 builder.Services.AddSingleton<ICanalWhatsapp>(new CanalWhatsappEnMemoria());
-                builder.Services.AddSingleton<IVerificadorFirmaWhatsapp, VerificadorFirmaPendiente>();
+                builder.Services.AddSingleton<IVerificadorFirmaWhatsapp, VerificadorFirmaWhatsapp>();
                 builder.Services.AddSingleton<IEventPublisher>(new OutboxEnMemoria());
             },
             app =>

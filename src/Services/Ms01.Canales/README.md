@@ -1,6 +1,6 @@
 # MS-01 · Canales
 
-> **Estado:** construido para el flujo 1 (SCRUM-32, etapa 1) según [PLA-04](../../../Documentacion/Complementarios/planes/prompt-backend-por-epicas.md). La firma real del webhook es SCRUM-59 y WhatsApp está simulado.
+> **Estado:** construido para el flujo 1 (SCRUM-32, etapa 1) según [PLA-04](../../../Documentacion/Complementarios/planes/prompt-backend-por-epicas.md). La firma del webhook se verifica (SCRUM-59, Seguridad); el envío a WhatsApp está simulado.
 
 Recibe el webhook de WhatsApp y los mensajes del widget, verifica la firma, descarta duplicados por `idExterno` y los unifica en un solo formato de mensaje en la cola de entrada. También envía las respuestas de July por el canal correcto. Publica `MensajeRecibido` para MS-02.
 
@@ -42,6 +42,10 @@ Publica `MensajeRecibido` y `MensajeEntregado`; consume el comando `EnviarMensaj
 
 El adaptador real de WhatsApp debe usar el **texto de la opción como `id` del botón**, porque MS-02 compara `Opciones[0]` con el texto de sus opciones. Los límites de WhatsApp en largo y cantidad de botones **no están tratados**.
 
+## Firma del webhook
+
+`X-Hub-Signature-256` debe ser `sha256=` y el HMAC-SHA256 del cuerpo crudo con el secreto de la app; se compara en tiempo constante. Una firma inválida es 401. Con firma válida, un mensaje repetido, sin hora o a más de `VentanaWebhook` se descarta con 200, para que Meta no lo reenvíe. Cada rechazo se registra como `WebhookRechazado` con su motivo (`FIRMA_INVALIDA`, `FUERA_DE_VENTANA`, `REPETIDO`) y la huella del mensaje, sin datos personales.
+
 ## Redis
 
 | Clave | Contenido | Vida |
@@ -64,7 +68,9 @@ Las claves no llevan token ni teléfono. El `wamid` de WhatsApp lleva el teléfo
 | `Canales:CapacidadPorMinuto` (600), `TamanoLote` (100), `IntervaloPublicacion` (1 s) | Salida de la cola de entrada, por réplica |
 | `Canales:UmbralAviso` (1 min), `VigenciaAviso` (1 h) | Aviso de tiempo de espera |
 | `Canales:InactividadReclamo` (1 min) | Tras cuánto sin confirmar otra réplica toma una entrada |
-| `Canales:OmitirFirmaWebhook` (false) | Solo en `Development`. Sin ello todo webhook se rechaza hasta SCRUM-59 |
+| `Canales:SecretoAppWhatsapp` | Secreto de la app de Meta (secreto; nunca en el repositorio). Sin él todo webhook se rechaza |
+| `Canales:VentanaWebhook` (5 min) | Diferencia máxima entre la hora del mensaje y la actual |
+| `Canales:OmitirFirmaWebhook` (false) | Solo en `Development`: acepta el webhook sin firma |
 
 ## Función, prueba y criterio
 
@@ -75,7 +81,8 @@ CA1: el webhook responde de inmediato y deja el mensaje en la cola de entrada. C
 | `AbrirSesionManejador`, `AbrirSesionValidador`, `Huella.De` | `Paso_1a_y_2a_…`, `El_validador_de_la_sesion…`, `La_pagina_de_origen…` | CA3 |
 | `RecibirMensajeWebManejador`, `CuerpoMensajeWebValidador` | `Paso_3a_a_6a_…`, `Un_mensaje_web_repetido…`, `Un_token_ausente…`, `Una_sesion_vencida…`, `El_validador_del_mensaje_web…` | CA1, CA2, CA3 |
 | `RecibirMensajeWhatsappManejador` | `Paso_2_a_5_…`, `Cada_tipo_admitido…`, `Lo_que_no_se_admite…`, `Un_identificador…`, `Varios_mensajes…`, `Los_statuses…`, `Un_cuerpo_ilegible…`, `El_cuerpo_admite…`, `Paso_4c_y_5c_…`, `La_campana_de_WhatsApp…` | CA1, CA2, CA3 |
-| `VerificadorFirmaPendiente` | `La_firma_pendiente_rechaza…` | CA1 |
+| `VerificadorFirmaWhatsapp` (SCRUM-59) | `La_firma_es_el_HMAC_SHA256…`, `Un_byte_cambiado…`, `Sin_secreto_se_rechaza…`, `Sin_firma_valida…`; E `El_webhook_firmado_se_encola…` | CA1 |
+| Ventana y eventos de seguridad (SCRUM-59) | `Solo_se_admiten_mensajes_a_5_minutos…`, `Sin_una_hora_valida…`, `Un_mensaje_repetido_queda…`, `Paso_4c_y_5c_…`; E `El_webhook_firmado_pero_viejo…` | CA1, CA2 |
 | `Campanas.Etiqueta`, `Campana.EstaVigente` | `La_etiqueta_…`, `Una_campana_no_vigente…`, `La_vigencia_se_mira…`, `El_repositorio_solo_devuelve…` | CA5 |
 | `PublicarEntrantesManejador`, `CupoPorMinuto` | `Paso_5_a_7_…`, `Si_falla_el_guardado…`, `Una_entrada_ya_guardada…`, `Una_entrada_ilegible…`, `La_salida_se_limita…`, `Del_webhook_al_broker…` | CA3, CA4, CA5 |
 | `PublicadorEntrantesTrabajador` | `El_trabajador_sigue_tras_un_ciclo_fallido`, `Del_webhook_al_broker…` | CA3 |
@@ -94,7 +101,9 @@ CA1: el webhook responde de inmediato y deja el mensaje en la cola de entrada. C
 
 ## Pendiente
 
-- Firma del webhook y verificación `hub.challenge` de Meta (SCRUM-59, Seguridad): hoy todo webhook se rechaza salvo en desarrollo.
+- Verificación `hub.challenge` de Meta (Seguridad): hace falta para dar de alta el webhook; no está en los criterios de SCRUM-59.
+- Los eventos de seguridad del webhook (`WebhookRechazado`, id 5900) salen solo en el registro del servicio: MS-14 aún no existe para guardarlos.
+- Si MS-01 está caído más de `VentanaWebhook`, los reenvíos de Meta conservan la hora original y se descartan.
 - Protección contra bots del widget (SCRUM-60, Seguridad).
 - Restringir el `azp` al gateway: su identificador aún no está definido.
 - El cupo de salida de la cola es por réplica.

@@ -40,8 +40,14 @@ public sealed class OpcionesCanales
 {
     public const string Seccion = "Canales";
 
-    /// <summary>Solo tiene efecto en Development; la firma real es SCRUM-59.</summary>
+    /// <summary>Solo tiene efecto en Development.</summary>
     public bool OmitirFirmaWebhook { get; set; }
+
+    /// <summary>Secreto de la app de Meta con el que se firma el webhook. Viene de Vault; nunca del repositorio.</summary>
+    public string? SecretoAppWhatsapp { get; set; }
+
+    /// <summary>Diferencia máxima, hacia atrás o hacia adelante, entre la hora del mensaje y la actual.</summary>
+    public TimeSpan VentanaWebhook { get; set; } = TimeSpan.FromMinutes(5);
 
     /// <summary>Mensajes por minuto que salen de la cola de entrada.</summary>
     public int CapacidadPorMinuto { get; set; } = 600;

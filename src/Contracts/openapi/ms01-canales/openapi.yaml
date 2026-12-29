@@ -69,7 +69,7 @@ paths:
         - name: X-Hub-Signature-256
           in: header
           required: false
-          description: Firma de Meta. La verificación real es SCRUM-59; hoy se rechaza salvo en desarrollo.
+          description: sha256= y el HMAC-SHA256 del cuerpo crudo con el secreto de la app de Meta, en hexadecimal. Sin ella o si no coincide, 401.
           schema: { type: string }
       requestBody:
         required: true
@@ -96,7 +96,7 @@ paths:
                                   type: array
                                   items: { $ref: '#/components/schemas/MensajeWhatsapp' }
       responses:
-        '200': { description: Encolado. Los statuses y los tipos no admitidos se ignoran. }
+        '200': { description: Encolado. Se ignoran los statuses, los tipos no admitidos, los repetidos y los mensajes a más de 5 minutos. }
         '400': { $ref: '../comun/errores.yaml#/components/responses/Validacion' }
         '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
 components:
@@ -129,7 +129,7 @@ components:
       properties:
         id: { type: string, maxLength: 128 }
         from: { type: string, pattern: '^5939[0-9]{8}$' }
-        timestamp: { type: string }
+        timestamp: { type: string, description: Segundos Unix. Sin ella el mensaje se descarta. }
         type: { type: string, enum: [text, image, audio, interactive] }
         text:
           type: object
