@@ -1,6 +1,6 @@
 # widget-prospecto · chat del prospecto
 
-> **SCRUM-69 y SCRUM-70.** Demo local con respuestas simuladas. Faltan el aviso institucional y la integración con WSO2, MS-01, MS-02 y MS-04.
+> El elemento usa HTTP y WebSocket según el contrato de MS-01 en SCRUM-9, commit b7b11ce. La prueba con los servicios institucionales sigue pendiente.
 
 ## Prueba local
 
@@ -13,7 +13,7 @@ Desde esta carpeta con Node 24, ejecuta `npm ci` si faltan las dependencias y de
 
 Ejecuta `npm test` para probar la sesión y `npm run build` para comprobar tipos y generar `dist/july.js`. La simulación de la página de prueba no forma parte de la biblioteca.
 
-## Integración provisional
+## Flujos simulados en index.html
 
 SCRUM-73 muestra el resultado al elegir un plazo. Cambia el selector de prueba de la página antes de elegirlo para recorrer APTO, A_REVISAR y NO_APTO. El servidor no evalúa a personas. Muestra documentos de ejemplo según la línea y permite reservar o cambiar el horario en la misma agencia. Vuelve al chat y pulsa «Precalificarme» para recuperar la cita durante la sesión. Al recargar se pierde el acceso desde el navegador.
 
@@ -23,16 +23,23 @@ SCRUM-72 compara el plazo solicitado con otra opción. El servidor de desarrollo
 
 SCRUM-71 añade captura en tres grupos y un resumen editable. Tras aceptar, pulsa «Simular un crédito» y «Usar datos ficticios». Prueba un plazo de 61 meses para comprobar el rechazo del servidor local y corrígelo a 12. Las restricciones de la demo no son políticas de la cooperativa.
 
-La página de pruebas inyecta la función `service(action,data)` antes de conectar el elemento. La operación validar devuelve idSolicitud o errores por campo. El plugin de Vite solo sirve la demo. Para producción se requiere un adaptador autenticado del gateway que coordine MS-04 y MS-06. El canal de MS-01 propuesto en SCRUM-9 responde 202 y entrega por WebSocket, distinto del transporte provisional de SCRUM-69.
+## Canal conectado
+
+Para probar el contrato con datos ficticios, ejecutar `npm run contract` y abrir http://127.0.0.1:5186/. El servidor local sirve la biblioteca compilada. El mensaje «fallar» provoca un 503 una vez, «cortar» interrumpe el WebSocket y «expirar» provoca un 401. Este servidor no ejecuta los microservicios .NET.
+
+Para probar WSO2, definir VITE_JULY_GATEWAY y VITE_JULY_AVISO en .env.local con URL públicas HTTPS, reiniciar Vite y abrir /integracion.html. No usar secretos ni tokens en esas variables. La página principal sigue disponible para la demo independiente. Para incrustar la biblioteca en el sitio:
 
 ```html
 <script defer src="/july.js"></script>
-<july-chat gateway="https://gateway.example.org/widget"
-  aviso="https://example.org/privacidad" version-aviso="v1"></july-chat>
+<july-chat gateway="https://gateway.example.org/july" aviso="https://example.org/privacidad"></july-chat>
 ```
 
-Sustituir los ejemplos por la URL y versión aprobadas. El archivo privacidad.html es exclusivo de la demo. La aceptación envía la versión en avisoAceptado y requiere la misma versión en avisoRegistrado. El servidor deberá verificar el consentimiento en cada sesión antes de tratar datos y gestionar la transferencia al asesor.
+El gateway es la base anterior a /v1/canales/web. Debe admitir el origen del sitio, POST, Content-Type, X-Token-Sesion y la actualización a WebSocket. El JWT interno corresponde al gateway. El cliente no llama directamente a MS-04 ni a MS-06 a MS-10.
 
-El adaptador de `src/chat.ts` supone POST /sesiones con respuesta `{token}` y POST /mensajes con Bearer, `{idExterno,texto}` y respuesta `{respuesta}`. Confirmar rutas, autenticación, caducidad, deduplicación y entrega asíncrona antes de usar el gateway real. El reintento conserva idExterno.
+1. Al conectar se crea una sesión con paginaOrigen sin parámetros ni fragmento. El token solo se conserva en memoria.
+2. El primer mensaje de /conexion incluye tokenSesion y, al reanudar, desde. Las entregas se deduplican por idMensaje. No se incluyen tokens en la URL.
+3. «Iniciar conversación» envía Hola. POST /mensajes usa idExterno y contenido. HTTP 202 confirma la recepción en cola. Las respuestas llegan por WebSocket. Un reintento conserva el identificador.
+4. MS-02 publica el aviso y las opciones Acepto y No acepto. La interfaz habilita el texto tras aceptar y recibir opciones sin Acepto. Es una inferencia del menú de MS-02, no una prueba de registro en MS-04. El servidor debe aplicar el consentimiento. Sin enlace al aviso se bloquea Acepto.
+5. HTTP 401 y cierre 1008 requieren iniciar otra sesión explícitamente. No se transfieren mensajes pendientes. Cerrar el panel minimiza la conversación y desmontar el elemento cierra la conexión.
 
-React 19 con Vite en modo biblioteca y Shadow DOM, para incrustarlo en el sitio de la cooperativa sin chocar con sus estilos. Habla con el gateway, no con el BFF. Responsables: Frontend y UI/UX.
+La vista conectada presenta texto y opciones. Las tarjetas, la tabla, la precalificación y las citas de index.html usan exclusivamente el servidor de pruebas. Se necesita acordar con Backend la entrega estructurada del flujo 2 y el estado de consentimiento. No se muestran adjuntos. No hay sustitución automática por respuestas ficticias si falla el gateway.

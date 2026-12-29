@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
+import { LiveChat } from './LiveChat'
 import { session, type Message } from './chat'
 import css from './widget.css?inline'
 import { basic, options, advisor } from './menu'
@@ -110,11 +111,14 @@ class JulyChat extends HTMLElement {
   example?: Data
   connectedCallback() {
     this.root = createRoot(this.shadowRoot ?? this.attachShadow({mode:'open'}))
-    const send = this.send ?? session(this.getAttribute('gateway') ?? '')
+    const send = this.send
     const url = URL.parse(this.getAttribute('aviso') || 'about:blank', document.baseURI)
     const notice = url && (url.protocol === 'https:' || (url.protocol === 'http:' && url.origin === location.origin)) ? url.href : ''
-    this.root.render(<><style>{css}</style><Chat service={this.service} example={this.example} initial={this.hasAttribute('open')} send={send}
-      notice={notice} version={this.getAttribute('version-aviso')?.trim() ?? ''}/></>)
+    const initial = this.hasAttribute('open')
+    this.root.render(<><style>{css}</style>{send ?
+      <Chat service={this.service} example={this.example} initial={initial} send={send}
+        notice={notice} version={this.getAttribute('version-aviso')?.trim() ?? ''}/> :
+      <LiveChat gateway={this.getAttribute('gateway') ?? ''} notice={notice} initial={initial}/>}</>)
   }
   disconnectedCallback() { this.root?.unmount() }
 }
