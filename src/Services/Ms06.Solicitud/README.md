@@ -111,7 +111,6 @@ Clases de prueba: `LecturaValoresTests`, `SolicitudCreditoTests`, `ManejadoresTe
 - MS-06 no guarda identidad (DAT-02 la pone en el prospecto): `campoPendiente()` y `resumir()` la leen de MS-04, y `registrarDato()` no admite esos campos.
 - `iniciar(lead)` de CLS-01 recibe aquí los identificadores, y **no pasa el lead a EN_CAPTURA**: lo coordina MS-02 (SCRUM-38).
 - `asesor_lead` no está en DAT-02. CU-08 no pide un mínimo de documentos para enviar a resolución: no se exige. `registrarDocumento()` no publica evento, así que MS-14 no lo ve.
-- El Comité no tiene todavía una consulta para leer la solicitud que resuelve: solo recibe el aviso con los identificadores.
 - El cambio de línea (A9) no está en CLS-01; el dato de monto y plazo no vuelve a validarse al confirmar si el catálogo cambió después.
 - 503 es un tipo de error nuevo (`TipoError.NoDisponible`) en `BuildingBlocks.Core`.
 - `VERSION_REGLAS` y `SIMULACION_ELEGIDA_EN` no están en DAT-02. La primera la pide SCRUM-41 C2; la segunda permite a MS-09 volver a publicar cuando se regresa a un escenario cuyo resultado se había borrado. `id_regla_precalificacion` no tiene clave foránea (es de MS-09).

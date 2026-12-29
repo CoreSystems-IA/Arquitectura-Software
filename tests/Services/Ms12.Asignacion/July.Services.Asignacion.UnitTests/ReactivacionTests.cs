@@ -47,6 +47,22 @@ public class ReactivacionTests
         _datos.Avisos.Should().ContainSingle().Which.Contenido.Should().Contain(_lead.ToString());
     }
 
+    [Theory]
+    [InlineData(1, "tras 1 reactivación.")]
+    [InlineData(2, "tras 2 reactivaciones.")]
+    public async Task El_aviso_de_agotadas_concuerda_en_numero(int maximo, string esperado)
+    {
+        await ActivarAsync();
+        _criterios.Maximo = maximo;
+        for (var n = 0; n <= maximo; n++)
+        {
+            await RecibirAsync(SinRespuesta());
+            await ReactivarAsync();
+        }
+
+        _datos.Avisos.Should().ContainSingle().Which.Contenido.Should().EndWith(esperado);
+    }
+
     [Fact]
     public async Task Sin_respuesta_de_MS11_no_se_pierde_ni_se_cuenta()
     {

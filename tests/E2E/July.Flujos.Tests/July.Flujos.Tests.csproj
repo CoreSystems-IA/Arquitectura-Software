@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- MS-01 a MS-10 en un proceso, con Oracle, RabbitMQ y Redis reales. -->
+  <!-- MS-01 a MS-14 y el BFF en un proceso, con Oracle, RabbitMQ y Redis reales. -->
   <ItemGroup>
     <ProjectReference Include="..\..\..\src\Aspire\July.ServiceDefaults\July.ServiceDefaults.csproj" />
     <ProjectReference Include="..\..\..\src\Services\Ms01.Canales\July.Services.Canales\July.Services.Canales.csproj" />
@@ -12,8 +12,14 @@
     <ProjectReference Include="..\..\..\src\Services\Ms08.Catalogo\July.Services.Catalogo\July.Services.Catalogo.csproj" />
     <ProjectReference Include="..\..\..\src\Services\Ms09.Precalificacion\July.Services.Precalificacion\July.Services.Precalificacion.csproj" />
     <ProjectReference Include="..\..\..\src\Services\Ms10.Agenda\July.Services.Agenda\July.Services.Agenda.csproj" />
+    <ProjectReference Include="..\..\..\src\Services\Ms11.Entrega\July.Services.Entrega\July.Services.Entrega.csproj" />
+    <ProjectReference Include="..\..\..\src\Services\Ms12.Asignacion\July.Services.Asignacion\July.Services.Asignacion.csproj" />
+    <ProjectReference Include="..\..\..\src\Services\Ms13.Notificaciones\July.Services.Notificaciones\July.Services.Notificaciones.csproj" />
+    <ProjectReference Include="..\..\..\src\Services\Ms14.Auditoria\July.Services.Auditoria\July.Services.Auditoria.csproj" />
+    <ProjectReference Include="..\..\..\src\Bffs\Panel.Bff\July.Panel.Bff\July.Panel.Bff.csproj" />
     <ProjectReference Include="..\..\Services\Ms01.Canales\July.Services.Canales.TestShared\July.Services.Canales.TestShared.csproj" />
     <ProjectReference Include="..\..\Services\Ms04.Prospectos\July.Services.Prospectos.TestShared\July.Services.Prospectos.TestShared.csproj" />
     <ProjectReference Include="..\..\Shared\Tests.Shared\Tests.Shared.csproj" />
+    <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" />
   </ItemGroup>
 </Project>

@@ -351,22 +351,16 @@ public sealed partial class FlujoDosTests(Plataforma plataforma)
         (await plataforma.VolcarEsquemaAsync("ms04")).Should().NotContain(datos.Nombre);
     }
 
-    [GeneratedRegex("REV-[0-9A-F]{10}", RegexOptions.IgnoreCase)]
-    private static partial Regex Caso();
-
-    [GeneratedRegex("PJL-[2-9A-HJKMNP-Z]{8}")]
-    private static partial Regex Seguimiento();
-
-    private static DateTimeOffset Manana(int dias, int hora)
+    internal static DateTimeOffset Manana(int dias, int hora)
     {
         var fecha = DateTimeOffset.UtcNow.AddDays(dias);
         return new(fecha.Year, fecha.Month, fecha.Day, hora, 0, 0, TimeSpan.FromHours(-5));
     }
 
-    private static string Opcion(DateTimeOffset hora, string agencia) =>
+    internal static string Opcion(DateTimeOffset hora, string agencia) =>
         $"{hora.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)} · {agencia}";
 
-    private static async Task<string> HastaElLeadAsync(Interlocutor prospecto)
+    internal static async Task<string> HastaElLeadAsync(Interlocutor prospecto)
     {
         await prospecto.DecirAsync("Hola", "Hola, soy July.");
         await prospecto.DecirAsync("Acepto", "¿En qué te ayudo?");
@@ -375,7 +369,7 @@ public sealed partial class FlujoDosTests(Plataforma plataforma)
     }
 
     /// <summary>Pasos 1 a 36. Por WhatsApp el teléfono ya es el del canal y no se pregunta.</summary>
-    private static async Task HastaConfirmadaAsync(
+    internal static async Task HastaConfirmadaAsync(
         Interlocutor prospecto,
         Persona datos,
         string ingresos,
@@ -401,6 +395,12 @@ public sealed partial class FlujoDosTests(Plataforma plataforma)
         await prospecto.DecirAsync($"Tienda de abarrotes, RUC {datos.Cedula}", "Revisa que todo esté bien");
         await prospecto.DecirAsync("Todo está correcto", "Tu solicitud quedó confirmada");
     }
+
+    [GeneratedRegex("REV-[0-9A-F]{10}", RegexOptions.IgnoreCase)]
+    private static partial Regex Caso();
+
+    [GeneratedRegex("PJL-[2-9A-HJKMNP-Z]{8}")]
+    private static partial Regex Seguimiento();
 
     private static async Task<string> HastaElegidaAsync(Interlocutor prospecto, string nombre, string ingresos)
     {
@@ -494,7 +494,7 @@ public sealed partial class FlujoDosTests(Plataforma plataforma)
             db.Citas.Where(c => c.IdLead == idLead).ToListAsync()
         );
 
-    private sealed record Persona(string Nombre, string Cedula, string Correo, string Telefono)
+    internal sealed record Persona(string Nombre, string Cedula, string Correo, string Telefono)
     {
         public static Persona Nueva(string nombre, string correo) =>
             new(nombre, Ficticios.Cedula(), correo, Ficticios.Telefono());

@@ -1,6 +1,6 @@
 # MS-04 · Prospectos y consentimiento
 
-> **Estado:** **construido** (SCRUM-35) según [PLA-04](../../../Documentacion/Complementarios/planes/prompt-backend-por-epicas.md). El sistema core está simulado y MS-13 (avisos) aún no existe.
+> **Estado:** **construido** (SCRUM-35) según [PLA-04](../../../Documentacion/Complementarios/planes/prompt-backend-por-epicas.md). El sistema core está simulado; los avisos los entrega MS-13.
 
 Registra el consentimiento con la versión del aviso, guarda la identidad y el contacto, valida la cédula y consulta al core si la persona es socia. MS-09 le pide edad, actividad y condición de socio; publica `ConsentimientoAceptado` y `SocioReconocido`.
 

@@ -44,6 +44,28 @@ public static class TokensPrueba
         return Firmar(claims, audiencia);
     }
 
+    /// <summary>Un colaborador cuyo token vale en varios destinos, como el que el panel reenvía.</summary>
+    public static string ParaAudiencias(
+        RolColaborador rol,
+        IReadOnlyList<string> audiencias,
+        string? sujeto = null,
+        string? agencia = null
+    )
+    {
+        var claims = new List<Claim>
+        {
+            new(JwtRegisteredClaimNames.Sub, sujeto ?? Guid.NewGuid().ToString()),
+            new(ClaimsJuly.Rol, RolesPanel.De(rol)),
+        };
+        if (agencia is not null)
+        {
+            claims.Add(new Claim(ClaimsJuly.Agencia, agencia));
+        }
+
+        claims.AddRange(audiencias.Select(a => new Claim(JwtRegisteredClaimNames.Aud, a)));
+        return Firmar(claims, audiencia: null);
+    }
+
     /// <summary>Token de una llamada entre servicios: identifica al que llama con <c>azp</c>.</summary>
     public static string ParaServicio(string servicio, string audiencia) =>
         Firmar([new(JwtRegisteredClaimNames.Sub, servicio), new(ClaimsJuly.Servicio, servicio)], audiencia);
@@ -58,7 +80,7 @@ public static class TokensPrueba
             RoleClaimType = ClaimsJuly.Rol,
         };
 
-    private static string Firmar(List<Claim> claims, string audiencia)
+    private static string Firmar(List<Claim> claims, string? audiencia)
     {
         var descriptor = new SecurityTokenDescriptor
         {

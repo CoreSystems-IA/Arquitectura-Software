@@ -55,4 +55,4 @@
 | BFF del panel | MS-02, 05, 06, 08, 09, 10, 11, 12, 13, 14 | HTTP: una lectura por servicio (`ContratosPanelTests`) | `MSnn_…`; `Todo_destino_del_BFF_existe_en_el_contrato_de_su_servicio` cubre las demás rutas |
 | BFF del panel (consume) | MS-02, 05, 06, 10, 11, 12 | Las 17 claves de `Reparto` (y el aviso a un colaborador), solo con los campos que lee | `El_publicador_cumple_lo_que_lee_el_reparto` |
 
-No están las relaciones que aún no tienen emisor (`LeadCerrado`, SCRUM-46) ni los consumidores de los demás eventos; las claves que MS-14 no fija con pacto las cubre su prueba de traducción. Se añaden cuando se construya cada uno.
+Las claves que MS-14 no fija con pacto las cubre su prueba de traducción.

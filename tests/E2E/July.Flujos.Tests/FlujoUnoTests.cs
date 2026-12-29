@@ -7,7 +7,6 @@ using July.Services.Conversaciones.Models;
 using July.Services.Conversaciones.Shared.Data;
 using July.Services.Leads.Shared.Data;
 using July.Services.Prospectos.Shared.Data;
-using July.Services.Shared.Asignacion;
 using July.Services.Shared.Enumeraciones;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -16,7 +15,7 @@ using Tests.Shared.Seguridad;
 
 namespace July.Flujos.Tests;
 
-/// <summary>CU-08 flujo 1, de punta a punta: MS-01 a MS-05.</summary>
+/// <summary>CU-08 flujo 1, de punta a punta: MS-01 a MS-05 (la aceptación del asesor pasa por MS-12 y el panel).</summary>
 [Collection(ColeccionPlataforma.Nombre)]
 public sealed partial class FlujoUnoTests(Plataforma plataforma)
 {
@@ -90,14 +89,18 @@ public sealed partial class FlujoUnoTests(Plataforma plataforma)
             (await leads.CountAsync(l => l.IdProspecto == c.IdProspecto, Cancelacion)).Should().Be(1);
         }
 
-        // Aceptación del lead por el asesor (evento de MS-12, que aún no existe).
-        var asignacion = new AsignacionAceptada(
-            (await LeadAsync(c.IdConversacion)).IdLead,
-            c.IdConversacion,
-            Guid.NewGuid()
+        // Aceptación por el asesor: MS-12 solo asigna un lead precalificado, así que antes llega a la cita.
+        var idAsesor = await plataforma.AsesorAsync("F1");
+        var o = await plataforma.OportunidadAsync(
+            prospectoWa,
+            "F1",
+            FlujoDosTests.Persona.Nueva("Paula Aceptada Ficticia", "paula.aceptada@correo.prueba"),
+            saludar: false,
+            numero
         );
-        await plataforma.PublicarAsync(AsignacionAceptada.Clave, asignacion.Id, asignacion);
-        await prospectoWa.EsperarAsync("te atiende un asesor comercial");
+        (await plataforma.AsignadoAsync(o)).Should().Be(idAsesor);
+        using var asesor = plataforma.Colaborador(RolColaborador.Asesor, idAsesor);
+        await asesor.AceptarAsync(o);
 
         var codificado = Convert.ToBase64String(Encoding.ASCII.GetBytes("593987654321"));
         var oracle = await plataforma.VolcarOracleAsync();

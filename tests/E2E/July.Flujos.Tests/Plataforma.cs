@@ -4,12 +4,20 @@ using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Reflection;
 using System.Text;
 using System.Text.Json;
+using July.BuildingBlocks.Messaging.RabbitMQ;
 using July.BuildingBlocks.Persistence.Oracle;
 using July.BuildingBlocks.Security.Cifrado;
+using July.BuildingBlocks.Security.Jwt;
+using July.Panel.Bff.Shared;
 using July.Services.Agenda.Shared.Data;
 using July.Services.Agenda.Shared.Extensions;
+using July.Services.Asignacion.Shared.Data;
+using July.Services.Asignacion.Shared.Extensions;
+using July.Services.Auditoria.Shared.Data;
+using July.Services.Auditoria.Shared.Extensions;
 using July.Services.Canales.Models;
 using July.Services.Canales.Shared.Data;
 using July.Services.Canales.Shared.Extensions;
@@ -19,8 +27,12 @@ using July.Services.Catalogo.Shared.Extensions;
 using July.Services.Comprension.Shared.Extensions;
 using July.Services.Conversaciones.Shared.Data;
 using July.Services.Conversaciones.Shared.Extensions;
+using July.Services.Entrega.Shared.Data;
+using July.Services.Entrega.Shared.Extensions;
 using July.Services.Leads.Shared.Data;
 using July.Services.Leads.Shared.Extensions;
+using July.Services.Notificaciones.Shared.Data;
+using July.Services.Notificaciones.Shared.Extensions;
 using July.Services.Precalificaciones.Shared.Data;
 using July.Services.Precalificaciones.Shared.Extensions;
 using July.Services.Prospectos.Shared.Data;
@@ -39,6 +51,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Oracle.ManagedDataAccess.Client;
+using Quartz;
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
 using StackExchange.Redis;
@@ -61,12 +74,14 @@ public sealed class ColeccionPlataforma : ICollectionFixture<Plataforma>
 }
 
 /// <summary>
-/// MS-01 a MS-10 compuestos como sus <c>Program.cs</c>, en un proceso, con un esquema de Oracle cada uno (MS-03 no
-/// guarda nada) y RabbitMQ y Redis reales. Los datos de partida se publican por las API de cada servicio.
+/// MS-01 a MS-14 y el BFF del panel, compuestos como sus <c>Program.cs</c>, en un proceso, con un esquema de Oracle cada uno (MS-03 no
+/// guarda nada, ni el BFF) y RabbitMQ y Redis reales. Los datos de partida se publican por las API de cada servicio.
 /// </summary>
 public sealed class Plataforma : IAsyncLifetime
 {
     public const string Campana = "NAVIDAD";
+    public const string Recordatorio = "Te recordamos tu cita";
+    public const string Reactivacion = "¿Sigues interesado,";
 
     private const string Ms01 = "ms01-canales";
     private const string Ms02 = "ms02-conversacion";
@@ -78,7 +93,17 @@ public sealed class Plataforma : IAsyncLifetime
     private const string Ms08 = "ms08-catalogo";
     private const string Ms09 = "ms09-precalificacion";
     private const string Ms10 = "ms10-agenda";
+    private const string Ms11 = "ms11-entrega";
+    private const string Ms12 = "ms12-asignacion";
+    private const string Ms13 = "ms13-notificaciones";
+    private const string Ms14 = "ms14-auditoria";
+    private const string Bff = "bff-panel";
     private const string ColaEspia = "prueba.todo";
+
+    /// <summary>El token de un colaborador vale en el BFF y en cada servicio que este llama (WSO2 lo emitirá así).</summary>
+    private static readonly string[] Audiencias = [Bff, Ms02, Ms05, Ms06, Ms08, Ms09, Ms10, Ms11, Ms12, Ms13, Ms14];
+
+    private static readonly string[] OpcionesDeCita = ["Confirmo", "Cambiar la cita"];
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -117,6 +142,16 @@ public sealed class Plataforma : IAsyncLifetime
 
     public WebApplication Agenda { get; private set; } = null!;
 
+    public WebApplication Entrega { get; private set; } = null!;
+
+    public WebApplication Asignacion { get; private set; } = null!;
+
+    public WebApplication Notificaciones { get; private set; } = null!;
+
+    public WebApplication Auditoria { get; private set; } = null!;
+
+    public WebApplication Panel { get; private set; } = null!;
+
     public static string Url(WebApplication app) => app.Urls.First();
 
     /// <summary>Espera por condición, con tope.</summary>
@@ -140,18 +175,52 @@ public sealed class Plataforma : IAsyncLifetime
         return cliente;
     }
 
+    /// <summary>Un colaborador en el panel: todo lo que hace pasa por el BFF.</summary>
+    public HttpClient Colaborador(RolColaborador rol, Guid? sujeto = null, string? agencia = null) =>
+        Cliente(Panel, TokensPrueba.ParaAudiencias(rol, Audiencias, sujeto?.ToString(), agencia));
+
     public async ValueTask InitializeAsync()
     {
         await _oracle.InitializeAsync();
         await _rabbitmq.InitializeAsync();
         await _redis.InitializeAsync();
-        foreach (var esquema in new[] { "ms01", "ms02", "ms04", "ms05", "ms06", "ms07", "ms08", "ms09", "ms10" })
+        foreach (
+            var esquema in new[]
+            {
+                "ms01",
+                "ms02",
+                "ms04",
+                "ms05",
+                "ms06",
+                "ms07",
+                "ms08",
+                "ms09",
+                "ms10",
+                "ms11",
+                "ms12",
+                "ms13",
+                "ms14",
+            }
+        )
         {
             _cadenas[esquema] = await _oracle.CrearEsquemaAsync(esquema);
         }
 
         await EspiarAsync();
         var urls = new Dictionary<string, string?>();
+        // Primero los que escuchan todo, para que la bitácora no se pierda nada.
+        Auditoria = await IniciarAsync(Ms14, "ms14", urls, b => b.AddAuditoria(), app => app.MapAuditoriaEndpoints());
+        await Auditoria.Services.MigrarAsync<AuditoriaDbContext>();
+        urls[$"services:{Ms14}:http:0"] = Url(Auditoria);
+        Notificaciones = await IniciarAsync(
+            Ms13,
+            "ms13",
+            urls,
+            b => b.AddNotificaciones().AddNotificacionesTrabajos(),
+            app => app.MapNotificacionesEndpoints()
+        );
+        await Notificaciones.Services.MigrarAsync<NotificacionesDbContext>();
+        urls[$"services:{Ms13}:http:0"] = Url(Notificaciones);
         Catalogo = await IniciarAsync(Ms08, "ms08", urls, b => b.AddCatalogo(), app => app.MapCatalogoEndpoints());
         await Catalogo.Services.MigrarAsync<CatalogoDbContext>();
         urls[$"services:{Ms08}:http:0"] = Url(Catalogo);
@@ -233,8 +302,44 @@ public sealed class Plataforma : IAsyncLifetime
             app => app.MapPrecalificacionEndpoints()
         );
         await Precalificacion.Services.MigrarAsync<PrecalificacionDbContext>();
-        Agenda = await IniciarAsync(Ms10, "ms10", urls, b => b.AddAgenda(), app => app.MapAgendaEndpoints());
+        Agenda = await IniciarAsync(
+            Ms10,
+            "ms10",
+            urls,
+            b => b.AddAgenda().AddAgendaTrabajos(),
+            app => app.MapAgendaEndpoints()
+        );
         await Agenda.Services.MigrarAsync<AgendaDbContext>();
+        urls[$"services:{Ms05}:http:0"] = Url(Leads);
+        Entrega = await IniciarAsync(
+            Ms11,
+            "ms11",
+            urls,
+            builder =>
+            {
+                builder.AddEntrega().AddEntregaTrabajos();
+                ConToken(builder, "IProspectos", Ms11, Ms04);
+                ConToken(builder, "ILeads", Ms11, Ms05);
+                ConToken(builder, "ISolicitudes", Ms11, Ms06);
+                ConToken(builder, "ISimulaciones", Ms11, Ms07);
+            },
+            app => app.MapEntregaEndpoints()
+        );
+        await Entrega.Services.MigrarAsync<EntregaDbContext>();
+        urls[$"services:{Ms11}:http:0"] = Url(Entrega);
+        Asignacion = await IniciarAsync(
+            Ms12,
+            "ms12",
+            urls,
+            builder =>
+            {
+                builder.AddAsignacion().AddAsignacionTrabajos();
+                ConToken(builder, "ICriteriosPrioridad", Ms12, Ms11);
+            },
+            app => app.MapAsignacionEndpoints()
+        );
+        await Asignacion.Services.MigrarAsync<AsignacionDbContext>();
+        urls[$"services:{Ms12}:http:0"] = Url(Asignacion);
         Canales = await IniciarAsync(
             Ms01,
             "ms01",
@@ -271,19 +376,27 @@ public sealed class Plataforma : IAsyncLifetime
         );
         await Conversacion.Services.MigrarAsync<ConversacionDbContext>();
 
-        await EsperarAsync(
-            async () =>
-                await ConConsumidorAsync($"{Ms02}.ms01.mensaje-recibido")
-                && await ConConsumidorAsync($"{Ms02}.ms12.asignacion-aceptada")
-                && await ConConsumidorAsync($"{Ms01}.ms01.enviar-mensaje")
-                && await ConConsumidorAsync($"{Ms08}.ms02.valor-publicado")
-                && await ConConsumidorAsync($"{Ms05}.ms09.precalificacion-emitida")
-                && await ConConsumidorAsync($"{Ms06}.ms09.precalificacion-emitida"),
-            "los consumidores no se suscribieron"
+        urls[$"services:{Ms02}:http:0"] = Url(Conversacion);
+        urls[$"services:{Ms06}:http:0"] = Url(Solicitud);
+        urls[$"services:{Ms08}:http:0"] = Url(Catalogo);
+        Panel = await IniciarAsync(
+            Bff,
+            null,
+            urls,
+            builder =>
+            {
+                builder.AddPanel();
+                builder.Services.AddJulyJwtInterno(builder.Configuration);
+                builder.AddPanelEventos();
+            },
+            app => app.MapPanelEndpoints()
         );
+
+        await EsperarConsumidoresAsync();
         await PublicarGuionAsync();
         await PublicarCatalogoAsync();
         await PublicarReglaAsync();
+        await PublicarSeguimientoAsync();
         await using var alcance = Canales.Services.CreateAsyncScope();
         var contexto = alcance.ServiceProvider.GetRequiredService<CanalesDbContext>();
         contexto.Campanas.Add(Datos.Campana(Campana));
@@ -324,15 +437,15 @@ public sealed class Plataforma : IAsyncLifetime
     /// <summary>La agencia la publica el Administrador y sus horarios, su propio personal.</summary>
     public async Task PublicarAgenciaAsync(string codigo, string nombre, params DateTimeOffset[] horarios)
     {
-        using var administrador = Cliente(Agenda, TokensPrueba.Para(RolColaborador.Administrador, Ms10));
+        using var administrador = Colaborador(RolColaborador.Administrador);
         using var alta = await administrador.PutAsJsonAsync(
-            new Uri($"/v1/agencias/{codigo}", UriKind.Relative),
+            new Uri($"/v1/panel/agencias/{codigo}", UriKind.Relative),
             new { nombre, activa = true }
         );
         alta.EnsureSuccessStatusCode();
-        using var personal = Cliente(Agenda, TokensPrueba.Para(RolColaborador.Agencia, Ms10, codigo));
+        using var personal = Colaborador(RolColaborador.Agencia, agencia: codigo);
         using var publicados = await personal.PostAsJsonAsync(
-            new Uri($"/v1/agencias/{codigo}/horarios", UriKind.Relative),
+            new Uri($"/v1/panel/agencias/{codigo}/horarios", UriKind.Relative),
             new
             {
                 horarios = horarios.Select(h => h.ToString("yyyy-MM-dd'T'HH:mm:sszzz", CultureInfo.InvariantCulture)),
@@ -447,6 +560,9 @@ public sealed class Plataforma : IAsyncLifetime
                 ["RabbitMq:IntervaloOutbox"] = "00:00:00.200",
                 ["Canales:IntervaloPublicacion"] = "00:00:00.200",
                 ["Canales:OmitirFirmaWebhook"] = "true",
+                // El CRM caído se da por agotado en segundos.
+                ["Crm:MaxIntentos"] = "2",
+                ["Crm:EsperaInicial"] = "00:00:01",
                 ["JwtInterno:Autoridad"] = TokensPrueba.Emisor,
                 ["JwtInterno:Audiencia"] = servicio,
             }
@@ -460,6 +576,8 @@ public sealed class Plataforma : IAsyncLifetime
         builder.Logging.ClearProviders();
         builder.Logging.AddProvider(Registros);
         registrar(builder);
+        // Varios hosts en un proceso: sin nombre propio, Quartz les daría el mismo planificador.
+        builder.Services.AddQuartz(q => q.SchedulerName = servicio);
         // Sin Identity Server: se validan los tokens de prueba.
         builder.Services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, jwt =>
         {
@@ -504,6 +622,35 @@ public sealed class Plataforma : IAsyncLifetime
             return Task.CompletedTask;
         };
         await canal.BasicConsumeAsync(ColaEspia, autoAck: true, consumidor);
+    }
+
+    /// <summary>
+    /// Cada consumidor de cada host, por su cola <c>{servicio}.{clave}</c>: así uno nuevo no se queda sin esperar.
+    /// El del BFF usa una cola sin nombre fijo y se suscribe al arrancar.
+    /// </summary>
+    private async Task EsperarConsumidoresAsync()
+    {
+        var colas =
+            from host in _hosts
+            from consumidor in host.Services.GetServices<IHostedService>()
+            where EsConsumidor(consumidor.GetType())
+            let servicio = host.Configuration["RabbitMq:Servicio"]
+            let clave = consumidor
+                .GetType()
+                .GetProperty("ClaveEnrutamiento", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .GetValue(consumidor)
+            select $"{servicio}.{clave}";
+        foreach (var cola in colas)
+        {
+            await EsperarAsync(() => ConConsumidorAsync(cola), $"no se suscribió {cola}");
+        }
+
+        static bool EsConsumidor(Type? tipo) =>
+            tipo is not null
+            && (
+                (tipo.IsGenericType && tipo.GetGenericTypeDefinition() == typeof(IdempotentConsumer<,>))
+                || EsConsumidor(tipo.BaseType)
+            );
     }
 
     private async Task<bool> ConConsumidorAsync(string cola)
@@ -629,6 +776,62 @@ public sealed class Plataforma : IAsyncLifetime
             }
         );
         regla.EnsureSuccessStatusCode();
+    }
+
+    /// <summary>Reglas del jefe comercial y plantillas de seguimiento, por el panel.</summary>
+    private async Task PublicarSeguimientoAsync()
+    {
+        using var jefe = Colaborador(RolColaborador.JefeComercial);
+        using var administrador = Colaborador(RolColaborador.Administrador);
+        await PublicarAsync(
+            jefe,
+            "reglas-prioridad",
+            new
+            {
+                idRegla = Guid.NewGuid(),
+                parametros = new Dictionary<string, string>
+                {
+                    ["caliente"] = "APTO+CITA",
+                    ["tibio"] = "APTO,A_REVISAR",
+                    ["maxReactivaciones"] = "1",
+                },
+            }
+        );
+        await PublicarAsync(
+            jefe,
+            "reglas-enrutamiento",
+            new
+            {
+                idRegla = Guid.NewGuid(),
+                parametros = new Dictionary<string, string> { ["cargaMaxima"] = "100", ["plazoAtencion"] = "60" },
+            }
+        );
+        (TipoPlantilla Tipo, string Texto)[] plantillas =
+        [
+            (TipoPlantilla.Recordatorio, Recordatorio + " {fechaCita} en {agencia}, {nombre}."),
+            (TipoPlantilla.Reactivacion, Reactivacion + " {nombre}, tu cita es el {fechaCita}."),
+        ];
+        foreach (var (tipo, texto) in plantillas)
+        {
+            await PublicarAsync(
+                administrador,
+                "plantillas",
+                new
+                {
+                    tipo = ValorCls.De(tipo),
+                    version = "v1",
+                    texto,
+                    opciones = OpcionesDeCita,
+                    plantillaProveedor = $"{tipo}_prueba",
+                }
+            );
+        }
+
+        static async Task PublicarAsync(HttpClient cliente, string ruta, object cuerpo)
+        {
+            using var respuesta = await cliente.PostAsJsonAsync(new Uri($"/v1/panel/{ruta}", UriKind.Relative), cuerpo);
+            respuesta.EnsureSuccessStatusCode();
+        }
     }
 
     private sealed class TokenServicio(string servicio, string audiencia) : DelegatingHandler

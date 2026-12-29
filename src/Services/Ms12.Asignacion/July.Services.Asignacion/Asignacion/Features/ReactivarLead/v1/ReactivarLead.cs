@@ -75,7 +75,8 @@ public sealed class ReactivarLeadManejador(
                         {
                             IdColaboradorDestino = a.IdAsesor,
                             RolDestino = a.IdAsesor is null ? RolColaborador.JefeComercial : null,
-                            Contenido = $"El lead {a.IdLead} no respondió tras {a.Intentos} reactivaciones.",
+                            Contenido =
+                                $"El lead {a.IdLead} no respondió tras {a.Intentos} {(a.Intentos == 1 ? "reactivación" : "reactivaciones")}.",
                         },
                         cancelacion
                     )
