@@ -165,6 +165,29 @@ public sealed class AgendaIntegracionTests(OracleFixture oracle, RabbitMqFixture
     }
 
     [Fact]
+    public async Task Las_citas_de_un_asesor_salen_de_Oracle()
+    {
+        await PublicarAsync(Datos.Horario(5));
+        var id = Guid.NewGuid();
+        await ReservarAsync(id, Datos.Horario(5));
+        var asesor = Guid.NewGuid();
+        await EnAlcanceAsync(async s =>
+        {
+            var citas = s.GetRequiredService<ICitaRepositorio>();
+            var lead = (await citas.ObtenerAsync(id, Cancelacion))!.IdLead;
+            citas.Agregar(Models.AsesorLead.Nuevo(lead, asesor, Datos.Ahora));
+            return await citas.GuardarAsync(Cancelacion);
+        });
+
+        var suyas = await EnAlcanceAsync(s =>
+            s.GetRequiredService<ICitaRepositorio>()
+                .DeAsesorAsync(asesor, Datos.Horario(1), Datos.Horario(20), 10, Cancelacion)
+        );
+
+        suyas.Should().ContainSingle().Which.IdCita.Should().Be(id);
+    }
+
+    [Fact]
     public async Task Dos_publicaciones_simultaneas_con_horarios_en_comun_terminan_bien_sin_perder_ninguno()
     {
         var ambas = new Barrera();
@@ -589,6 +612,14 @@ public sealed class AgendaIntegracionTests(OracleFixture oracle, RabbitMqFixture
 
         public Task<IReadOnlyList<Cita>> DeLeadAsync(Guid idLead, CancellationToken cancelacion) =>
             citas!.DeLeadAsync(idLead, cancelacion);
+
+        public Task<IReadOnlyList<Cita>> DeAsesorAsync(
+            Guid idAsesor,
+            DateTimeOffset desde,
+            DateTimeOffset hasta,
+            int maximo,
+            CancellationToken cancelacion
+        ) => citas!.DeAsesorAsync(idAsesor, desde, hasta, maximo, cancelacion);
 
         public Task<IReadOnlyList<Guid>> ConAvisoAsync(
             DateTimeOffset ahora,

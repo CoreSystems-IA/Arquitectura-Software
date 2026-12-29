@@ -91,7 +91,8 @@ paths:
       summary: Las citas de un lead (flujo 2, paso 86) o de una agencia (flujo 3, paso 36), por fecha.
       description: >-
         Con lead: ms02, o el asesor de ese lead (rol ASESOR; 403 MS10.NO_ES_SU_LEAD). Con agencia, desde y hasta:
-        rol AGENCIA y solo la suya (403 MS10.OTRA_AGENCIA); hasta 200.
+        rol AGENCIA y solo la suya (403 MS10.OTRA_AGENCIA); hasta 200. Sin lead ni agencia y con desde y
+        hasta: rol ASESOR, las de sus leads; hasta 200.
       parameters:
         - { name: lead, in: query, required: false, schema: { type: string, format: uuid } }
         - { name: agencia, in: query, required: false, schema: { type: string } }

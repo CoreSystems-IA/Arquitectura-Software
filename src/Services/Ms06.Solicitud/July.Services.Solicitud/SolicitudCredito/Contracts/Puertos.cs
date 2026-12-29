@@ -1,4 +1,5 @@
 using July.BuildingBlocks.Core.Results;
+using July.Services.Shared.Enumeraciones;
 using July.Services.Solicitudes.Models;
 
 namespace July.Services.Solicitudes.Contracts;
@@ -10,6 +11,21 @@ public interface ISolicitudRepositorio
     Task<SolicitudCredito?> BuscarPorLeadAsync(Guid idLead, CancellationToken cancelacion);
 
     /// <summary>El asesor del lead según MS-12; <c>null</c> si no se sabe.</summary>
+    /// <summary>Las de esos estados, la más nueva primero.</summary>
+    Task<IReadOnlyList<SolicitudCredito>> PorEstadoAsync(
+        IReadOnlyCollection<EstadoSolicitud> estados,
+        int maximo,
+        CancellationToken cancelacion
+    );
+
+    /// <summary>Las de los leads del asesor (<c>ASESOR_LEAD</c>), la más nueva primero.</summary>
+    Task<IReadOnlyList<SolicitudCredito>> DeAsesorAsync(
+        Guid idAsesor,
+        EstadoSolicitud? estado,
+        int maximo,
+        CancellationToken cancelacion
+    );
+
     Task<AsesorLead?> AsesorDeAsync(Guid idLead, CancellationToken cancelacion);
 
     void Agregar(SolicitudCredito solicitud);

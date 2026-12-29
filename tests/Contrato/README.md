@@ -52,5 +52,7 @@
 | MS-10 | MS-12 | `AsesorAsignado` | `MS12_publica_AsesorAsignado_como_MS10_lo_espera` |
 | MS-12 | MS-11 | HTTP: regla de prioridad vigente | `MS11_cumple_el_pacto_con_MS12` |
 | MS-13 (consume) | MS-12 | `EnviarAviso` | `MS12_publica_EnviarAviso_como_MS13_lo_espera` |
+| BFF del panel | MS-02, 05, 06, 08, 09, 10, 11, 12, 13, 14 | HTTP: una lectura por servicio (`ContratosPanelTests`) | `MSnn_…`; `Todo_destino_del_BFF_existe_en_el_contrato_de_su_servicio` cubre las demás rutas |
+| BFF del panel (consume) | MS-02, 05, 06, 10, 11, 12 | Las 17 claves de `Reparto` (y el aviso a un colaborador), solo con los campos que lee | `El_publicador_cumple_lo_que_lee_el_reparto` |
 
 No están las relaciones que aún no tienen emisor (`LeadCerrado`, SCRUM-46) ni los consumidores de los demás eventos; las claves que MS-14 no fija con pacto las cubre su prueba de traducción. Se añaden cuando se construya cada uno.

@@ -24,6 +24,22 @@ public sealed class ConversacionRepositorio(ConversacionDbContext contexto) : IC
             cancelacion
         );
 
+    public async Task<IReadOnlyList<Conversacion>> DeAsesorAsync(
+        Guid idAsesor,
+        int maximo,
+        CancellationToken cancelacion
+    ) =>
+        await contexto
+            .Conversaciones.AsNoTracking()
+            .Where(c =>
+                (c.IdAsesorAsignado == idAsesor && c.Estado != EstadoConversacion.Cerrada)
+                || (c.Estado == EstadoConversacion.Activa && c.UltimoPaso == Pasos.Derivada)
+            )
+            .OrderByDescending(c => c.FechaUltimaActividad)
+            .Take(maximo)
+            .ToListAsync(cancelacion)
+            .ConfigureAwait(false);
+
     public Task<bool> ExisteMensajeAsync(string idExterno, CancellationToken cancelacion) =>
         contexto.Mensajes.AnyAsync(m => m.IdExterno == idExterno, cancelacion);
 

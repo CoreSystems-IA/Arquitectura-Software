@@ -33,6 +33,38 @@ paths:
         '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
         '409': { $ref: '../comun/errores.yaml#/components/responses/Conflicto' }
         '503': { $ref: '../comun/errores.yaml#/components/responses/NoDisponible' }
+  /v1/solicitudes/revision:
+    get:
+      summary: Lectura para colaboradores, sin datos del prospecto. COMITE_CREDITO y ASESOR.
+      description: >-
+        El Comité ve las EN_RESOLUCION (por omisión), APROBADA o NEGADA; el asesor, las de sus leads. Hasta 100, la más
+        nueva primero.
+      parameters:
+        - { name: estado, in: query, required: false, schema: { type: string } }
+        - { name: lead, in: query, required: false, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Las solicitudes.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/SolicitudRevision' } }
+        '400': { $ref: '../comun/errores.yaml#/components/responses/Validacion' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+  /v1/solicitudes/{id}/revision:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      summary: Una solicitud para quien puede verla; 404 si no le toca.
+      responses:
+        '200':
+          description: La solicitud.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SolicitudRevision' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
   /v1/solicitudes/{id}:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -293,6 +325,22 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/Solicitud' }
   schemas:
+    SolicitudRevision:
+      type: object
+      required: [idSolicitud, idLead, linea, estado, resultadoCondicionado, factores, documentos]
+      properties:
+        idSolicitud: { type: string, format: uuid }
+        idLead: { type: string, format: uuid }
+        linea: { type: string }
+        monto: { type: [number, 'null'] }
+        plazo: { type: [integer, 'null'] }
+        estado: { type: string }
+        resultado: { type: [string, 'null'] }
+        capacidadPago: { type: [number, 'null'] }
+        resultadoCondicionado: { type: boolean }
+        factores: { type: array, items: { type: string } }
+        numeroCasoRevision: { type: [string, 'null'] }
+        documentos: { type: array, items: { type: string } }
     CampoPendiente:
       type: [string, 'null']
       enum: [MONTO, PLAZO, DESTINO, NOMBRES, CEDULA, CORREO, TELEFONO, INGRESOS_MENSUALES, ACTIVIDAD_ECONOMICA, null]

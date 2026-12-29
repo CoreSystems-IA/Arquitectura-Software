@@ -343,6 +343,30 @@ public sealed class SolicitudIntegracionTests(OracleFixture oracle, RabbitMqFixt
     }
 
     [Fact]
+    public async Task La_bandeja_por_estado_y_por_asesor_sale_de_Oracle()
+    {
+        var solicitud = await Datos.PrecalificadaAsync();
+        solicitud.ActualizarEstado(EstadoSolicitud.EnResolucion);
+        await CrearAsync(solicitud);
+        var asesor = Guid.NewGuid();
+        await using (var alcance = _host.Services.CreateAsyncScope())
+        {
+            var escribe = alcance.ServiceProvider.GetRequiredService<ISolicitudRepositorio>();
+            escribe.Agregar(Models.AsesorLead.Nuevo(solicitud.IdLead, asesor, DateTimeOffset.UtcNow));
+            (await escribe.GuardarAsync(Cancelacion)).Should().BeTrue();
+        }
+
+        var enCola = await ConRepositorioAsync(r => r.PorEstadoAsync([EstadoSolicitud.EnResolucion], 100, Cancelacion));
+        var suyas = await ConRepositorioAsync(r => r.DeAsesorAsync(asesor, null, 100, Cancelacion));
+
+        enCola.Should().Contain(s => s.IdSolicitud == solicitud.IdSolicitud);
+        suyas.Should().ContainSingle().Which.CapacidadPago.Should().Be(210m);
+        (await ConRepositorioAsync(r => r.DeAsesorAsync(asesor, EstadoSolicitud.Negada, 100, Cancelacion)))
+            .Should()
+            .BeEmpty();
+    }
+
+    [Fact]
     public async Task El_asesor_que_asigna_MS12_llega_por_el_broker()
     {
         var (lead, asesor) = (Guid.NewGuid(), Guid.NewGuid());

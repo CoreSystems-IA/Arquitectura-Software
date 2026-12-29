@@ -87,6 +87,10 @@ public static class AgendaExtensions
             IQueryHandler<ListarCitasDeAgenciaConsulta, IReadOnlyList<CitaDto>>,
             ListarCitasDeAgenciaManejador
         >();
+        servicios.AddScoped<
+            IQueryHandler<ListarCitasDeAsesorConsulta, IReadOnlyList<CitaDto>>,
+            ListarCitasDeAsesorManejador
+        >();
         servicios.AddSingleton<IValidator<ProgramarRecordatorioPeticion>, ProgramarRecordatorioValidador>();
         servicios.AddSingleton<IValidator<PublicarAgenciaPeticion>, PublicarAgenciaValidador>();
         servicios.AddSingleton<IValidator<PublicarHorariosPeticion>, PublicarHorariosValidador>();

@@ -18,13 +18,24 @@ public static class TokensPrueba
 
     public static SymmetricSecurityKey Llave { get; } = new(RandomNumberGenerator.GetBytes(32));
 
-    public static string Para(RolColaborador rol, string audiencia, string? agencia = null, string? sujeto = null)
+    public static string Para(
+        RolColaborador rol,
+        string audiencia,
+        string? agencia = null,
+        string? sujeto = null,
+        RolColaborador? tambien = null
+    )
     {
         var claims = new List<Claim>
         {
             new(JwtRegisteredClaimNames.Sub, sujeto ?? Guid.NewGuid().ToString()),
             new(ClaimsJuly.Rol, RolesPanel.De(rol)),
         };
+        if (tambien is { } segundo)
+        {
+            claims.Add(new Claim(ClaimsJuly.Rol, RolesPanel.De(segundo)));
+        }
+
         if (agencia is not null)
         {
             claims.Add(new Claim(ClaimsJuly.Agencia, agencia));

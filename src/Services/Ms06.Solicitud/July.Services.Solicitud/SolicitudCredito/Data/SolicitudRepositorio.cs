@@ -1,3 +1,4 @@
+using July.Services.Shared.Enumeraciones;
 using July.Services.Solicitudes.Contracts;
 using July.Services.Solicitudes.Models;
 using July.Services.Solicitudes.Shared.Data;
@@ -15,6 +16,34 @@ public sealed class SolicitudRepositorio(SolicitudDbContext contexto) : ISolicit
 
     public Task<SolicitudCredito?> BuscarPorLeadAsync(Guid idLead, CancellationToken cancelacion) =>
         contexto.Solicitudes.SingleOrDefaultAsync(s => s.IdLead == idLead, cancelacion);
+
+    public async Task<IReadOnlyList<SolicitudCredito>> PorEstadoAsync(
+        IReadOnlyCollection<EstadoSolicitud> estados,
+        int maximo,
+        CancellationToken cancelacion
+    ) =>
+        await contexto
+            .Solicitudes.AsNoTracking()
+            .Where(s => estados.Contains(s.Estado))
+            .OrderByDescending(s => s.CreadaEn)
+            .Take(maximo)
+            .ToListAsync(cancelacion)
+            .ConfigureAwait(false);
+
+    public async Task<IReadOnlyList<SolicitudCredito>> DeAsesorAsync(
+        Guid idAsesor,
+        EstadoSolicitud? estado,
+        int maximo,
+        CancellationToken cancelacion
+    ) =>
+        await contexto
+            .Solicitudes.AsNoTracking()
+            .Where(s => contexto.Asesores.Any(a => a.IdLead == s.IdLead && a.IdAsesor == idAsesor))
+            .Where(s => estado == null || s.Estado == estado)
+            .OrderByDescending(s => s.CreadaEn)
+            .Take(maximo)
+            .ToListAsync(cancelacion)
+            .ConfigureAwait(false);
 
     public Task<AsesorLead?> AsesorDeAsync(Guid idLead, CancellationToken cancelacion) =>
         contexto.Asesores.SingleOrDefaultAsync(a => a.IdLead == idLead, cancelacion);

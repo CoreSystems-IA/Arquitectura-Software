@@ -164,6 +164,17 @@ public sealed class ConversacionesEnMemoria : IConversacionRepositorio
             )
         );
 
+    public Task<IReadOnlyList<Conversacion>> DeAsesorAsync(Guid idAsesor, int maximo, CancellationToken cancelacion) =>
+        Task.FromResult<IReadOnlyList<Conversacion>>([
+            .. Conversaciones
+                .Where(c =>
+                    (c.IdAsesorAsignado == idAsesor && c.Estado != EstadoConversacion.Cerrada)
+                    || (c.Estado == EstadoConversacion.Activa && c.UltimoPaso == Pasos.Derivada)
+                )
+                .OrderByDescending(c => c.FechaUltimaActividad)
+                .Take(maximo),
+        ]);
+
     public Task<bool> ExisteMensajeAsync(string idExterno, CancellationToken cancelacion) =>
         Task.FromResult(Conversaciones.SelectMany(c => c.Historial).Any(m => m.IdExterno == idExterno));
 

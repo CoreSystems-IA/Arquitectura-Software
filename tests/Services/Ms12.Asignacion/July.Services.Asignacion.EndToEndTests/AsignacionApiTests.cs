@@ -188,6 +188,30 @@ public sealed class AsignacionApiTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task La_lectura_por_lote_trae_solo_los_leads_pedidos_y_al_asesor_solo_los_suyos()
+    {
+        var (asesor, otro) = (Guid.NewGuid(), Guid.NewGuid());
+        _api.Autenticar(Jefe());
+        await LeerAsync(await EnviarAsync(HttpMethod.Post, Reglas, Regla()));
+        var (suyo, ajeno) = (Sembrar(asesor), Sembrar(otro));
+        Sembrar(asesor);
+        var ruta = $"/v1/asignaciones?lead={suyo}&lead={ajeno}&lead={Guid.NewGuid()}";
+
+        _api.Autenticar(Jefe());
+        var delJefe = await LeerAsync(await EnviarAsync(HttpMethod.Get, ruta));
+        _api.Autenticar(TokensPrueba.Para(RolColaborador.Asesor, Audiencia, sujeto: asesor.ToString()));
+        var delAsesor = await LeerAsync(await EnviarAsync(HttpMethod.Get, ruta));
+        var mala = await EnviarAsync(HttpMethod.Get, "/v1/asignaciones?lead=x");
+        var demasiados = string.Join('&', Enumerable.Range(0, 101).Select(_ => $"lead={Guid.NewGuid()}"));
+        var larga = await EnviarAsync(HttpMethod.Get, $"/v1/asignaciones?{demasiados}");
+
+        delJefe.EnumerateArray().Select(a => a.GetProperty("idLead").GetGuid()).Should().BeEquivalentTo([suyo, ajeno]);
+        delAsesor.EnumerateArray().Select(a => a.GetProperty("idLead").GetGuid()).Should().Equal(suyo);
+        await mala.DebeSerProblemaAsync(HttpStatusCode.BadRequest, "MS12.VALIDACION", Cancelacion);
+        await larga.DebeSerProblemaAsync(HttpStatusCode.BadRequest, "MS12.VALIDACION", Cancelacion);
+    }
+
+    [Fact]
     public void Los_endpoints_coinciden_con_el_contrato() =>
         _api.Operaciones().Should().BeEquivalentTo(ContratoOpenApi.Operaciones(Audiencia));
 

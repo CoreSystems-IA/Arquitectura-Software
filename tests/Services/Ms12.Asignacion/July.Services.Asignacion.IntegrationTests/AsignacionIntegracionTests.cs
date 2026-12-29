@@ -243,6 +243,15 @@ public sealed class AsignacionIntegracionTests(OracleFixture oracle, RabbitMqFix
         (await repositorio.CargasAsync([asesor, Guid.NewGuid()], Cancelacion))
             .Should()
             .Equal(new Dictionary<Guid, int> { [asesor] = 1 });
+        (await repositorio.DeLeadsAsync([listo, asignado, Guid.NewGuid()], null, Cancelacion))
+            .Select(a => a.IdLead)
+            .Should()
+            .BeEquivalentTo([listo, asignado]);
+        (await repositorio.DeLeadsAsync([listo, asignado], asesor, Cancelacion))
+            .Should()
+            .ContainSingle()
+            .Which.IdLead.Should()
+            .Be(asignado);
     }
 
     [Fact]

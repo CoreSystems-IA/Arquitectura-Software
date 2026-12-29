@@ -14,11 +14,14 @@ namespace July.Services.Asignacion.Features.ListarAsignaciones.V1;
 
 public static class ListarAsignacionesEndpoint
 {
+    public const int MaximoLeads = 100;
+
     public static RouteHandlerBuilder MapListarAsignaciones(this IEndpointRouteBuilder rutas) =>
         rutas.MapGet(
             "/v1/asignaciones",
             async (
                 string? estado,
+                string[]? lead,
                 ClaimsPrincipal usuario,
                 IQueryHandler<ListarAsignacionesConsulta, IReadOnlyList<AsignacionDto>> manejador,
                 CancellationToken cancelacion
@@ -40,6 +43,20 @@ public static class ListarAsignacionesEndpoint
                     filtro = valores[0];
                 }
 
+                Guid[]? leads = null;
+                if (lead is { Length: > 0 })
+                {
+                    leads = [.. lead.Select(l => Guid.TryParse(l, out var id) ? id : Guid.Empty)];
+                    if (leads.Length > MaximoLeads || leads.Contains(Guid.Empty))
+                    {
+                        return Result
+                            .Falla<IReadOnlyList<AsignacionDto>>(
+                                Error.Validacion("MS12.VALIDACION", $"Hasta {MaximoLeads} leads válidos.")
+                            )
+                            .AHttp();
+                    }
+                }
+
                 // El jefe ve todas; el asesor, las suyas. Sin sub válido no ve ninguna.
                 Guid? asesor = null;
                 if (!usuario.HasClaim(ClaimsJuly.Rol, RolesPanel.JefeComercial))
@@ -48,7 +65,9 @@ public static class ListarAsignacionesEndpoint
                     asesor = sub;
                 }
 
-                return (await manejador.HandleAsync(new(filtro, asesor), cancelacion).ConfigureAwait(false)).AHttp();
+                return (
+                    await manejador.HandleAsync(new(filtro, asesor, leads), cancelacion).ConfigureAwait(false)
+                ).AHttp();
             }
         );
 }

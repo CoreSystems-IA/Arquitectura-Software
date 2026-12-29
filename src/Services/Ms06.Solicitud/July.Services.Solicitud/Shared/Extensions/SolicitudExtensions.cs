@@ -10,6 +10,7 @@ using July.Services.Solicitudes.Data;
 using July.Services.Solicitudes.Dtos.V1;
 using July.Services.Solicitudes.Features.CambiarLinea.V1;
 using July.Services.Solicitudes.Features.ConfirmarSolicitud.V1;
+using July.Services.Solicitudes.Features.ConsultarRevision.V1;
 using July.Services.Solicitudes.Features.ConsultarSolicitud.V1;
 using July.Services.Solicitudes.Features.ElegirSimulacion.V1;
 using July.Services.Solicitudes.Features.IniciarSolicitud.V1;
@@ -59,6 +60,11 @@ public static class SolicitudExtensions
     public static IServiceCollection AddSolicitudCasosDeUso(this IServiceCollection servicios)
     {
         servicios.TryAddSingleton(TimeProvider.System);
+        servicios.AddScoped<IQueryHandler<ObtenerRevisionConsulta, SolicitudRevisionDto>, ObtenerRevisionManejador>();
+        servicios.AddScoped<
+            IQueryHandler<ListarRevisionesConsulta, IReadOnlyList<SolicitudRevisionDto>>,
+            ListarRevisionesManejador
+        >();
         servicios.AddScoped<ICommandHandler<IniciarSolicitudComando, SolicitudDto>, IniciarSolicitudManejador>();
         servicios.AddScoped<IQueryHandler<ObtenerSolicitudConsulta, SolicitudDto>, ObtenerSolicitudManejador>();
         servicios.AddScoped<
@@ -104,6 +110,13 @@ public static class SolicitudExtensions
                 }
             }
         );
+        // Colaboradores: sin datos del prospecto. La lectura con ellos sigue siendo solo de servicios.
+        grupo
+            .MapListarRevisiones()
+            .RequireAuthorization(p => p.RequireRole(RolesPanel.ComiteCredito, RolesPanel.Asesor));
+        grupo
+            .MapObtenerRevision()
+            .RequireAuthorization(p => p.RequireRole(RolesPanel.ComiteCredito, RolesPanel.Asesor));
         var conversacion = PoliticasJuly.SoloServicios(NombresRecursos.Servicios.Ms02Conversacion);
         grupo.MapIniciarSolicitud().RequireAuthorization(conversacion);
         grupo.MapAvanceSolicitud().RequireAuthorization(conversacion);

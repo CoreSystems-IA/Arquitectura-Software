@@ -32,6 +32,7 @@ Contratos: [OpenAPI](../../Contracts/openapi/ms02-conversacion/openapi.yaml) y [
 | `GET /v1/parametros/{clave}` | rol ADMINISTRADOR o PRODUCTOS_CREDITO |
 | `POST /v1/parametros` | rol ADMINISTRADOR |
 | `POST /v1/parametros/{id}/aprobacion`, `.../rechazo` | rol PRODUCTOS_CREDITO |
+| `GET /v1/conversaciones` | rol ASESOR: las que esperan asesor y las suyas sin cerrar, sin historial, hasta 100 (la usa el BFF; E `La_bandeja_trae_las_que_esperan_y_las_suyas_sin_historial`, I `La_bandeja_del_asesor_sale_de_Oracle`) |
 | `GET /v1/conversaciones/{id}`, `POST .../aceptacion`, `POST .../mensajes` | rol ASESOR |
 
 Publica `ConversacionIniciada`, `ConversacionDerivada`, `ConversacionAbandonada`, `ConversacionRetomada` y `ValorPublicado`, y los comandos `ms01.enviar-mensaje` y `ms13.enviar-aviso`, todo por outbox.

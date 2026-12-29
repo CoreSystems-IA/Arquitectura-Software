@@ -181,6 +181,25 @@ public sealed class ConversacionIntegracionTests(OracleFixture oracle, RabbitMqF
     }
 
     [Fact]
+    public async Task La_bandeja_del_asesor_sale_de_Oracle()
+    {
+        var asesor = Guid.NewGuid();
+        var c = Conversacion.Abrir(Guid.NewGuid(), TipoCanal.Web, new byte[32], DateTimeOffset.UtcNow);
+        c.GuardarAvance(Pasos.Derivada);
+        await ConRepositorioAsync(async r =>
+        {
+            r.Agregar(c);
+            (await r.GuardarAsync(Cancelacion)).Should().BeTrue();
+        });
+
+        await ConRepositorioAsync(async r =>
+            (await r.DeAsesorAsync(asesor, 1000, Cancelacion))
+                .Should()
+                .Contain(x => x.IdConversacion == c.IdConversacion)
+        );
+    }
+
+    [Fact]
     public async Task No_caben_dos_conversaciones_abiertas_ni_dos_mensajes_con_el_mismo_id_externo()
     {
         var primera = await SembrarAsync(Pasos.Menu);
@@ -1209,6 +1228,12 @@ public sealed class ConversacionIntegracionTests(OracleFixture oracle, RabbitMqF
             TipoCanal canal,
             CancellationToken cancelacion
         ) => real.BuscarAbiertaAsync(idProspecto, canal, cancelacion);
+
+        public Task<IReadOnlyList<Conversacion>> DeAsesorAsync(
+            Guid idAsesor,
+            int maximo,
+            CancellationToken cancelacion
+        ) => real.DeAsesorAsync(idAsesor, maximo, cancelacion);
 
         public Task<bool> ExisteMensajeAsync(string idExterno, CancellationToken cancelacion) =>
             real.ExisteMensajeAsync(idExterno, cancelacion);

@@ -310,6 +310,34 @@ public sealed class ConversacionApiTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task La_bandeja_trae_las_que_esperan_y_las_suyas_sin_historial()
+    {
+        var espera = Sembrar();
+        var suya = Sembrar();
+        await EnviarAsync(HttpMethod.Post, $"/v1/conversaciones/{suya.IdConversacion}/aceptacion");
+
+        var mias = await EnviarAsync(HttpMethod.Get, "/v1/conversaciones");
+        Como(RolColaborador.Asesor);
+        var deOtro = await EnviarAsync(HttpMethod.Get, "/v1/conversaciones");
+        Como(RolColaborador.JefeComercial);
+        var deJefe = await EnviarAsync(HttpMethod.Get, "/v1/conversaciones");
+
+        var texto = await mias.Content.ReadAsStringAsync(Cancelacion);
+        texto.Should().NotContain("historial").And.NotContain(Datos.Telefono).And.NotContain("necesidad");
+        Ids(texto).Should().BeEquivalentTo([espera.IdConversacion, suya.IdConversacion]);
+        Ids(await deOtro.Content.ReadAsStringAsync(Cancelacion)).Should().Equal(espera.IdConversacion);
+        deJefe.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+
+        static IEnumerable<Guid> Ids(string json) =>
+            [
+                .. JsonDocument
+                    .Parse(json)
+                    .RootElement.EnumerateArray()
+                    .Select(c => c.GetProperty("idConversacion").GetGuid()),
+            ];
+    }
+
+    [Fact]
     public void Los_endpoints_coinciden_con_el_contrato() =>
         _api.Operaciones().Should().BeEquivalentTo(ContratoOpenApi.Operaciones(Audiencia));
 

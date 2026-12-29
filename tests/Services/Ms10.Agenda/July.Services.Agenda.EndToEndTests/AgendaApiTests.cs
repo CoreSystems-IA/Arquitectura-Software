@@ -298,6 +298,32 @@ public sealed class AgendaApiTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task El_asesor_lista_en_un_rango_solo_las_citas_de_sus_leads()
+    {
+        var asesor = Guid.NewGuid();
+        var (suya, ajena) = (Guid.NewGuid(), Guid.NewGuid());
+        foreach (var (id, dueno) in new[] { (suya, asesor), (ajena, Guid.NewGuid()) })
+        {
+            var lead = Guid.NewGuid();
+            _agenda.Citas[id] = Models.Cita.Reservar(id, lead, Datos.Agencia, Datos.Horario(), Datos.Ahora);
+            _agenda.Asesores[lead] = Models.AsesorLead.Nuevo(lead, dueno, Datos.Ahora);
+        }
+
+        _api.Autenticar(TokensPrueba.Para(RolColaborador.Asesor, Audiencia, sujeto: asesor.ToString()));
+        var lista = await LeerAsync(
+            await EnviarAsync(HttpMethod.Get, $"{Citas}?desde=2027-01-05T00:00:00Z&hasta=2027-01-06T00:00:00Z")
+        );
+        var fuera = await LeerAsync(
+            await EnviarAsync(HttpMethod.Get, $"{Citas}?desde=2027-02-01T00:00:00Z&hasta=2027-02-02T00:00:00Z")
+        );
+        var incompleto = await EnviarAsync(HttpMethod.Get, $"{Citas}?desde=2027-01-05T00:00:00Z");
+
+        lista.EnumerateArray().Select(c => c.GetProperty("idCita").GetGuid()).Should().Equal(suya);
+        fuera.GetArrayLength().Should().Be(0);
+        await incompleto.DebeSerProblemaAsync(HttpStatusCode.BadRequest, "MS10.VALIDACION", Cancelacion);
+    }
+
+    [Fact]
     public void Los_endpoints_coinciden_con_el_contrato() =>
         _api.Operaciones().Should().BeEquivalentTo(ContratoOpenApi.Operaciones(Audiencia));
 

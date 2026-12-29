@@ -33,6 +33,7 @@ public static class ConsultarCitaEndpoint
                 ClaimsPrincipal usuario,
                 IQueryHandler<ListarCitasConsulta, IReadOnlyList<CitaDto>> porLead,
                 IQueryHandler<ListarCitasDeAgenciaConsulta, IReadOnlyList<CitaDto>> porAgencia,
+                IQueryHandler<ListarCitasDeAsesorConsulta, IReadOnlyList<CitaDto>> porAsesor,
                 CancellationToken cancelacion
             ) =>
             {
@@ -56,6 +57,24 @@ public static class ConsultarCitaEndpoint
 
                     return (
                         await porAgencia.HandleAsync(new(agencia, inicio, fin), cancelacion).ConfigureAwait(false)
+                    ).AHttp();
+                }
+
+                // Sin lead ni agencia y con rango: las de los leads del asesor que consulta.
+                if (lead is null && agencia is null && esAsesor && (desde ?? hasta) is not null)
+                {
+                    if (
+                        !FechaConZona.Leer(desde, out var inicio)
+                        || !FechaConZona.Leer(hasta, out var fin)
+                        || fin < inicio
+                    )
+                    {
+                        return NoValida("desde", "«desde» y «hasta» con zona, en orden.");
+                    }
+
+                    _ = Guid.TryParse(usuario.FindFirst("sub")?.Value, out var propio);
+                    return (
+                        await porAsesor.HandleAsync(new(propio, inicio, fin), cancelacion).ConfigureAwait(false)
                     ).AHttp();
                 }
 

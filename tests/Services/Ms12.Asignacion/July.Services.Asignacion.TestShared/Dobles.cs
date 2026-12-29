@@ -128,6 +128,18 @@ public sealed class AsignacionesEnMemoria
                 .ToList()
         );
 
+    public Task<IReadOnlyList<Models.Asignacion>> DeLeadsAsync(
+        IReadOnlyCollection<Guid> leads,
+        Guid? idAsesor,
+        CancellationToken cancelacion
+    ) =>
+        Task.FromResult<IReadOnlyList<Models.Asignacion>>(
+            Filas
+                .Where(a => a.Linea is not null && leads.Contains(a.IdLead))
+                .Where(a => idAsesor is null || a.IdAsesor == idAsesor)
+                .ToList()
+        );
+
     public Task<IReadOnlyDictionary<Guid, int>> CargasAsync(
         IReadOnlyCollection<Guid> asesores,
         CancellationToken cancelacion

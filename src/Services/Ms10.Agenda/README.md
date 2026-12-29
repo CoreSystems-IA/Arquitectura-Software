@@ -25,6 +25,7 @@ El Personal de agencia publica sus horarios; MS-02 los consulta y reserva, repro
 | `GET /v1/citas?lead={id}` | MS-02, o el ASESOR del lead | Las del lead, por fecha (U `Las_citas_de_un_lead_salen_por_fecha`; E `C1_a_C3…`, `Listar_sin_lead_es_400`; I `C1_a_C3_la_agenda…`) |
 | `POST /v1/citas/{id}/reprogramacion` {`fechaHora`} | MS-02 | REPROGRAMADA; libera el horario anterior |
 | `POST /v1/citas/{id}/confirmacion` | MS-02 | CONFIRMADA; corta el ciclo del recordatorio y avisa a la agencia (paso 35). Repetir no avisa otra vez |
+| `GET /v1/citas?desde=&hasta=` | ASESOR | Las de sus leads en el rango, hasta 200 (BFF del panel; E `El_asesor_lista_en_un_rango_solo_las_citas_de_sus_leads`, I `Las_citas_de_un_asesor_salen_de_Oracle`) |
 | `GET /v1/citas?agencia=&desde=&hasta=` | AGENCIA, solo la suya | Las de la agencia en el rango, por fecha, hasta 200 |
 | `POST /v1/citas/{id}/atencion` | AGENCIA, solo sus citas | ATENDIDA desde la hora de la cita; publica `CitaAtendida` con el `sub` como `idColaborador` (403 `MS10.SIN_COLABORADOR` si no identifica a uno); repetir no cambia nada |
 | `PUT /v1/citas/{id}/recordatorio` {`fecha`} | El ASESOR del lead (`sub`) | La cita; fecha futura y anterior a la cita; la misma fecha no cambia nada |

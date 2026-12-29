@@ -20,6 +20,13 @@ public interface IAsignacionRepositorio
         CancellationToken cancelacion
     );
 
+    /// <summary>Las de esos leads; <c>idAsesor</c> limita a los suyos.</summary>
+    Task<IReadOnlyList<Models.Asignacion>> DeLeadsAsync(
+        IReadOnlyCollection<Guid> leads,
+        Guid? idAsesor,
+        CancellationToken cancelacion
+    );
+
     /// <summary>CLS-01 <c>/cargaActual</c>: leads ASIGNADO o EN_GESTION de cada asesor.</summary>
     Task<IReadOnlyDictionary<Guid, int>> CargasAsync(IReadOnlyCollection<Guid> asesores, CancellationToken cancelacion);
 

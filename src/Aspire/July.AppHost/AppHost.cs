@@ -111,7 +111,7 @@ ms11.WithEnvironment("Cifrado__Llaves__1", llaveCifrado)
     .WithReference(ms07);
 
 // MS-12 lee de MS-11 el tope de reactivaciones; comparte las llaves de MS-04 para el correo.
-Servicio(
+var ms12 = Servicio(
         NombresRecursos.Servicios.Ms12Asignacion,
         "../../Services/Ms12.Asignacion/July.Services.Asignacion.Api",
         NombresRecursos.Esquemas.Ms12
@@ -121,14 +121,14 @@ Servicio(
     .WithReference(ms11);
 
 // MS-13 recibe los avisos por el broker: no lee de nadie y solo lo llama el panel.
-Servicio(
+var ms13 = Servicio(
     NombresRecursos.Servicios.Ms13Notificaciones,
     "../../Services/Ms13.Notificaciones/July.Services.Notificaciones.Api",
     NombresRecursos.Esquemas.Ms13
 );
 
-// MS-14 solo escucha el broker: no lee de nadie y nadie lo llama.
-Servicio(
+// MS-14 solo escucha el broker: no lee de nadie; el panel lo consulta.
+var ms14 = Servicio(
     NombresRecursos.Servicios.Ms14Auditoria,
     "../../Services/Ms14.Auditoria/July.Services.Auditoria.Api",
     NombresRecursos.Esquemas.Ms14
@@ -154,7 +154,7 @@ Servicio(
     .WaitFor(redis);
 
 // MS-02 orquesta: llama a MS-03, MS-04, MS-05, MS-06, MS-07, MS-08, MS-09 y MS-10 y comparte las llaves de MS-04.
-Servicio(
+var ms02 = Servicio(
         NombresRecursos.Servicios.Ms02Conversacion,
         "../../Services/Ms02.Conversacion/July.Services.Conversacion.Api",
         NombresRecursos.Esquemas.Ms02
@@ -169,6 +169,19 @@ Servicio(
     .WithReference(ms08)
     .WithReference(ms09)
     .WithReference(ms10);
+
+// BFF del panel: sin esquema; lee y escribe en los servicios y escucha el broker.
+Servicio(NombresRecursos.Servicios.BffPanel, "../../Bffs/Panel.Bff/July.Panel.Bff")
+    .WithReference(ms02)
+    .WithReference(ms05)
+    .WithReference(ms06)
+    .WithReference(ms08)
+    .WithReference(ms09)
+    .WithReference(ms10)
+    .WithReference(ms11)
+    .WithReference(ms12)
+    .WithReference(ms13)
+    .WithReference(ms14);
 
 _ = vault;
 

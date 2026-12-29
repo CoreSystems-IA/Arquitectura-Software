@@ -1,0 +1,474 @@
+# Propuesta para Arquitectura (SCRUM-28). Lo único que consume el panel: JWT interno con roles, sub y agencia.
+# Los cuerpos son los del contrato de cada servicio dueño; aquí se enmascaran según el rol (SCRUM-93).
+# Tiempo real: SignalR por WebSocket en /v1/panel/tiempo-real (token en la cabecera o en access_token). El servidor
+# invoca «cambio» con {tipo, idLead?, id?}; el cliente no invoca nada.
+openapi: 3.1.0
+info:
+  title: July · BFF del panel
+  version: 0.1.0
+security:
+  - jwtInterno: []
+paths:
+  /v1/panel/conversaciones:
+    get:
+      summary: "Las que esperan asesor y las suyas."
+      description: "Roles: ASESOR. De MS-02."
+      responses:
+        '200': { description: 'Enmascarado según el rol.', content: { application/json: {} } }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+        '503': { $ref: '../comun/errores.yaml#/components/responses/NoDisponible' }
+  /v1/panel/conversaciones/{id}:
+    get:
+      summary: "Historial enmascarado."
+      description: "Roles: ASESOR. De MS-02."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: 'Enmascarado según el rol.', content: { application/json: {} } }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+        '503': { $ref: '../comun/errores.yaml#/components/responses/NoDisponible' }
+  /v1/panel/citas:
+    get:
+      summary: "Por lead; por agencia con desde y hasta; el asesor, las suyas con desde y hasta."
+      description: "Roles: ASESOR, AGENCIA. De MS-10."
+      parameters:
+        - { name: lead, in: query, required: false, schema: { type: string } }
+        - { name: agencia, in: query, required: false, schema: { type: string } }
+        - { name: desde, in: query, required: false, schema: { type: string } }
+        - { name: hasta, in: query, required: false, schema: { type: string } }
+      responses:
+        '200': { description: 'Enmascarado según el rol.', content: { application/json: {} } }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+        '503': { $ref: '../comun/errores.yaml#/components/responses/NoDisponible' }
+  /v1/panel/agencias:
+    get:
+      summary: "Las agencias."
+      description: "Roles: ADMINISTRADOR, AGENCIA. De MS-10."
+      responses:
+        '200': { description: 'Enmascarado según el rol.', content: { application/json: {} } }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+        '503': { $ref: '../comun/errores.yaml#/components/responses/NoDisponible' }
+  /v1/panel/solicitudes:
+    get:
+      summary: "Solicitudes sin datos del prospecto."
+      description: "Roles: COMITE_CREDITO, ASESOR. De MS-06."
+      parameters:
+        - { name: estado, in: query, required: false, schema: { type: string } }
+        - { name: lead, in: query, required: false, schema: { type: string } }
+      responses:
+        '200': { description: 'Enmascarado según el rol.', content: { application/json: {} } }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+        '503': { $ref: '../comun/errores.yaml#/components/responses/NoDisponible' }
+  /v1/panel/solicitudes/{id}:
+    get:
+      summary: "Una solicitud sin datos del prospecto."
+      description: "Roles: COMITE_CREDITO, ASESOR. De MS-06."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: 'Enmascarado según el rol.', content: { application/json: {} } }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+        '503': { $ref: '../comun/errores.yaml#/components/responses/NoDisponible' }
+  /v1/panel/avisos:
+    get:
+      summary: "Los avisos propios."
+      description: "Roles: Los 8 roles. De MS-13."
+      parameters:
+        - { name: soloNoLeidos, in: query, required: false, schema: { type: string } }
+        - { name: antesDe, in: query, required: false, schema: { type: string } }
+      responses:
+        '200': { description: 'Enmascarado según el rol.', content: { application/json: {} } }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+        '503': { $ref: '../comun/errores.yaml#/components/responses/NoDisponible' }
+  /v1/panel/parametros/{clave}:
+    get:
+      summary: "El vigente y los pendientes de un parámetro."
+      description: "Roles: ADMINISTRADOR, PRODUCTOS_CREDITO. De MS-02."
+      parameters:
+        - { name: clave, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: 'Enmascarado según el rol.', content: { application/json: {} } }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+        '503': { $ref: '../comun/errores.yaml#/components/responses/NoDisponible' }
+  /v1/panel/equipo:
+    get:
+      summary: "Los colaboradores."
+      description: "Roles: JEFE_COMERCIAL, ADMINISTRADOR. De MS-12."
+      parameters:
+        - { name: rol, in: query, required: false, schema: { type: string } }
+      responses:
+        '200': { description: 'Enmascarado según el rol.', content: { application/json: {} } }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+        '503': { $ref: '../comun/errores.yaml#/components/responses/NoDisponible' }
+  /v1/panel/entregas:
+    get:
+      summary: "Sincronizaciones con el CRM."
+      description: "Roles: JEFE_COMERCIAL. De MS-11."
+      parameters:
+        - { name: estado, in: query, required: false, schema: { type: string } }
+      responses:
+        '200': { description: 'Enmascarado según el rol.', content: { application/json: {} } }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+        '503': { $ref: '../comun/errores.yaml#/components/responses/NoDisponible' }
+  /v1/panel/bitacora:
+    get:
+      summary: "La bitácora."
+      description: "Roles: PROTECCION_DATOS. De MS-14."
+      parameters:
+        - { name: entidad, in: query, required: false, schema: { type: string } }
+        - { name: id, in: query, required: false, schema: { type: string } }
+        - { name: desde, in: query, required: false, schema: { type: string } }
+        - { name: hasta, in: query, required: false, schema: { type: string } }
+        - { name: despuesDe, in: query, required: false, schema: { type: string } }
+      responses:
+        '200': { description: 'Enmascarado según el rol.', content: { application/json: {} } }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+        '503': { $ref: '../comun/errores.yaml#/components/responses/NoDisponible' }
+  /v1/panel/bitacora/verificacion:
+    get:
+      summary: "Verifica la cadena."
+      description: "Roles: PROTECCION_DATOS. De MS-14."
+      responses:
+        '200': { description: 'Enmascarado según el rol.', content: { application/json: {} } }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+        '503': { $ref: '../comun/errores.yaml#/components/responses/NoDisponible' }
+  /v1/panel/recorrido/{lead}:
+    get:
+      summary: "El recorrido de un lead."
+      description: "Roles: PROTECCION_DATOS, JEFE_COMERCIAL. De MS-14."
+      parameters:
+        - { name: lead, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: 'Enmascarado según el rol.', content: { application/json: {} } }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+        '503': { $ref: '../comun/errores.yaml#/components/responses/NoDisponible' }
+  /v1/panel/embudo:
+    get:
+      summary: "El embudo."
+      description: "Roles: JEFE_COMERCIAL, MARKETING, PROTECCION_DATOS. De MS-14."
+      parameters:
+        - { name: desde, in: query, required: false, schema: { type: string } }
+        - { name: hasta, in: query, required: false, schema: { type: string } }
+      responses:
+        '200': { description: 'Enmascarado según el rol.', content: { application/json: {} } }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+        '503': { $ref: '../comun/errores.yaml#/components/responses/NoDisponible' }
+  /v1/panel/leads:
+    get:
+      summary: "{leads: [lead + asignacion], faltan: []}."
+      description: "Roles: ASESOR, JEFE_COMERCIAL. De MS-05 (principal) y MS-12."
+      parameters:
+        - { name: estado, in: query, required: false, schema: { type: string } }
+        - { name: asesor, in: query, required: false, schema: { type: string } }
+        - { name: despuesDe, in: query, required: false, schema: { type: string } }
+      responses:
+        '200': { description: 'Enmascarado según el rol.', content: { application/json: {} } }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+        '503': { $ref: '../comun/errores.yaml#/components/responses/NoDisponible' }
+  /v1/panel/leads/{id}:
+    get:
+      summary: "{lead, ficha, asignacion, citas, solicitud, conversacion, faltan}; las tres últimas partes solo al ASESOR."
+      description: "Roles: ASESOR, JEFE_COMERCIAL. De MS-05 (principal), MS-11, MS-12 y, para ASESOR, MS-10, MS-06 y MS-02."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: 'Enmascarado según el rol.', content: { application/json: {} } }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+        '503': { $ref: '../comun/errores.yaml#/components/responses/NoDisponible' }
+  /v1/panel/configuracion/{tipo}:
+    get:
+      summary: "consultarPublicacion: la publicación vigente de un TipoPublicacion."
+      description: "Roles: Los del servicio dueño del tipo. De MS-02, MS-08, MS-09, MS-11 o MS-12."
+      parameters:
+        - { name: tipo, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: 'Enmascarado según el rol.', content: { application/json: {} } }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+        '503': { $ref: '../comun/errores.yaml#/components/responses/NoDisponible' }
+  /v1/panel/plantillas:
+    post:
+      summary: "Reenvía POST /v1/plantillas a MS-02."
+      description: "Roles: ADMINISTRADOR. Cuerpo, estado y error son los del contrato de MS-02."
+      responses:
+        '200': { description: 'Lo que contesta el servicio, enmascarado.', content: { application/json: {} } }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '503': { $ref: '../comun/errores.yaml#/components/responses/NoDisponible' }
+  /v1/panel/parametros:
+    post:
+      summary: "Reenvía POST /v1/parametros a MS-02."
+      description: "Roles: ADMINISTRADOR. Cuerpo, estado y error son los del contrato de MS-02."
+      responses:
+        '200': { description: 'Lo que contesta el servicio, enmascarado.', content: { application/json: {} } }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '503': { $ref: '../comun/errores.yaml#/components/responses/NoDisponible' }
+  /v1/panel/parametros/{id}/aprobacion:
+    post:
+      summary: "Reenvía POST /v1/parametros/{id}/aprobacion a MS-02."
+      description: "Roles: PRODUCTOS_CREDITO. Cuerpo, estado y error son los del contrato de MS-02."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: 'Lo que contesta el servicio, enmascarado.', content: { application/json: {} } }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '503': { $ref: '../comun/errores.yaml#/components/responses/NoDisponible' }
+  /v1/panel/parametros/{id}/rechazo:
+    post:
+      summary: "Reenvía POST /v1/parametros/{id}/rechazo a MS-02."
+      description: "Roles: PRODUCTOS_CREDITO. Cuerpo, estado y error son los del contrato de MS-02."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: 'Lo que contesta el servicio, enmascarado.', content: { application/json: {} } }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '503': { $ref: '../comun/errores.yaml#/components/responses/NoDisponible' }
+  /v1/panel/conversaciones/{id}/aceptacion:
+    post:
+      summary: "Reenvía POST /v1/conversaciones/{id}/aceptacion a MS-02."
+      description: "Roles: ASESOR. Cuerpo, estado y error son los del contrato de MS-02."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: 'Lo que contesta el servicio, enmascarado.', content: { application/json: {} } }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '503': { $ref: '../comun/errores.yaml#/components/responses/NoDisponible' }
+  /v1/panel/conversaciones/{id}/mensajes:
+    post:
+      summary: "Reenvía POST /v1/conversaciones/{id}/mensajes a MS-02."
+      description: "Roles: ASESOR. Cuerpo, estado y error son los del contrato de MS-02."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: 'Lo que contesta el servicio, enmascarado.', content: { application/json: {} } }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '503': { $ref: '../comun/errores.yaml#/components/responses/NoDisponible' }
+  /v1/panel/leads/{id}/cierre:
+    post:
+      summary: "Reenvía POST /v1/leads/{id}/cierre a MS-05."
+      description: "Roles: ASESOR. Cuerpo, estado y error son los del contrato de MS-05."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: 'Lo que contesta el servicio, enmascarado.', content: { application/json: {} } }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '503': { $ref: '../comun/errores.yaml#/components/responses/NoDisponible' }
+  /v1/panel/solicitudes/{id}/documentos:
+    post:
+      summary: "Reenvía POST /v1/solicitudes/{id}/documentos a MS-06."
+      description: "Roles: ASESOR. Cuerpo, estado y error son los del contrato de MS-06."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: 'Lo que contesta el servicio, enmascarado.', content: { application/json: {} } }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '503': { $ref: '../comun/errores.yaml#/components/responses/NoDisponible' }
+  /v1/panel/solicitudes/{id}/resolucion/envio:
+    post:
+      summary: "Reenvía POST /v1/solicitudes/{id}/resolucion/envio a MS-06."
+      description: "Roles: ASESOR. Cuerpo, estado y error son los del contrato de MS-06."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: 'Lo que contesta el servicio, enmascarado.', content: { application/json: {} } }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '503': { $ref: '../comun/errores.yaml#/components/responses/NoDisponible' }
+  /v1/panel/solicitudes/{id}/resolucion:
+    post:
+      summary: "Reenvía POST /v1/solicitudes/{id}/resolucion a MS-06."
+      description: "Roles: COMITE_CREDITO. Cuerpo, estado y error son los del contrato de MS-06."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: 'Lo que contesta el servicio, enmascarado.', content: { application/json: {} } }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '503': { $ref: '../comun/errores.yaml#/components/responses/NoDisponible' }
+  /v1/panel/lineas-credito:
+    post:
+      summary: "Reenvía POST /v1/lineas-credito a MS-08."
+      description: "Roles: PRODUCTOS_CREDITO. Cuerpo, estado y error son los del contrato de MS-08."
+      responses:
+        '200': { description: 'Lo que contesta el servicio, enmascarado.', content: { application/json: {} } }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '503': { $ref: '../comun/errores.yaml#/components/responses/NoDisponible' }
+  /v1/panel/reglas-precalificacion:
+    post:
+      summary: "Reenvía POST /v1/reglas-precalificacion a MS-09."
+      description: "Roles: COMITE_CREDITO. Cuerpo, estado y error son los del contrato de MS-09."
+      responses:
+        '200': { description: 'Lo que contesta el servicio, enmascarado.', content: { application/json: {} } }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '503': { $ref: '../comun/errores.yaml#/components/responses/NoDisponible' }
+  /v1/panel/agencias/{codigo}:
+    put:
+      summary: "Reenvía PUT /v1/agencias/{codigo} a MS-10."
+      description: "Roles: ADMINISTRADOR. Cuerpo, estado y error son los del contrato de MS-10."
+      parameters:
+        - { name: codigo, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: 'Lo que contesta el servicio, enmascarado.', content: { application/json: {} } }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '503': { $ref: '../comun/errores.yaml#/components/responses/NoDisponible' }
+  /v1/panel/agencias/{codigo}/horarios:
+    post:
+      summary: "Reenvía POST /v1/agencias/{codigo}/horarios a MS-10."
+      description: "Roles: AGENCIA. Cuerpo, estado y error son los del contrato de MS-10."
+      parameters:
+        - { name: codigo, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: 'Lo que contesta el servicio, enmascarado.', content: { application/json: {} } }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '503': { $ref: '../comun/errores.yaml#/components/responses/NoDisponible' }
+  /v1/panel/citas/{id}/atencion:
+    post:
+      summary: "Reenvía POST /v1/citas/{id}/atencion a MS-10."
+      description: "Roles: AGENCIA. Cuerpo, estado y error son los del contrato de MS-10."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: 'Lo que contesta el servicio, enmascarado.', content: { application/json: {} } }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '503': { $ref: '../comun/errores.yaml#/components/responses/NoDisponible' }
+  /v1/panel/citas/{id}/recordatorio:
+    put:
+      summary: "Reenvía PUT /v1/citas/{id}/recordatorio a MS-10."
+      description: "Roles: ASESOR. Cuerpo, estado y error son los del contrato de MS-10."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: 'Lo que contesta el servicio, enmascarado.', content: { application/json: {} } }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '503': { $ref: '../comun/errores.yaml#/components/responses/NoDisponible' }
+  /v1/panel/reglas-prioridad:
+    post:
+      summary: "Reenvía POST /v1/reglas-prioridad a MS-11."
+      description: "Roles: JEFE_COMERCIAL. Cuerpo, estado y error son los del contrato de MS-11."
+      responses:
+        '200': { description: 'Lo que contesta el servicio, enmascarado.', content: { application/json: {} } }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '503': { $ref: '../comun/errores.yaml#/components/responses/NoDisponible' }
+  /v1/panel/entregas/{idLead}/reintento:
+    post:
+      summary: "Reenvía POST /v1/entregas/{idLead}/reintento a MS-11."
+      description: "Roles: JEFE_COMERCIAL. Cuerpo, estado y error son los del contrato de MS-11."
+      parameters:
+        - { name: idLead, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: 'Lo que contesta el servicio, enmascarado.', content: { application/json: {} } }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '503': { $ref: '../comun/errores.yaml#/components/responses/NoDisponible' }
+  /v1/panel/colaboradores/{id}:
+    put:
+      summary: "Reenvía PUT /v1/colaboradores/{id} a MS-12."
+      description: "Roles: ADMINISTRADOR. Cuerpo, estado y error son los del contrato de MS-12."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: 'Lo que contesta el servicio, enmascarado.', content: { application/json: {} } }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '503': { $ref: '../comun/errores.yaml#/components/responses/NoDisponible' }
+  /v1/panel/asesores/yo/disponibilidad:
+    put:
+      summary: "Reenvía PUT /v1/asesores/yo/disponibilidad a MS-12."
+      description: "Roles: ASESOR. Cuerpo, estado y error son los del contrato de MS-12."
+      responses:
+        '200': { description: 'Lo que contesta el servicio, enmascarado.', content: { application/json: {} } }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '503': { $ref: '../comun/errores.yaml#/components/responses/NoDisponible' }
+  /v1/panel/reglas-enrutamiento:
+    post:
+      summary: "Reenvía POST /v1/reglas-enrutamiento a MS-12."
+      description: "Roles: JEFE_COMERCIAL. Cuerpo, estado y error son los del contrato de MS-12."
+      responses:
+        '200': { description: 'Lo que contesta el servicio, enmascarado.', content: { application/json: {} } }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '503': { $ref: '../comun/errores.yaml#/components/responses/NoDisponible' }
+  /v1/panel/asignaciones/{idLead}/aceptacion:
+    post:
+      summary: "Reenvía POST /v1/asignaciones/{idLead}/aceptacion a MS-12."
+      description: "Roles: ASESOR. Cuerpo, estado y error son los del contrato de MS-12."
+      parameters:
+        - { name: idLead, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: 'Lo que contesta el servicio, enmascarado.', content: { application/json: {} } }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '503': { $ref: '../comun/errores.yaml#/components/responses/NoDisponible' }
+  /v1/panel/asignaciones/{idLead}/reasignacion:
+    post:
+      summary: "Reenvía POST /v1/asignaciones/{idLead}/reasignacion a MS-12."
+      description: "Roles: JEFE_COMERCIAL. Cuerpo, estado y error son los del contrato de MS-12."
+      parameters:
+        - { name: idLead, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: 'Lo que contesta el servicio, enmascarado.', content: { application/json: {} } }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '503': { $ref: '../comun/errores.yaml#/components/responses/NoDisponible' }
+  /v1/panel/avisos/{id}/lectura:
+    post:
+      summary: "Reenvía POST /v1/avisos/{id}/lectura a MS-13."
+      description: "Roles: Los 8 roles. Cuerpo, estado y error son los del contrato de MS-13."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: 'Lo que contesta el servicio, enmascarado.', content: { application/json: {} } }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '503': { $ref: '../comun/errores.yaml#/components/responses/NoDisponible' }
+components:
+  securitySchemes:
+    jwtInterno: { type: http, scheme: bearer, bearerFormat: JWT }

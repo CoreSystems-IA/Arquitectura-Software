@@ -62,6 +62,17 @@ public sealed class AsignacionRepositorio(AsignacionDbContext contexto) : IAsign
             .ConfigureAwait(false);
     }
 
+    public async Task<IReadOnlyList<Models.Asignacion>> DeLeadsAsync(
+        IReadOnlyCollection<Guid> leads,
+        Guid? idAsesor,
+        CancellationToken cancelacion
+    ) =>
+        await contexto
+            .Asignaciones.AsNoTracking()
+            .Where(a => a.Linea != null && leads.Contains(a.IdLead) && (idAsesor == null || a.IdAsesor == idAsesor))
+            .ToListAsync(cancelacion)
+            .ConfigureAwait(false);
+
     public async Task<IReadOnlyDictionary<Guid, int>> CargasAsync(
         IReadOnlyCollection<Guid> asesores,
         CancellationToken cancelacion

@@ -360,6 +360,68 @@ public sealed class SolicitudApiTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task La_lectura_de_colaboradores_cumple_el_rol_y_no_lleva_datos_del_prospecto()
+    {
+        var confirmada = await Datos.PrecalificadaAsync();
+        var enResolucion = await Datos.PrecalificadaAsync();
+        enResolucion.RegistrarDocumento("Cédula", Guid.NewGuid(), DateTimeOffset.UtcNow);
+        enResolucion.ActualizarEstado(EstadoSolicitud.EnResolucion);
+        Sembrar(confirmada);
+        Sembrar(enResolucion);
+        var asesor = Guid.NewGuid();
+        _repositorio.Agregar(Models.AsesorLead.Nuevo(confirmada.IdLead, asesor, DateTimeOffset.UtcNow));
+        var revision = $"{Ruta}/revision";
+
+        _api.Autenticar(TokensPrueba.Para(RolColaborador.ComiteCredito, Audiencia));
+        var cola = await (await EnviarAsync(HttpMethod.Get, revision)).Content.ReadAsStringAsync(Cancelacion);
+        var oculta = await EnviarAsync(HttpMethod.Get, $"{Ruta}/{confirmada.IdSolicitud}/revision");
+        var sinResolver = await LeerAsync(await EnviarAsync(HttpMethod.Get, $"{revision}?estado=CONFIRMADA"));
+        var mala = await EnviarAsync(HttpMethod.Get, $"{revision}?estado=OTRO");
+        _api.Autenticar(TokensPrueba.Para(RolColaborador.Asesor, Audiencia, sujeto: asesor.ToString()));
+        var suyas = await LeerAsync(await EnviarAsync(HttpMethod.Get, revision));
+        var porLead = await LeerAsync(await EnviarAsync(HttpMethod.Get, $"{revision}?lead={confirmada.IdLead}"));
+        var ajenaPorLead = await LeerAsync(await EnviarAsync(HttpMethod.Get, $"{revision}?lead={enResolucion.IdLead}"));
+        var ajena = await EnviarAsync(HttpMethod.Get, $"{Ruta}/{enResolucion.IdSolicitud}/revision");
+        var una = await LeerAsync(await EnviarAsync(HttpMethod.Get, $"{Ruta}/{confirmada.IdSolicitud}/revision"));
+
+        Ids(JsonDocument.Parse(cola).RootElement).Should().Equal(enResolucion.IdSolicitud);
+        cola.Should().NotContain("cedula").And.NotContain("telefono").And.NotContain("correo");
+        cola.Should().NotContain("nombres").And.NotContain("destino").And.NotContain("idProspecto");
+        await oculta.DebeSerProblemaAsync(HttpStatusCode.NotFound, "MS06.SOLICITUD_NO_ENCONTRADA", Cancelacion);
+        sinResolver.GetArrayLength().Should().Be(0);
+        await mala.DebeSerProblemaAsync(HttpStatusCode.BadRequest, "MS06.VALIDACION", Cancelacion);
+        Ids(suyas).Should().Equal(confirmada.IdSolicitud);
+        Ids(porLead).Should().Equal(confirmada.IdSolicitud);
+        ajenaPorLead.GetArrayLength().Should().Be(0);
+        ajena.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        una.GetProperty("capacidadPago").GetDecimal().Should().Be(210m);
+
+        static IEnumerable<Guid> Ids(JsonElement lista) =>
+            [.. lista.EnumerateArray().Select(s => s.GetProperty("idSolicitud").GetGuid())];
+    }
+
+    [Theory]
+    [InlineData("/revision")]
+    [InlineData("/11111111-1111-1111-1111-111111111111/revision")]
+    public async Task La_lectura_de_colaboradores_es_401_sin_token_y_403_a_otros(string resto)
+    {
+        (string?, HttpStatusCode)[] casos =
+        [
+            (null, HttpStatusCode.Unauthorized),
+            (TokensPrueba.Para(RolColaborador.ComiteCredito, "otra"), HttpStatusCode.Unauthorized),
+            (TokensPrueba.ParaServicio("ms02-conversacion", Audiencia), HttpStatusCode.Forbidden),
+            .. Enum.GetValues<RolColaborador>()
+                .Where(r => r is not (RolColaborador.Asesor or RolColaborador.ComiteCredito))
+                .Select(r => ((string?)TokensPrueba.Para(r, Audiencia), HttpStatusCode.Forbidden)),
+        ];
+        foreach (var (token, esperado) in casos)
+        {
+            _api.Autenticar(token);
+            (await EnviarAsync(HttpMethod.Get, Ruta + resto)).StatusCode.Should().Be(esperado);
+        }
+    }
+
+    [Fact]
     public void Los_endpoints_coinciden_con_el_contrato() =>
         _api.Operaciones().Should().BeEquivalentTo(ContratoOpenApi.Operaciones(Audiencia));
 

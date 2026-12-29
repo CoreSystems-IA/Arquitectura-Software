@@ -347,7 +347,8 @@ public sealed class ContratosHttpTests
         string proveedor,
         Action<WebApplicationBuilder> registrar,
         Action<WebApplication> mapear,
-        string consumidor = Consumidor
+        string consumidor = Consumidor,
+        string? token = null
     )
     {
         await using var api = await ApiEnMemoria.IniciarAsync(
@@ -367,7 +368,7 @@ public sealed class ContratosHttpTests
         verificador
             .WithHttpEndpoint(api.Cliente.BaseAddress!)
             .WithFileSource(pacto)
-            .WithCustomHeader("Authorization", "Bearer " + TokensPrueba.ParaServicio(consumidor, proveedor))
+            .WithCustomHeader("Authorization", "Bearer " + (token ?? TokensPrueba.ParaServicio(consumidor, proveedor)))
             .Verify();
     }
 

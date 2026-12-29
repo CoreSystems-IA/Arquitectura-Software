@@ -15,6 +15,7 @@ using July.Services.Conversaciones.Features.CerrarConversacion.V1;
 using July.Services.Conversaciones.Features.ConsultarParametro.V1;
 using July.Services.Conversaciones.Features.EnviarMensajeAsesor.V1;
 using July.Services.Conversaciones.Features.EnviarPlantillaCita.V1;
+using July.Services.Conversaciones.Features.ListarConversaciones.V1;
 using July.Services.Conversaciones.Features.ObtenerConversacion.V1;
 using July.Services.Conversaciones.Features.ObtenerPlantillasVigentes.V1;
 using July.Services.Conversaciones.Features.ProponerCambio.V1;
@@ -133,6 +134,10 @@ public static class ConversacionExtensions
             IQueryHandler<ObtenerConversacionConsulta, ConversacionDto>,
             ObtenerConversacionManejador
         >();
+        servicios.AddScoped<
+            IQueryHandler<ListarConversacionesConsulta, IReadOnlyList<ConversacionResumenDto>>,
+            ListarConversacionesManejador
+        >();
         servicios.AddScoped<ICommandHandler<PublicarPlantillaComando, PlantillaDto>, PublicarPlantillaManejador>();
         servicios.AddScoped<
             IQueryHandler<ObtenerPlantillasVigentesConsulta, IReadOnlyList<PlantillaDto>>,
@@ -157,6 +162,7 @@ public static class ConversacionExtensions
         rutas.MapPublicarPlantilla().RequireAuthorization(p => p.RequireRole(RolesPanel.Administrador));
         rutas.MapObtenerPlantillasVigentes().RequireAuthorization(p => p.RequireRole(RolesPanel.Administrador));
         rutas.MapObtenerConversacion().RequireAuthorization(p => p.RequireRole(RolesPanel.Asesor));
+        rutas.MapListarConversaciones().RequireAuthorization(p => p.RequireRole(RolesPanel.Asesor));
         rutas.MapAceptarDerivacion().RequireAuthorization(p => p.RequireRole(RolesPanel.Asesor));
         rutas.MapEnviarMensajeAsesor().RequireAuthorization(p => p.RequireRole(RolesPanel.Asesor));
         rutas

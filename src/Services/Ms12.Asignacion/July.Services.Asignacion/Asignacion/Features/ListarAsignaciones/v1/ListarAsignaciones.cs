@@ -7,8 +7,12 @@ using July.Services.Asignacion.Models;
 namespace July.Services.Asignacion.Features.ListarAsignaciones.V1;
 
 /// <summary><c>IdAsesor</c> limita a sus leads; <c>null</c> los trae todos.</summary>
-public sealed record ListarAsignacionesConsulta(EstadoAsignacion? Estado, Guid? IdAsesor)
-    : IQuery<IReadOnlyList<AsignacionDto>>;
+/// <summary>Con <c>Leads</c> trae esas filas (lectura por lote del panel) e ignora el estado.</summary>
+public sealed record ListarAsignacionesConsulta(
+    EstadoAsignacion? Estado,
+    Guid? IdAsesor,
+    IReadOnlyCollection<Guid>? Leads = null
+) : IQuery<IReadOnlyList<AsignacionDto>>;
 
 public sealed class ListarAsignacionesManejador(IAsignacionRepositorio asignaciones)
     : IQueryHandler<ListarAsignacionesConsulta, IReadOnlyList<AsignacionDto>>
@@ -21,9 +25,11 @@ public sealed class ListarAsignacionesManejador(IAsignacionRepositorio asignacio
     )
     {
         ArgumentNullException.ThrowIfNull(consulta);
-        var filas = await asignaciones
-            .ListarAsync(consulta.Estado, consulta.IdAsesor, Maximo, cancelacion)
-            .ConfigureAwait(false);
+        var filas = consulta.Leads is { } leads
+            ? await asignaciones.DeLeadsAsync(leads, consulta.IdAsesor, cancelacion).ConfigureAwait(false)
+            : await asignaciones
+                .ListarAsync(consulta.Estado, consulta.IdAsesor, Maximo, cancelacion)
+                .ConfigureAwait(false);
         return filas.Select(AsignacionDto.De).ToList();
     }
 }

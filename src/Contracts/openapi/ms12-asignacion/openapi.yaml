@@ -103,6 +103,10 @@ paths:
         - name: estado
           in: query
           schema: { $ref: '#/components/schemas/Estado' }
+        - name: lead
+          in: query
+          description: Repetible (hasta 100). Lectura por lote del panel; con ella no se aplica estado.
+          schema: { type: array, items: { type: string, format: uuid }, maxItems: 100 }
       responses:
         '200':
           description: Hasta 200, las más nuevas primero.

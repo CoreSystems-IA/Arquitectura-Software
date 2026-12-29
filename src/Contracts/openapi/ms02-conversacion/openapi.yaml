@@ -116,6 +116,29 @@ paths:
         '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
         '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
         '409': { $ref: '../comun/errores.yaml#/components/responses/Conflicto' }
+  /v1/conversaciones:
+    get:
+      summary: Bandeja del asesor; las suyas sin cerrar y las que esperan asesor, hasta 100, sin historial.
+      responses:
+        '200':
+          description: Las conversaciones, la de actividad más reciente primero.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [idConversacion, canal, estado, fechaUltimaActividad]
+                  properties:
+                    idConversacion: { type: string, format: uuid }
+                    canal: { type: string }
+                    estado: { type: string }
+                    linea: { type: [string, 'null'] }
+                    numeroSeguimiento: { type: [string, 'null'] }
+                    idAsesor: { type: [string, 'null'], format: uuid }
+                    fechaUltimaActividad: { type: string, format: date-time }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
   /v1/conversaciones/{id}:
     parameters:
       - $ref: '#/components/parameters/Id'

@@ -34,6 +34,7 @@ Los espacios de nombres son `July.Services.Solicitudes.*`, sin el segmento `Soli
 | Operación | Quién | Respuesta y errores |
 |---|---|---|
 | `POST /v1/solicitudes` {`idSolicitud`, `idLead`, `idProspecto`, `linea`} | MS-02 | La solicitud; la del lead si ya existe. 409 `MS06.LINEA_NO_VIGENTE`, `MS06.SOLICITUD_EXISTENTE` |
+| `GET /v1/solicitudes/revision?estado&lead`, `GET /v1/solicitudes/{id}/revision` | COMITE_CREDITO, ASESOR | Sin datos del prospecto; el comité ve EN_RESOLUCION, APROBADA y NEGADA, el asesor solo sus leads; hasta 100; 404 `MS06.SOLICITUD_NO_ENCONTRADA` (E `La_lectura_de_colaboradores_…`, I `La_bandeja_por_estado_y_por_asesor_sale_de_Oracle`) |
 | `GET /v1/solicitudes/{id}` | MS-02, MS-09 | Lo guardado, con el resultado de la precalificación y sus factores, sin llamar a otros; 404 `MS06.SOLICITUD_NO_ENCONTRADA` |
 | `GET …/{id}/campo-pendiente` | MS-02 | `campoPendiente` o nulo |
 | `PUT …/{id}/datos` {`datos`: [{`campo`, `valor`}]} | MS-02 | `errores` por campo y `campoPendiente`. 400 si el campo es de identidad, repetido o desconocido; 409 `MS06.SOLICITUD_CONFIRMADA` |

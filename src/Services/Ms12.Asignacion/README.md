@@ -40,6 +40,7 @@ Pruebas en `tests/Services/Ms12.Asignacion/`; contratos en `src/Contracts/openap
 | `POST /v1/reglas-enrutamiento` | JEFE_COMERCIAL | 409 `MS12.REGLA_EXISTENTE` |
 | `GET /v1/reglas-enrutamiento/vigente` | JEFE_COMERCIAL, ADMINISTRADOR | 404 `MS12.SIN_REGLA` |
 | `GET /v1/asignaciones?estado=` | ASESOR (las suyas), JEFE_COMERCIAL (todas) | 400 |
+| `GET /v1/asignaciones?lead={id}&lead={id}` | ASESOR (las suyas), JEFE_COMERCIAL | Lectura por lote, hasta 100 (BFF del panel); 400 (E `La_lectura_por_lote_trae_solo_los_leads_pedidos_y_al_asesor_solo_los_suyos`) |
 | `POST /v1/asignaciones/{idLead}/aceptacion` | el ASESOR asignado | 404, 409 `MS12.ASIGNACION_NO_ACEPTABLE` |
 | `POST /v1/asignaciones/{idLead}/reasignacion` | JEFE_COMERCIAL, con `idAsesorActual` | 404, 409 `MS12.ASIGNACION_NO_REASIGNABLE`, `MS12.SIN_REGLA`, `MS12.SIN_CANDIDATO` |
 

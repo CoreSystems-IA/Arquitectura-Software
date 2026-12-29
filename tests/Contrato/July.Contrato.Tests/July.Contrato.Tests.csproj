@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- Pactos entre los servicios que ya existen (SAD-07, sección 7). -->
   <ItemGroup>
+    <ProjectReference Include="..\..\..\src\Bffs\Panel.Bff\July.Panel.Bff\July.Panel.Bff.csproj" />
     <ProjectReference Include="..\..\..\src\Services\Ms01.Canales\July.Services.Canales\July.Services.Canales.csproj" />
     <ProjectReference Include="..\..\..\src\Services\Ms02.Conversacion\July.Services.Conversacion\July.Services.Conversacion.csproj" />
     <ProjectReference Include="..\..\..\src\Services\Ms03.Comprension\July.Services.Comprension\July.Services.Comprension.csproj" />
@@ -28,6 +29,7 @@
     <ProjectReference Include="..\..\..\src\Services\Ms13.Notificaciones\July.Services.Notificaciones\July.Services.Notificaciones.csproj" />
     <ProjectReference Include="..\..\Services\Ms13.Notificaciones\July.Services.Notificaciones.TestShared\July.Services.Notificaciones.TestShared.csproj" />
     <ProjectReference Include="..\..\..\src\Services\Ms14.Auditoria\July.Services.Auditoria\July.Services.Auditoria.csproj" />
+    <ProjectReference Include="..\..\Services\Ms14.Auditoria\July.Services.Auditoria.TestShared\July.Services.Auditoria.TestShared.csproj" />
     <ProjectReference Include="..\..\Shared\Tests.Shared\Tests.Shared.csproj" />
   </ItemGroup>
   <ItemGroup>

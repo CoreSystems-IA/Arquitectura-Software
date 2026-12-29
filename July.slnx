@@ -14,6 +14,10 @@
     <Project Path="src/Aspire/July.AppHost/July.AppHost.csproj" />
     <Project Path="src/Aspire/July.ServiceDefaults/July.ServiceDefaults.csproj" />
   </Folder>
+  <Folder Name="/src/Bffs/" />
+  <Folder Name="/src/Bffs/Panel.Bff/">
+    <Project Path="src/Bffs/Panel.Bff/July.Panel.Bff/July.Panel.Bff.csproj" />
+  </Folder>
   <Folder Name="/src/BuildingBlocks/">
     <Project Path="src/BuildingBlocks/July.BuildingBlocks.Core/July.BuildingBlocks.Core.csproj" />
     <Project Path="src/BuildingBlocks/July.BuildingBlocks.Messaging.RabbitMQ/July.BuildingBlocks.Messaging.RabbitMQ.csproj" />
@@ -81,6 +85,12 @@
     <Project Path="src/Services/Ms14.Auditoria/July.Services.Auditoria.Api/July.Services.Auditoria.Api.csproj" />
   </Folder>
   <Folder Name="/tests/" />
+  <Folder Name="/tests/Bffs/" />
+  <Folder Name="/tests/Bffs/Panel.Bff/">
+    <Project Path="tests/Bffs/Panel.Bff/July.Panel.Bff.DependencyTests/July.Panel.Bff.DependencyTests.csproj" />
+    <Project Path="tests/Bffs/Panel.Bff/July.Panel.Bff.EndToEndTests/July.Panel.Bff.EndToEndTests.csproj" />
+    <Project Path="tests/Bffs/Panel.Bff/July.Panel.Bff.UnitTests/July.Panel.Bff.UnitTests.csproj" />
+  </Folder>
   <Folder Name="/tests/BuildingBlocks/">
     <Project Path="tests/BuildingBlocks/July.BuildingBlocks.IntegrationTests/July.BuildingBlocks.IntegrationTests.csproj" />
     <Project Path="tests/BuildingBlocks/July.BuildingBlocks.UnitTests/July.BuildingBlocks.UnitTests.csproj" />

@@ -14,6 +14,31 @@ public sealed record ListarCitasDeAgenciaConsulta(string Agencia, DateTimeOffset
     : IQuery<IReadOnlyList<CitaDto>>;
 
 /// <summary>Con esto July recuerda la cita (CU-08 flujo 2, paso 86).</summary>
+public sealed record ListarCitasDeAsesorConsulta(Guid IdAsesor, DateTimeOffset Desde, DateTimeOffset Hasta)
+    : IQuery<IReadOnlyList<CitaDto>>;
+
+public sealed class ListarCitasDeAsesorManejador(ICitaRepositorio citas)
+    : IQueryHandler<ListarCitasDeAsesorConsulta, IReadOnlyList<CitaDto>>
+{
+    public async Task<Result<IReadOnlyList<CitaDto>>> HandleAsync(
+        ListarCitasDeAsesorConsulta consulta,
+        CancellationToken cancelacion
+    )
+    {
+        ArgumentNullException.ThrowIfNull(consulta);
+        var suyas = await citas
+            .DeAsesorAsync(
+                consulta.IdAsesor,
+                consulta.Desde,
+                consulta.Hasta,
+                ListarCitasDeAgenciaManejador.Maximo,
+                cancelacion
+            )
+            .ConfigureAwait(false);
+        return Result.Ok<IReadOnlyList<CitaDto>>([.. suyas.Select(CitaDto.De)]);
+    }
+}
+
 public sealed class ListarCitasManejador(ICitaRepositorio citas)
     : IQueryHandler<ListarCitasConsulta, IReadOnlyList<CitaDto>>
 {

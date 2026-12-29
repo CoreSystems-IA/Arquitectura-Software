@@ -13,6 +13,9 @@ public interface IConversacionRepositorio
     /// <summary>La que no está CERRADA; hay a lo más una por prospecto y canal.</summary>
     Task<Conversacion?> BuscarAbiertaAsync(Guid idProspecto, TipoCanal canal, CancellationToken cancelacion);
 
+    /// <summary>Las suyas sin cerrar y las que esperan asesor, lo más reciente primero; sin historial.</summary>
+    Task<IReadOnlyList<Conversacion>> DeAsesorAsync(Guid idAsesor, int maximo, CancellationToken cancelacion);
+
     Task<bool> ExisteMensajeAsync(string idExterno, CancellationToken cancelacion);
 
     Task<Mensaje?> ObtenerMensajeAsync(Guid idMensaje, CancellationToken cancelacion);

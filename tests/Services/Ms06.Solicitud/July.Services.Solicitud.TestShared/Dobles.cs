@@ -117,6 +117,29 @@ public sealed class RepositorioEnMemoria(PublicadorEnMemoria publicador) : ISoli
 
     public Dictionary<Guid, AsesorLead> Asesores { get; } = [];
 
+    public Task<IReadOnlyList<SolicitudCredito>> PorEstadoAsync(
+        IReadOnlyCollection<EstadoSolicitud> estados,
+        int maximo,
+        CancellationToken cancelacion
+    ) =>
+        Task.FromResult<IReadOnlyList<SolicitudCredito>>([
+            .. Filas.Values.Where(s => estados.Contains(s.Estado)).OrderByDescending(s => s.CreadaEn).Take(maximo),
+        ]);
+
+    public Task<IReadOnlyList<SolicitudCredito>> DeAsesorAsync(
+        Guid idAsesor,
+        EstadoSolicitud? estado,
+        int maximo,
+        CancellationToken cancelacion
+    ) =>
+        Task.FromResult<IReadOnlyList<SolicitudCredito>>([
+            .. Filas
+                .Values.Where(s => Asesores.GetValueOrDefault(s.IdLead)?.IdAsesor == idAsesor)
+                .Where(s => estado is null || s.Estado == estado)
+                .OrderByDescending(s => s.CreadaEn)
+                .Take(maximo),
+        ]);
+
     public Task<AsesorLead?> AsesorDeAsync(Guid idLead, CancellationToken cancelacion) =>
         Task.FromResult(Asesores.GetValueOrDefault(idLead));
 

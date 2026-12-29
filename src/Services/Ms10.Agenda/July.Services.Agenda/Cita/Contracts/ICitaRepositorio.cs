@@ -21,6 +21,15 @@ public interface ICitaRepositorio
         CancellationToken cancelacion
     );
 
+    /// <summary>Las de los leads del asesor en el rango, por fecha.</summary>
+    Task<IReadOnlyList<Cita>> DeAsesorAsync(
+        Guid idAsesor,
+        DateTimeOffset desde,
+        DateTimeOffset hasta,
+        int maximo,
+        CancellationToken cancelacion
+    );
+
     /// <summary>Las que tienen un aviso por dar, las que más esperan primero.</summary>
     Task<IReadOnlyList<Guid>> ConAvisoAsync(DateTimeOffset ahora, int maximo, CancellationToken cancelacion);
 
