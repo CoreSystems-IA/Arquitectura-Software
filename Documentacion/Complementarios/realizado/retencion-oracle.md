@@ -73,6 +73,12 @@ El DBA debe incluir respaldos, instantáneas, réplicas y archivos de recuperaci
 
 Incluir además adjuntos externos, cachés, exportaciones, mensajes fallidos, registros de envío de MS13 y trazas en la revisión del DPD. MS03 carece de tabla propia en DAT-01. Confirmar por separado el tratamiento de entradas anteriores al aviso, el primer mensaje, la negativa inicial y las conversaciones sin aceptación que señala LIN-01. No se ejecuta ninguna limpieza sobre esos sistemas.
 
+## Evidencias del 28 de diciembre de 2026
+
+El segundo ensayo de `make test-retencion-oracle` terminó con código 0 en FREEPDB1 de Oracle Free. Se verificaron doce migraciones en nueve historiales y la matriz coincidió con las 76 tablas del laboratorio. La primera ejecución detectó cinco tablas temporales omitidas. Se incorporaron al inventario y se comprobó su duración transaccional. Las 61 diferencias previas de REA-07 se mantienen. Este resultado no habilita la promoción del DDL.
+
+MS04 rechazó solicitudes sin orden, suspendidas, futuras, sin evento concordante o con estado cambiado. Dos sesiones concurrentes y una reentrega completaron una única orden. La reversión preservó ambas identidades. Tras confirmar, solo la identidad autorizada quedó sin datos de contacto ni índices. En MS11, MS12 y MS14 la reconstrucción no repuso datos retirados y las reentregas se rechazaron. El segundo lead de MS14 permaneció visible, la comprobación de cadena devolvió 0 y el contacto seguía enmascarado.
+
 ## Reproducción y revisión
 
 Ejecutar `make test-retencion-oracle` en la raíz con Docker, Git Bash, GNU Make, Python 3.13, .NET 10, las herramientas del manifiesto restauradas y el commit de Backend disponible. El [ejecutor](../../../scripts/probar-oracle.sh) genera las migraciones en un directorio temporal y las instala en una instancia nueva sin puertos publicados. Reutiliza los ensayos de versionado, bitácora y lectura. La [prueba](../../../tests/Shared/Oracle/prueba_retencion.py) instala los complementos en esa instancia, comprueba los permisos y compara el catálogo real con la matriz. Al salir se retira el contenedor con su volumen anónimo. Ningún script se incorpora al arranque de desarrollo.

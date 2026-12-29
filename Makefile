@@ -9,7 +9,7 @@ OVERRIDE_INF ?=
 COMPOSE_JULY = docker compose -f $(COMPOSE_INF) $(if $(OVERRIDE_INF),-f "$(OVERRIDE_INF)") --env-file $(ENV_INF)
 UIS         := src/UIs
 
-.PHONY: help prepare restore build check format test test-oracle test-ddl-oracle test-versionado-oracle test-bitacora-oracle test-proyecciones-oracle test-cifrado-oracle trazabilidad run infra-up infra-down infra-wso2 helm-lint version
+.PHONY: help prepare restore build check format test test-oracle test-ddl-oracle test-versionado-oracle test-bitacora-oracle test-proyecciones-oracle test-cifrado-oracle test-retencion-oracle trazabilidad run infra-up infra-down infra-wso2 helm-lint version
 
 help: ## Muestra los objetivos disponibles
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
@@ -59,6 +59,10 @@ test-proyecciones-oracle: ## Prueba los modelos de lectura locales y su reconstr
 test-cifrado-oracle: ## Ensaya MS04 con Vault, cifrado de aplicación y tablespace TDE desechable
 	python3 -X utf8 -B tests/Shared/Oracle/test_cifrado.py
 	python3 -X utf8 -B tests/Shared/Oracle/prueba_cifrado.py
+
+test-retencion-oracle: ## Prueba retiros autorizados, proyecciones y bitácora en Oracle aislado
+	python3 -X utf8 -B tests/Shared/Oracle/test_retencion.py
+	bash scripts/probar-oracle.sh --retencion
 
 trazabilidad: ## Reglas V1–V8 de la cadena de trazabilidad de Documentacion/
 	python3 Documentacion/Complementarios/revisiones/verificar-trazabilidad.py

@@ -255,4 +255,4 @@ Documentacion/
 | 2026-12-28 | REA-09 documenta el encadenamiento, el acceso por rol y la verificación de integridad de MS14 en SCRUM-54. |
 | 2026-12-28 | REA-10 registra las proyecciones de SCRUM-55, los eventos de Backend que las alimentan y sus límites de integración. |
 | 2026-12-28 | REA-11 registra el ensayo de SCRUM-56 con Vault, cifrado de aplicación, rotación, índices ciegos y verificación de TDE. |
-| 2026-12-28 | REA-12 documenta la matriz por tabla, el ensayo aislado de retiro de SCRUM-57 y la decisión D1 pendiente. |
+| 2026-12-28 | REA-12 contrasta la matriz con 76 tablas de Oracle y documenta el ensayo aislado de retiro de SCRUM-57 y la decisión D1 pendiente. |
