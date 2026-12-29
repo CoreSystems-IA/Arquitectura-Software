@@ -1,6 +1,7 @@
 """Controles del entorno efímero de SCRUM-56 sin Docker ni llaves persistentes."""
 
 import json
+import subprocess
 import unittest
 from unittest.mock import patch
 
@@ -8,6 +9,23 @@ import prueba_cifrado as prueba
 
 
 class PruebasCifrado(unittest.TestCase):
+    @patch.object(prueba.time, "sleep")
+    @patch.object(prueba, "ejecutar", return_value=["2"])
+    @patch.object(prueba, "docker")
+    def test_reintentar_sondeo_sin_repetir_ddl(self, docker, ejecutar, pausa):
+        docker.side_effect = ["true", subprocess.TimeoutExpired("healthcheck.sh", 30), "true", ""]
+        prueba.esperar_oracle("temporal")
+        pausa.assert_called_once_with(5)
+        ejecutar.assert_called_once()
+        self.assertIn("SELECT COUNT(*) FROM dba_users", ejecutar.call_args.args[2])
+
+    @patch.object(prueba, "ejecutar")
+    @patch.object(prueba, "docker", return_value="false")
+    def test_no_continuar_si_el_contenedor_se_detuvo(self, _docker, ejecutar):
+        with self.assertRaises(ChildProcessError):
+            prueba.esperar_oracle("temporal")
+        ejecutar.assert_not_called()
+
     @patch.object(prueba, "docker")
     def test_no_admitir_oracle_compartido(self, docker):
         with self.assertRaises(ValueError):

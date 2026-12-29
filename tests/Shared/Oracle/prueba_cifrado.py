@@ -44,16 +44,21 @@ def comprobar_aislamiento(db):
 
 
 def esperar_oracle(db):
-    limite = time.monotonic() + 900
-    while time.monotonic() < limite:
-        if docker("inspect", "-f", "{{.State.Running}}", db) != "true":
-            raise RuntimeError("Oracle temporal se detuvo")
+    # El host puede suspenderse durante el reinicio. Acotar los intentos y volver a
+    # consultar únicamente el estado de la PDB, sin repetir sentencias de instalación.
+    for intento in range(180):
         try:
+            if docker("inspect", "-f", "{{.State.Running}}", db) != "true":
+                raise ChildProcessError("Oracle temporal se detuvo")
             docker("exec", db, "healthcheck.sh", limite=30)
-            if ejecutar(db, "inventario", "SELECT COUNT(*) FROM dba_users WHERE username = 'QUARTZ';") == ["1"]:
+            usuarios_listos = ejecutar(db, "inventario", """
+                SELECT COUNT(*) FROM dba_users WHERE username IN ('MS04', 'QUARTZ');
+            """)
+            if usuarios_listos == ["2"]:
                 return
-        except RuntimeError:
-            pass
+        except (RuntimeError, subprocess.TimeoutExpired):
+            if intento % 12 == 0:
+                print("Esperando disponibilidad de FREEPDB1...", flush=True)
         time.sleep(5)
     raise TimeoutError("La PDB temporal no está disponible")
 
