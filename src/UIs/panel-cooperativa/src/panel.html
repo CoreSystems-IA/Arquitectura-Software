@@ -27,6 +27,43 @@
       <button class="outline" [disabled]="busy() || !fields[l.id+'rescheduledate']" (click)="follow(l.id,'reschedule')">Reprogramar cita</button>
     </ng-template>
     @switch(page()){
+      @case('Tablero'){
+        @if(view().funnel;as stages){
+          <div class="metrics">
+            <section>Oportunidades<strong>{{view().total}}</strong></section>
+            <section>Sin atender<strong>{{view().waiting.length}}</strong></section>
+            <section>Plazos vencidos<strong class="red">{{overdue}}</strong></section>
+            <section>Fallos de CRM<strong>{{view().failures.length}}</strong></section>
+          </div>
+          <div class="dashboard">
+            <section><h2>Embudo comercial</h2><small>Acumulado por etapa y distribución actual</small>
+              @for(s of stages;track s.stage){
+                <div class="bar"><div class="row"><strong>{{s.stage}}</strong><small>{{s.count}} en esta etapa</small></div>
+                  <div class="track"><div [style.width.%]="view().total?100*s.reached/view().total:0"></div></div>
+                  <small>{{s.reached}} de {{view().total}} llegaron a esta etapa</small>
+                </div>
+              }
+            </section>
+            <div>
+              <section><h2>Sin atender</h2>
+                @for(l of view().waiting;track l.id){
+                  <div class="entry"><strong>{{l.id}} · {{l.line}}</strong>
+                    <small [class.red]="late(l.due)">{{late(l.due)?'Vencido':'En plazo'}} · {{date(l.due)}}</small>
+                  </div>
+                }@empty{<p>Sin oportunidades pendientes.</p>}
+              </section>
+              <section><h2>Sincronizaciones fallidas</h2>
+                @if(notice()){<p role="status" class="green">{{notice()}}</p>}
+                @for(l of view().failures;track l.id){
+                  <div class="entry"><span>{{l.id}} · {{l.line}}</span>
+                    <button [attr.aria-label]="'Reintentar '+l.id" [disabled]="busy()" (click)="retry(l.id)">Reintentar</button>
+                  </div>
+                }@empty{<p>Sin fallos pendientes.</p>}
+              </section>
+            </div>
+          </div>
+        }
+      }
       @case('Agenda'){
         <div class="grid">@for(l of view().rows;track l.id){
           <section><h2>{{l.id}}</h2><ng-container *ngTemplateOutlet="appointment; context:{$implicit:l}"/></section>
@@ -51,8 +88,13 @@
               <div class="row"><small>{{l.id}} · {{l.stage}}</small><b [class.late]="l.crm==='Fallido'">CRM · {{l.crm}}</b></div>
               <h2>{{l.name}}</h2>
               <div class="grid">
-                <div><b class="green">Verificado</b><p>Identidad · {{l.name}}<br>Celular · {{l.phone}}</p></div>
-                <div><b>Declarado</b><p>{{l.line}} · USD {{l.amount}}<br>Ingresos · USD {{l.income}} / mes</p></div>
+                @for(verified of [true,false];track verified){
+                  <div><b [class.green]="verified">{{verified?'Verificado':'Declarado'}}</b>
+                    @for(fact of l.facts;track fact.label){
+                      @if(fact.verified===verified){<p>{{fact.label}} · {{fact.value}}</p>}
+                    }
+                  </div>
+                }
               </div>
               <h3>Historial</h3>
               <ol>@for(event of l.history;track $index){<li>{{event}}</li>}</ol>
@@ -70,7 +112,7 @@
                   <button [disabled]="busy() || !fields[l.id+'close']?.trim()" (click)="follow(l.id,'close')">Cerrar oportunidad</button>
                 </details>
               }
-              <div class="row"><h3>Conversación</h3><b class="green">{{l.human?'Asesor activo · July en pausa':'July activa'}}</b></div>
+              <div class="row"><h3>Conversación</h3><b class="green">{{l.stage==='Cerrado'?'Cerrada':l.human?'Asesor activo · July en pausa':'July activa'}}</b></div>
               <div role="log" aria-label="Historial de conversación">
                 @for(m of l.messages;track $index){
                   <div class="bubble" [class.mine]="m.from!=='Prospecto'"><small>{{m.channel}} · {{m.from}}</small>{{m.text}}</div>

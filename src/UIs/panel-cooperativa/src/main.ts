@@ -80,6 +80,11 @@ class Panel {
     await this.run()
   }
   view=signal<any>({})
+  notice=signal('')
+  async retry(id:string){
+    if(await this.run('retry',{id})) this.notice.set(id+' · Sincronización completada.')
+  }
+  get overdue(){return this.view().waiting?.filter((l:any)=>this.late(l.due)).length}
   selected=''
   drafts:Record<string,string>={}
   fields:Record<string,string>={}
@@ -110,6 +115,7 @@ class Panel {
   private serial=0
   async run(action='read',data:object={}){
     const seq=++this.serial
+    this.notice.set('')
     this.error.set('');this.busy.set(true)
     if(action==='read') this.view.set({})
     try{

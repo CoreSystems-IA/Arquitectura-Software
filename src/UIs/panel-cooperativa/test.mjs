@@ -3,6 +3,16 @@ import assert from 'node:assert/strict'
 import {sections,allowed} from './src/access.ts'
 import {execute} from './demo.mjs'
 import {crm} from './leads.mjs'
+test('embudo, vencimientos y reintento exclusivo de fallas sin duplicar',()=>{
+  const report=(action='read')=>execute({role:'JEFE_COMERCIAL'},'Tablero',action,{id:'OP-205'})
+  const before=report()
+  assert.equal(before.funnel.reduce((sum,r)=>sum+r.count,0),before.total)
+  assert.ok(before.waiting.some(r=>r.due<Date.now()))
+  assert.ok(before.waiting.every(r=>!r.facts && !r.name))
+  assert.throws(()=>execute({role:'ASESOR'},'Tablero','retry',{id:'OP-205'}))
+  assert.equal(report('retry').failures.length,before.failures.length-1)
+  assert.throws(()=>report('retry'))
+})
 test('cada dueño publica versiones y se rechazan escrituras desactualizadas',()=>{
   for(const [page,role] of Object.entries({Guiones:'ADMINISTRADOR',Plantillas:'ADMINISTRADOR',
       Catálogo:'PRODUCTOS_CREDITO',Reglas:'COMITE_CREDITO',Enrutamiento:'JEFE_COMERCIAL'})){
@@ -45,6 +55,7 @@ test('historial mixto, asignación exclusiva y silencio de July tras la toma',()
 test('solo oportunidades propias, con prioridad, vencimiento y CRM',()=>{
   const rows=execute(advisor,'Bandeja','read',{}).leads
   assert.equal(rows.length,4)
+  assert.ok(rows.every(r=>r.facts.some(f=>f.verified) && r.facts.some(f=>!f.verified)))
   assert.deepEqual(rows.map(r=>r.id),['OP-202','OP-201','OP-203','OP-204'])
   assert.ok(rows.every(r=>r.crm && r.history.length && r.owner===advisor.id))
   assert.deepEqual(execute({...advisor,id:'sin datos'},'Bandeja','read',{}).leads,[])

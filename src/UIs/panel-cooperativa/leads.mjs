@@ -9,7 +9,13 @@ export const leads=[
 ].map(([name,line,amount,rank,minutes,crm],i)=>({
   id:'OP-'+(201+i),owner:i<4?'ASESOR-demo':'otro',name,line,amount,rank,
   priority:['Caliente','Tibio','Frío'][rank],due:now+minutes*60000,crm,
-  phone:'09 •••• '+(1200+i),income:1200+i*250,stage:['Asignado','Asignado','Asignado','Contactado','Seguimiento','Cerrado'][i],
+  facts:[
+    {label:'Identidad',value:name,verified:true},
+    {label:'Celular',value:'09 •••• '+(1200+i),verified:i%2===0},
+    {label:line,value:'USD '+amount,verified:false},
+    {label:'Ingresos',value:'USD '+(1200+i*250)+' / mes',verified:false}
+  ],
+  stage:['Asignado','Asignado','Asignado','Contactado','Seguimiento','Cerrado'][i],
   history:['Solicitud recibida desde July','Asignación comercial realizada'],
   appointment:now+(24+i)*3600000,confirmed:false,reminders:[],
   human:false,messages:[

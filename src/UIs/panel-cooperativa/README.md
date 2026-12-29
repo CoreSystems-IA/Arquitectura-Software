@@ -1,5 +1,9 @@
 # July · Panel de la cooperativa
 
+SCRUM-79. Como Jefe comercial, revisar el embudo, vencidos y errores de CRM. Reintentar una falla retira el registro de la lista de la demo. El embudo local asume una progresión lineal de etapas. En producción se requieren las trazas de MS-14 y la confirmación de sincronización de MS-11.
+
+Las seis historias usan el prototipo SCRUM-87 como referencia visual. Las pruebas locales no sustituyen la revisión UX/UI, la autenticación con WSO2 ni las pruebas con Panel.Bff, MS-02, MS-05, MS-10 a MS-14 y el CRM real.
+
 SCRUM-78. Edición de contenido de ejemplo por módulo con historial y versión vigente. Administrador gestiona guiones y plantillas. Productos gestiona catálogo y revisa conocimiento. Comité gestiona reglas, Jefe comercial enrutamiento, Marketing campañas y Protección de datos el aviso. En Conocimiento, enviar una propuesta como Administrador, salir e ingresar como Productos para aprobar o rechazar. La verificación compara identidades y versiones en el servidor. Los ejemplos son contenido de prueba, no modifican motores de crédito.
 
 SCRUM-77. Abrir Seguimiento y cita en la ficha del asesor. Los horarios son de Ecuador continental. Agencia solo ve códigos y horarios. El CRM local es una réplica en memoria, sin envíos externos. Se registran recordatorios, sin notificaciones reales.
