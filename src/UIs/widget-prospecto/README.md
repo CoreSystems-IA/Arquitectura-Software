@@ -1,6 +1,6 @@
 # widget-prospecto · chat del prospecto
 
-> El elemento usa HTTP y WebSocket según el contrato de MS-01 en SCRUM-9, commit b7b11ce. La prueba con los servicios institucionales sigue pendiente.
+> El elemento usa HTTP y WebSocket según el contrato de MS-01 en SCRUM-10, commit 583ad07. La prueba con los servicios institucionales sigue pendiente.
 
 ## Prueba local
 
@@ -44,16 +44,17 @@ El gateway es la base anterior a /v1/canales/web. Debe admitir el origen del sit
 
 ## Solicitud de crédito desde el chat (SCRUM-71 a SCRUM-73)
 
-El flujo estructurado está desactivado por defecto. Falta acordar el contrato con Backend, implementar la orquestación en MS-02 y publicar la ruta del canal web en el gateway. Si falla el canal, el widget no utiliza respuestas ficticias. La demo de index.html sigue siendo independiente.
+La integración sigue el flujo conversacional de MS-02 en SCRUM-10, revisión 583ad07. Configurar únicamente el gateway y el aviso. Tras aceptar, escribir «Quiero un crédito de consumo», confirmar la línea y elegir «Iniciar mi solicitud». Contestar las preguntas, revisar el resumen y confirmar. Los datos se envían como mensajes de texto por HTTPS a MS-01. El historial del widget oculta correos y números de identificación o teléfono de diez dígitos. Usar solo datos ficticios en pruebas.
 
-Para probar con datos ficticios, ejecutar `npm run contract` y abrir http://127.0.0.1:5186/. Iniciar la conversación, aceptar el aviso de prueba y abrir la solicitud. El servidor local activa `flujo-credito="/prueba-credito"`. Esa ruta solo existe en la prueba. También se puede configurar el sufijo mediante `VITE_JULY_FLUJO`.
+MS-02 dirige los pasos y entrega las opciones por WebSocket. El widget conserva las etiquetas para seleccionar escenarios, consultar documentos y elegir agencia y horario. Muestra la tabla y la comparación con los importes recibidos sin hacer cálculos financieros. Cuando el servidor abrevia una tabla, indica las cuotas faltantes. Si cambia el formato, conserva el texto original con el enmascaramiento local.
 
-### Propuesta para Backend
+### Verificación
 
-POST bajo `/v1/canales/web` con el sufijo configurado, cabecera `X-Token-Sesion` y JSON `{operacion, datos}`. Ver [adaptador](src/credit.ts) y [ejemplo simulado](tests/credit-fixture.mjs).
+- Ejecutar npm test y npm run build. Los servicios de npm run contract son simulados. El atributo flujo-credito="/prueba-credito" pertenece exclusivamente a esa prueba local heredada.
+- Para probar los servicios reales se necesita una plataforma de pruebas desechable con los datos de July.Flujos.Tests, la línea de consumo, Agencia Oeste con horarios futuros y un gateway local que autentique las peticiones a MS-01. El script crea una solicitud y reserva una cita de prueba. No usar en producción.
+- Con Node 24, en PowerShell, asignar a $env:JULY_QA_GATEWAY la URL local (por ejemplo http://127.0.0.1:5198) y ejecutar node --experimental-strip-types tests/live.mjs. Esta prueba usa WebChannel con HTTP y WebSocket sin sustituir respuestas. No cubre CORS, WSO2 ni el aviso institucional.
+- Para extender el recorrido, configurar JULY_QA_RECORDATORIO=1 antes de iniciar la prueba y programar el recordatorio de la cita dentro de los 150 segundos siguientes a la reserva. Debe quedar otro horario libre. El cliente espera la opción «Cambiar la cita», reprograma y confirma la asistencia.
 
-- `contexto` devuelve el consentimiento y las líneas disponibles. `validar` recibe identidad y campos de la solicitud y devuelve errores o un identificador.
-- `simular` devuelve escenarios y cuotas de la misma solicitud. `resultado` devuelve la precalificación, documentos, agencias y cita existente para la selección.
-- `horarios`, `reservar` y `reprogramar` permiten elegir y cambiar la cita. Los reintentos conservan el mismo idCita para evitar duplicados.
+### Evidencia de integración local
 
-El servidor debe verificar en cada operación el consentimiento, la cooperativa y la titularidad de la solicitud y de la cita según la sesión. MS-02 debe invocar los servicios internos. El navegador no recibe credenciales de servicio ni envía los campos como mensajes de chat.
+Con el backend 583ad07, en una copia aislada de July.Flujos.Tests, se usaron Oracle, Redis y RabbitMQ reales, datos ficticios y autenticación de prueba en lugar de WSO2. El cliente completó la solicitud, recibió las 24 cuotas con saldo final cero y comparó otra oferta de 12 meses. Tras obtener el resultado y los documentos, reservó una cita. En un segundo recorrido se adelantó el recordatorio directamente en la base de prueba y se verificó el estado CONFIRMADA en Oracle tras cambiar el horario. La programación del aviso por el asesor, la transferencia a un asesor y las políticas del gateway institucional quedan fuera de esta prueba.

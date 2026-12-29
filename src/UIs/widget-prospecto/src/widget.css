@@ -16,6 +16,11 @@ header button{margin-left:auto;background:transparent}
 p{background:white;padding:12px 16px;max-width:86%;width:fit-content;border-radius:18px 18px 18px 4px;overflow-wrap:anywhere;margin:0 0 14px}
 .mine{margin-left:auto;background:#056355;color:white;border-radius:18px 18px 4px}
 [role=log] p{white-space:pre-wrap}
+.reply{background:white;padding:14px;border-radius:16px;margin-bottom:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.reply strong{display:block;margin-bottom:8px;color:#06574b}
+.reply .offer{padding:8px;border-left:3px solid #13806b;margin-top:8px;background:#edf8f4}
+.reply .scrollTable{overflow:auto;max-height:240px;white-space:nowrap}
+.reply summary{cursor:pointer;padding:8px 0}
 nav.choices{max-height:36dvh;overflow:auto}
 input{min-width:0;flex:1;background:#f3f7f6}
 [role=alert]{color:#84280b}

@@ -130,7 +130,7 @@ export class WebChannel {
         !message.contenido.trim() || message.contenido.length > 4096 ||
         !message.idExterno || message.idExterno.length > 63) throw Error('Envío no disponible')
     const res = await this.post('/mensajes', {idExterno:message.idExterno,contenido:message.contenido})
-    if (res.status === 401) this.expire()
+    if (res.status === 401 || res.status === 403) this.expire()
     if (res.status !== 202) throw Error('Envío no confirmado')
   }
 

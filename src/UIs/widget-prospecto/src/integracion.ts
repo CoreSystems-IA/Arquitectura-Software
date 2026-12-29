@@ -12,7 +12,6 @@ if (gateway && notice) {
     const chat = document.createElement('july-chat')
     chat.setAttribute('gateway',gateway)
     chat.setAttribute('aviso',notice)
-    if(import.meta.env.VITE_JULY_FLUJO) chat.setAttribute('flujo-credito',import.meta.env.VITE_JULY_FLUJO)
     chat.setAttribute('open','')
     document.body.append(chat)
     state.textContent = 'Destino configurado · ' + base

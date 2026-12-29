@@ -119,7 +119,8 @@ class JulyChat extends HTMLElement {
       <Chat service={this.service} example={this.example} initial={initial} send={send}
         notice={notice} version={this.getAttribute('version-aviso')?.trim() ?? ''}/> :
       <LiveChat gateway={this.getAttribute('gateway') ?? ''} notice={notice} initial={initial}
-        creditPath={this.getAttribute('flujo-credito') ?? ''}/>}</>)
+        creditPath={location.hostname==='127.0.0.1' && this.getAttribute('flujo-credito')==='/prueba-credito'
+          && this.getAttribute('gateway')===location.origin+'/gateway' ? '/prueba-credito' : ''}/>}</>)
   }
   disconnectedCallback() { this.root?.unmount() }
 }

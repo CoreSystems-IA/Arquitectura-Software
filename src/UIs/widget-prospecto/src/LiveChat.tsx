@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { WebChannel, type Delivery, type Outgoing, type State } from './channel'
 
 import { Flow } from './Flow'
+import { Answer } from './Answer'
+import { mask } from './answers'
 import { creditFlow } from './credit'
 type Props = { gateway:string; notice:string; initial:boolean; creditPath:string }
 const accept = 'Acepto'
@@ -44,7 +46,7 @@ export function LiveChat({gateway, notice, initial,creditPath}:Props) {
     }catch{if(seq===generation.current)fail(true)}
     finally{if(seq===generation.current)load(false)}
   }
-  const locked = busy || !!retry || state !== 'online'
+  const locked = busy || !!retry || state !== 'online' || (waiting && !slow)
   const asking = choices.includes(accept)
   useEffect(()=>()=>channel.current?.close(),[])
   useEffect(()=>{
@@ -64,7 +66,7 @@ export function LiveChat({gateway, notice, initial,creditPath}:Props) {
     else if (pending.current===accept && m.opciones.length) consent(true)
     if (m.opciones.length) pending.current=''
     options(m.opciones)
-    log(old=>[...old,{mine:false,text:m.contenido}])
+    log(old=>[...old,{mine:false,text:mask(m.contenido)}])
   }
   function connect() {
     if (state==='expired' || slow) {
@@ -76,19 +78,23 @@ export function LiveChat({gateway, notice, initial,creditPath}:Props) {
     }
     try {
       channel.current ??= new WebChannel(gateway,value=>{
-        if(value==='expired'){clearFlow();consent(false);edit('');options([])}
+        if(value==='expired'){
+          channel.current=null
+          clearFlow();consent(false);edit('');options([]);log([]);save(undefined);wait(false)
+        }
         setState(value)
       },receive)
       void channel.current.open(location.href)
     } catch { setState('offline') }
   }
   async function send(text:string, previous?:Outgoing) {
-    if (busy || state!=='online' || !text || !channel.current) return
+    if (busy || (waiting && !slow) || state!=='online' || !text || !channel.current) return
+    const active=channel.current
     const message=previous ?? {idExterno:crypto.randomUUID(),contenido:text}
     sending(true); save(undefined); delayed(false); wait(true)
     if (!previous) {
       start(true)
-      log(old=>[...old,{mine:true,text}])
+      log(old=>[...old,{mine:true,text:mask(text)}])
       edit('')
     }
     if (text===accept || text===reject) {
@@ -96,8 +102,8 @@ export function LiveChat({gateway, notice, initial,creditPath}:Props) {
       consent(false)
     }
     options([])
-    try { await channel.current.send(message) }
-    catch { save(message); wait(false) }
+    try { await active.send(message) }
+    catch { if(channel.current===active) save(message); wait(false) }
     finally { sending(false) }
   }
   function close() {
@@ -114,7 +120,7 @@ export function LiveChat({gateway, notice, initial,creditPath}:Props) {
     {(!visible || state!=='online') && <>
     <div ref={box} role="log" aria-label="Conversación">
       {!started && <p>Inicia una conversación para consultar el aviso de privacidad de la cooperativa.</p>}
-      {rows.map((r,i)=><p className={r.mine?'mine':''} key={i}>{r.text}</p>)}
+      {rows.map((r,i)=>r.mine?<p className="mine" key={i}>{r.text}</p>:<Answer text={r.text} key={i}/>)}
       {state==='offline' && <>
         {channel.current && <p role="alert">No se pudo conectar con July.</p>}
         <button onClick={connect}>{channel.current?'Reconectar':'Conectar con July'}</button>
@@ -140,7 +146,7 @@ export function LiveChat({gateway, notice, initial,creditPath}:Props) {
         <button disabled={locked} onClick={()=>send('Hablar con un asesor')}>Hablar con un asesor</button>}
     </nav>
     {accepted && <form onSubmit={e=>{e.preventDefault();void send(draft.trim())}}>
-      <input aria-label="Mensaje" placeholder="Escribe un mensaje…" maxLength={4096}
+      <input aria-label="Mensaje" placeholder="Escribe un mensaje…" maxLength={4096} autoComplete="off" spellCheck={false}
         disabled={locked} value={draft} onChange={e=>edit(e.target.value)}/>
       <button aria-label="Enviar mensaje" disabled={locked || !draft.trim()}>↑</button>
     </form>}
