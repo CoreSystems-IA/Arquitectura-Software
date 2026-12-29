@@ -67,6 +67,23 @@ public sealed class RepositorioEnMemoria(PublicadorEnMemoria publicador) : ILead
     public Task<Lead?> BuscarPorConversacionAsync(Guid idConversacion, CancellationToken cancelacion) =>
         Task.FromResult(Leads.Find(l => l.IdConversacion == idConversacion));
 
+    public Task<IReadOnlyList<Lead>> ListarAsync(
+        EstadoLead? estado,
+        Guid? idAsesor,
+        Guid? despuesDe,
+        int maximo,
+        CancellationToken cancelacion
+    ) =>
+        Task.FromResult<IReadOnlyList<Lead>>(
+            Leads
+                .Where(l => estado is null || l.Estado == estado)
+                .Where(l => idAsesor is null || l.IdAsesor == idAsesor)
+                .Where(l => despuesDe is null || l.IdLead.CompareTo(despuesDe.Value) > 0)
+                .OrderBy(l => l.IdLead)
+                .Take(maximo)
+                .ToList()
+        );
+
     public void Agregar(Lead lead) => _pendiente = lead;
 
     /// <summary>El próximo cambio de un lead ya guardado pierde contra otra petición.</summary>

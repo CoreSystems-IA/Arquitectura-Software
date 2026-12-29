@@ -97,6 +97,19 @@ var ms10 = Servicio(
     NombresRecursos.Esquemas.Ms10
 );
 
+// MS-11 arma la ficha leyendo a MS-04, MS-05, MS-06 y MS-07; comparte las llaves de MS-04.
+var ms11 = Servicio(
+    NombresRecursos.Servicios.Ms11Entrega,
+    "../../Services/Ms11.Entrega/July.Services.Entrega.Api",
+    NombresRecursos.Esquemas.Ms11
+);
+ms11.WithEnvironment("Cifrado__Llaves__1", llaveCifrado)
+    .WithEnvironment("Cifrado__LlaveIndice", llaveIndice)
+    .WithReference(ms04)
+    .WithReference(ms05)
+    .WithReference(ms06)
+    .WithReference(ms07);
+
 // MS-14 solo escucha el broker: no lee de nadie y nadie lo llama.
 Servicio(
     NombresRecursos.Servicios.Ms14Auditoria,

@@ -187,6 +187,7 @@ public sealed class ProspectosApiTests : IAsyncLifetime
     [Theory]
     [InlineData("ms06-solicitud")]
     [InlineData("ms09-precalificacion")]
+    [InlineData("ms11-entrega")]
     public async Task MS06_y_MS09_solo_pueden_leer(string servicio)
     {
         var prospecto = Datos.ConConsentimiento(Datos.Whatsapp());

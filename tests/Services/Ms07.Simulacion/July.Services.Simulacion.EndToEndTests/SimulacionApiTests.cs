@@ -192,6 +192,7 @@ public sealed class SimulacionApiTests : IAsyncLifetime
     [Theory]
     [InlineData("ms06-solicitud")]
     [InlineData("ms09-precalificacion")]
+    [InlineData("ms11-entrega")]
     public async Task MS06_y_MS09_solo_leen_una_simulacion(string servicio)
     {
         var s = Datos.Simulacion();

@@ -1,5 +1,5 @@
-# Propuesta para Arquitectura (SCRUM-28). MS-12 aún no existe y SAD-03 no nombra este evento: solo lo que consume
-# MS-02 para traspasar la conversación (CU-08 flujo 3, pasos 19 a 24).
+# Propuesta para Arquitectura (SCRUM-28). MS-12 aún no existe: solo lo que consumen MS-02 (traspaso, pasos 19 a 24),
+# MS-05 y MS-11 (asesor asignado). SAD-03 no nombra AsignacionAceptada.
 asyncapi: 3.0.0
 info:
   title: July · eventos de MS-12 Asignación y seguimiento
@@ -22,7 +22,30 @@ channels:
                 idLead: { type: string, format: uuid }
                 idConversacion: { type: string, format: uuid }
                 idAsesor: { type: string, format: uuid }
+  AsesorAsignado:
+    address: ms12.asesor-asignado
+    description: MS-12 asignó o reasignó el lead (pasos 15 y 19d).
+    messages:
+      AsesorAsignado:
+        traits:
+          - $ref: '../comun/evento.yaml#/components/messageTraits/EventoJuly'
+        payload:
+          allOf:
+            - $ref: '../comun/evento.yaml#/components/schemas/EventoBase'
+            - type: object
+              required: [idLead, idAsesor, idRegla, fechaAsignacion, venceEn]
+              properties:
+                idLead: { type: string, format: uuid }
+                idAsesor: { type: string, format: uuid }
+                idRegla: { type: string, format: uuid }
+                fechaAsignacion: { type: string, format: date-time }
+                venceEn: { type: string, format: date-time }
 operations:
+  publicarAsesorAsignado:
+    action: send
+    channel: { $ref: '#/channels/AsesorAsignado' }
+    traits:
+      - $ref: '../comun/evento.yaml#/components/operationTraits/ExchangeJuly'
   publicarAsignacionAceptada:
     action: send
     channel: { $ref: '#/channels/AsignacionAceptada' }

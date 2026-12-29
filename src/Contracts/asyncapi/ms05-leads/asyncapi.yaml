@@ -40,6 +40,13 @@ channels:
                 idConversacion: { type: string, format: uuid }
                 linea: { type: string, maxLength: 20 }
                 resultado: { type: string, enum: [APTO, NO_APTO, A_REVISAR] }
+                idSolicitud: { type: [string, 'null'], format: uuid }
+                idSimulacion: { type: [string, 'null'], format: uuid }
+                capacidadPago: { type: [number, 'null'] }
+                resultadoCondicionado: { type: [boolean, 'null'] }
+                factores: { type: [array, 'null'], items: { type: string } }
+                numeroCasoRevision: { type: [string, 'null'] }
+                versionReglas: { type: [string, 'null'] }
 operations:
   publicarLeadRegistrado:
     action: send

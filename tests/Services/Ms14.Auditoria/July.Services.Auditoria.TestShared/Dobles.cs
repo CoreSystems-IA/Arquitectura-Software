@@ -9,6 +9,7 @@ using July.Services.Shared.Canales;
 using July.Services.Shared.Catalogo;
 using July.Services.Shared.Comprension;
 using July.Services.Shared.Conversaciones;
+using July.Services.Shared.Entrega;
 using July.Services.Shared.Enumeraciones;
 using July.Services.Shared.Leads;
 using July.Services.Shared.Notificaciones;
@@ -72,6 +73,9 @@ public static class Datos
             new CitaReprogramada(cita, idLead, "LOJA", Ahora.AddDays(1)),
             new CitaConfirmada(cita, idLead, "LOJA", Ahora.AddDays(1)),
             new AsignacionAceptada(idLead, conversacion, asesor),
+            new FichaGenerada(idLead, prospecto, conversacion, "MICRO"),
+            new PrioridadCalculada(idLead, Prioridad.Caliente, Guid.NewGuid()),
+            new AsesorAsignado(idLead, asesor, Guid.NewGuid(), Ahora, Ahora.AddHours(1)),
             new ConversacionDerivada(conversacion, prospecto, TipoCanal.Whatsapp),
             new ConversacionAbandonada(conversacion, prospecto, TipoCanal.Whatsapp, "2·24e"),
             new ConversacionRetomada(conversacion, prospecto, TipoCanal.Whatsapp, "2·24e"),

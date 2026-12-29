@@ -1,0 +1,49 @@
+# Propuesta para Arquitectura (SCRUM-28). Eventos de MS-11, sin datos personales: la ficha se lee por API.
+asyncapi: 3.0.0
+info:
+  title: July · eventos de MS-11 Entrega de oportunidades
+  version: 0.1.0
+defaultContentType: application/json
+channels:
+  FichaGenerada:
+    address: ms11.ficha-generada
+    messages:
+      FichaGenerada:
+        traits:
+          - $ref: '../comun/evento.yaml#/components/messageTraits/EventoJuly'
+        payload:
+          allOf:
+            - $ref: '../comun/evento.yaml#/components/schemas/EventoBase'
+            - type: object
+              required: [idLead, idProspecto, idConversacion, linea]
+              properties:
+                idLead: { type: string, format: uuid }
+                idProspecto: { type: string, format: uuid }
+                idConversacion: { type: string, format: uuid }
+                linea: { type: string, maxLength: 20 }
+  PrioridadCalculada:
+    address: ms11.prioridad-calculada
+    messages:
+      PrioridadCalculada:
+        traits:
+          - $ref: '../comun/evento.yaml#/components/messageTraits/EventoJuly'
+        payload:
+          allOf:
+            - $ref: '../comun/evento.yaml#/components/schemas/EventoBase'
+            - type: object
+              required: [idLead, prioridad, idRegla]
+              properties:
+                idLead: { type: string, format: uuid }
+                prioridad: { type: string, enum: [CALIENTE, TIBIO, FRIO] }
+                idRegla: { type: string, format: uuid }
+operations:
+  publicarFichaGenerada:
+    action: send
+    channel: { $ref: '#/channels/FichaGenerada' }
+    traits:
+      - $ref: '../comun/evento.yaml#/components/operationTraits/ExchangeJuly'
+  publicarPrioridadCalculada:
+    action: send
+    channel: { $ref: '#/channels/PrioridadCalculada' }
+    traits:
+      - $ref: '../comun/evento.yaml#/components/operationTraits/ExchangeJuly'

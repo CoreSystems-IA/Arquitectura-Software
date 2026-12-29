@@ -8,6 +8,7 @@ using July.Services.Shared.Canales;
 using July.Services.Shared.Catalogo;
 using July.Services.Shared.Comprension;
 using July.Services.Shared.Conversaciones;
+using July.Services.Shared.Entrega;
 using July.Services.Shared.Enumeraciones;
 using July.Services.Shared.Leads;
 using July.Services.Shared.Precalificacion;
@@ -368,6 +369,32 @@ public static class Traduccion
                 "3.2.2.2"
             )
         ),
+        [FichaGenerada.Clave] = De<FichaGenerada>(e =>
+            new(
+                [new(Lead, e.IdLead, "ficha", "GENERADA", "Lead.generarFicha", "3·5", "3.1.1.1", TipoAgente.July)],
+                DeLead(e.IdLead, (Conversacion, e.IdConversacion), (Prospecto, e.IdProspecto))
+            )
+        ),
+        [PrioridadCalculada.Clave] = De<PrioridadCalculada>(e =>
+            new([
+                new(
+                    Lead,
+                    e.IdLead,
+                    "prioridad",
+                    ValorCls.De(e.Prioridad),
+                    "Lead.priorizar",
+                    "3·3",
+                    "3.1.1.2",
+                    TipoAgente.July
+                ),
+            ])
+        ),
+        [AsesorAsignado.Clave] = De<AsesorAsignado>(e =>
+        {
+            Anotacion Fila(string atributo, string valor) =>
+                new(Lead, e.IdLead, atributo, valor, "Lead.asignar", "3·15", "3.2.1.1", TipoAgente.July);
+            return new([Fila("estado", ValorCls.De(EstadoLead.Asignado)), Fila("asesor", e.IdAsesor.ToString())]);
+        }),
         [AsignacionAceptada.Clave] = De<AsignacionAceptada>(e =>
         {
             Anotacion Fila(string atributo, string valor) =>

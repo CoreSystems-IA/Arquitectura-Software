@@ -14,7 +14,16 @@ public sealed class LeadConfiguracion : IEntityTypeConfiguration<Lead>
 
         // shortcut: el proveedor de Oracle mete el CHECK en EXECUTE IMMEDIATE '…' sin escapar; por eso van dobles.
         var estados = string.Join(", ", Enum.GetValues<EstadoLead>().Select(e => $"''{ValorCls.De(e)}''"));
-        builder.ToTable("LEAD", t => t.HasCheckConstraint("CK_LEAD_ESTADO", $"ESTADO IN ({estados})"));
+        var prioridades = string.Join(", ", Enum.GetValues<Prioridad>().Select(p => $"''{ValorCls.De(p)}''"));
+        builder.ToTable("LEAD", t =>
+        {
+            t.HasCheckConstraint("CK_LEAD_ESTADO", $"ESTADO IN ({estados})");
+            t.HasCheckConstraint("CK_LEAD_PRIORIDAD_VALOR", $"PRIORIDAD IN ({prioridades})");
+            t.HasCheckConstraint(
+                "CK_LEAD_PRIORIDAD",
+                "(PRIORIDAD IS NULL AND ID_REGLA_PRIORIDAD IS NULL) OR (PRIORIDAD IS NOT NULL AND ID_REGLA_PRIORIDAD IS NOT NULL)"
+            );
+        });
 
         builder.HasKey(l => l.IdLead);
         builder.Ignore(l => l.AdmiteLinea);
@@ -37,6 +46,19 @@ public sealed class LeadConfiguracion : IEntityTypeConfiguration<Lead>
             // Dos escrituras a la vez: la segunda relee y no devuelve atrás el estado.
             .IsConcurrencyToken();
         builder.Property(l => l.FechaRegistro).HasColumnName("FECHA_REGISTRO");
+
+        builder
+            .Property(l => l.Prioridad)
+            .HasColumnName("PRIORIDAD")
+            .HasConversion(p => ValorCls.De(p!.Value), t => ValorCls.A<Prioridad>(t))
+            .HasMaxLength(10)
+            .IsUnicode(false);
+        builder.Property(l => l.IdReglaPrioridad).HasColumnName("ID_REGLA_PRIORIDAD");
+        // Con dos réplicas, la que escribe lo más viejo relee en vez de pisar.
+        builder.Property(l => l.PrioridadEn).HasColumnName("PRIORIDAD_EN").IsConcurrencyToken();
+        builder.Property(l => l.IdAsesor).HasColumnName("ID_ASESOR");
+        builder.Property(l => l.FechaAsignacion).HasColumnName("FECHA_ASIGNACION").IsConcurrencyToken();
+        builder.HasIndex(l => l.IdAsesor).HasDatabaseName("IX_LEAD_ASESOR");
 
         builder.HasIndex(l => l.NumeroSeguimiento).IsUnique().HasDatabaseName("UQ_LEAD_NUMERO");
         builder.HasIndex(l => l.IdConversacion).IsUnique().HasDatabaseName("UQ_LEAD_CONVERSACION");

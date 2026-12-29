@@ -53,7 +53,7 @@ paths:
     parameters:
       - $ref: '#/components/parameters/Id'
     get:
-      summary: Una simulación. La leen ms02, ms06 y ms09.
+      summary: Una simulación. La leen ms02, ms06, ms09 y ms11.
       responses:
         '200':
           description: La simulación.

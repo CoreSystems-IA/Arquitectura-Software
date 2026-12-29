@@ -29,7 +29,7 @@ public sealed class PrecalificacionEmitidaConsumidor<TContexto>(
         ArgumentNullException.ThrowIfNull(evento);
         var resultado = await servicios
             .GetRequiredService<ICommandHandler<PrecalificarLeadComando, bool>>()
-            .HandleAsync(new(evento.IdLead, evento.Resultado), cancelacion)
+            .HandleAsync(new(evento.IdLead, evento.Resultado, evento), cancelacion)
             .ConfigureAwait(false);
         if (resultado.Fallo)
         {

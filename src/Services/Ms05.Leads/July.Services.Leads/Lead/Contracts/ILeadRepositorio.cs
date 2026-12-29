@@ -1,4 +1,5 @@
 using July.Services.Leads.Models;
+using July.Services.Shared.Enumeraciones;
 
 namespace July.Services.Leads.Contracts;
 
@@ -7,6 +8,15 @@ public interface ILeadRepositorio
     Task<Lead?> ObtenerAsync(Guid idLead, CancellationToken cancelacion);
 
     Task<Lead?> BuscarPorConversacionAsync(Guid idConversacion, CancellationToken cancelacion);
+
+    /// <summary>Por identificador, los posteriores a <paramref name="despuesDe"/>. <c>null</c> no filtra.</summary>
+    Task<IReadOnlyList<Lead>> ListarAsync(
+        EstadoLead? estado,
+        Guid? idAsesor,
+        Guid? despuesDe,
+        int maximo,
+        CancellationToken cancelacion
+    );
 
     void Agregar(Lead lead);
 

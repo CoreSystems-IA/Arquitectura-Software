@@ -289,11 +289,13 @@ public sealed class SolicitudApiTests : IAsyncLifetime
         );
     }
 
-    [Fact]
-    public async Task MS09_solo_puede_leer_la_solicitud()
+    [Theory]
+    [InlineData("ms09-precalificacion")]
+    [InlineData("ms11-entrega")]
+    public async Task MS09_y_MS11_solo_pueden_leer_la_solicitud(string servicio)
     {
         var id = Sembrar(Datos.Solicitud());
-        Como("ms09-precalificacion");
+        Como(servicio);
 
         (await EnviarAsync(HttpMethod.Get, $"{Ruta}/{id}")).StatusCode.Should().Be(HttpStatusCode.OK);
         (await EnviarAsync(HttpMethod.Get, $"{Ruta}/{id}/resumen")).StatusCode.Should().Be(HttpStatusCode.Forbidden);

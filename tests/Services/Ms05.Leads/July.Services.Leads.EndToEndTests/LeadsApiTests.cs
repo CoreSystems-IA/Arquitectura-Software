@@ -23,19 +23,21 @@ public sealed class LeadsApiTests : IAsyncLifetime
     private const string Ruta = "/v1/leads";
 
     private readonly PublicadorEnMemoria _publicador = new();
+    private RepositorioEnMemoria _repositorio = null!;
     private ApiEnMemoria _api = null!;
 
     private static CancellationToken Cancelacion => TestContext.Current.CancellationToken;
 
     public async ValueTask InitializeAsync()
     {
+        _repositorio = new RepositorioEnMemoria(_publicador);
         _api = await ApiEnMemoria.IniciarAsync(
             Audiencia,
             builder =>
             {
                 builder.AddServiceDefaults();
                 builder.Services.AddLeadsCasosDeUso();
-                builder.Services.AddSingleton<ILeadRepositorio>(new RepositorioEnMemoria(_publicador));
+                builder.Services.AddSingleton<ILeadRepositorio>(_repositorio);
                 builder.Services.AddSingleton<IEventPublisher>(_publicador);
                 builder.Services.AddSingleton<ICatalogoLineas>(new CatalogoFalso());
             },
@@ -169,6 +171,57 @@ public sealed class LeadsApiTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task El_jefe_y_los_servicios_leen_todo_y_el_asesor_solo_lo_suyo()
+    {
+        var asesor = Guid.NewGuid();
+        var suyo = Datos.Lead();
+        suyo.RegistrarAsesor(asesor, DateTimeOffset.UtcNow);
+        suyo.RegistrarPrioridad(Prioridad.Caliente, Guid.NewGuid(), DateTimeOffset.UtcNow);
+        var ajeno = Datos.Lead();
+        _repositorio.Leads.AddRange([suyo, ajeno]);
+
+        _api.Autenticar(TokensPrueba.ParaServicio("ms11-entrega", Audiencia));
+        var porServicio = await LeerAsync(await LeerRutaAsync($"{Ruta}/{ajeno.IdLead}"));
+        _api.Autenticar(TokensPrueba.Para(RolColaborador.JefeComercial, Audiencia));
+        var todos = await LeerAsync(await LeerRutaAsync(Ruta));
+        var delAsesor = await LeerAsync(await LeerRutaAsync($"{Ruta}?asesor={asesor}&estado=NUEVO"));
+        var siguientes = await LeerAsync(await LeerRutaAsync($"{Ruta}?despuesDe={todos[0].GetProperty("idLead")}"));
+        var estadoRaro = await LeerRutaAsync($"{Ruta}?estado=OTRO");
+        _api.Autenticar(TokensPrueba.Para(RolColaborador.Asesor, Audiencia, sujeto: asesor.ToString()));
+        var listaSuya = await LeerAsync(await LeerRutaAsync($"{Ruta}?asesor={Guid.NewGuid()}"));
+        var lectura = await LeerAsync(await LeerRutaAsync($"{Ruta}/{suyo.IdLead}"));
+        var prohibido = await LeerRutaAsync($"{Ruta}/{ajeno.IdLead}");
+
+        porServicio.GetProperty("necesidad").GetString().Should().Be(Datos.Necesidad);
+        todos.GetArrayLength().Should().Be(2);
+        siguientes.GetArrayLength().Should().Be(1);
+        delAsesor.GetArrayLength().Should().Be(1);
+        listaSuya.EnumerateArray().Single().GetProperty("idLead").GetGuid().Should().Be(suyo.IdLead);
+        lectura.GetProperty("prioridad").GetString().Should().Be("CALIENTE");
+        await prohibido.DebeSerProblemaAsync(HttpStatusCode.NotFound, "MS05.LEAD_NO_ENCONTRADO", Cancelacion);
+        await estadoRaro.DebeSerProblemaAsync(HttpStatusCode.BadRequest, "MS05.VALIDACION", Cancelacion);
+    }
+
+    [Theory]
+    [InlineData(Ruta)]
+    [InlineData(Ruta + "/11111111-1111-1111-1111-111111111111")]
+    public async Task Leer_sin_token_es_401_y_con_otro_rol_o_servicio_es_403(string ruta)
+    {
+        (string?, HttpStatusCode)[] casos =
+        [
+            (null, HttpStatusCode.Unauthorized),
+            (TokensPrueba.Para(RolColaborador.Administrador, Audiencia), HttpStatusCode.Forbidden),
+            (TokensPrueba.ParaServicio("ms02-conversacion", Audiencia), HttpStatusCode.Forbidden),
+        ];
+
+        foreach (var (token, esperado) in casos)
+        {
+            _api.Autenticar(token);
+            (await LeerRutaAsync(ruta)).StatusCode.Should().Be(esperado);
+        }
+    }
+
+    [Fact]
     public void Los_endpoints_coinciden_con_el_contrato() =>
         _api.Operaciones().Should().BeEquivalentTo(ContratoOpenApi.Operaciones(Audiencia));
 
@@ -186,6 +239,9 @@ public sealed class LeadsApiTests : IAsyncLifetime
         respuesta.StatusCode.Should().Be(HttpStatusCode.OK);
         return await respuesta.Content.ReadFromJsonAsync<JsonElement>(Cancelacion);
     }
+
+    private Task<HttpResponseMessage> LeerRutaAsync(string ruta) =>
+        _api.EnviarAsync(HttpMethod.Get, ruta, null, Cancelacion);
 
     private Task<HttpResponseMessage> EnviarAsync(object cuerpo) =>
         _api.EnviarAsync(HttpMethod.Post, Ruta, cuerpo, Cancelacion);

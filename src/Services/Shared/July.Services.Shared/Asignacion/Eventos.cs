@@ -9,3 +9,17 @@ public sealed record AsignacionAceptada(Guid IdLead, Guid IdConversacion, Guid I
 
     public override string ClaveEnrutamiento => Clave;
 }
+
+/// <summary>MS-12 asignó o reasignó el lead (pasos 15 y 19d).</summary>
+public sealed record AsesorAsignado(
+    Guid IdLead,
+    Guid IdAsesor,
+    Guid IdRegla,
+    DateTimeOffset FechaAsignacion,
+    DateTimeOffset VenceEn
+) : IntegrationEvent
+{
+    public const string Clave = "ms12.asesor-asignado";
+
+    public override string ClaveEnrutamiento => Clave;
+}

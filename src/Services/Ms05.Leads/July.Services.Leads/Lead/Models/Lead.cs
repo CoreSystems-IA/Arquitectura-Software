@@ -31,6 +31,18 @@ public sealed class Lead
 
     public DateTimeOffset FechaRegistro { get; private set; }
 
+    /// <summary>La calcula MS-11; aquí solo se guarda, con la regla que la dio.</summary>
+    public Prioridad? Prioridad { get; private set; }
+
+    public Guid? IdReglaPrioridad { get; private set; }
+
+    /// <summary>No está en DAT-02: con ella un evento de prioridad viejo no pisa uno nuevo.</summary>
+    public DateTimeOffset? PrioridadEn { get; private set; }
+
+    public Guid? IdAsesor { get; private set; }
+
+    public DateTimeOffset? FechaAsignacion { get; private set; }
+
     /// <summary>CLS-01 <c>registrar</c>: las referencias a otros servicios son su identificador (DAT-01 7.5).</summary>
     public static Lead Registrar(Guid idProspecto, Guid idConversacion, string linea, string necesidad)
     {
@@ -60,6 +72,30 @@ public sealed class Lead
             Estado = EstadoLead.Nuevo,
             FechaRegistro = DateTimeOffset.UtcNow,
         };
+    }
+
+    /// <summary>Lo que decidió MS-11. <c>false</c> si ya hay una decisión igual o más nueva.</summary>
+    public bool RegistrarPrioridad(Prioridad prioridad, Guid idRegla, DateTimeOffset calculadaEn)
+    {
+        if (calculadaEn <= PrioridadEn)
+        {
+            return false;
+        }
+
+        (Prioridad, IdReglaPrioridad, PrioridadEn) = (prioridad, idRegla, calculadaEn);
+        return true;
+    }
+
+    /// <summary>Lo que decidió MS-12; el cambio a ASIGNADO es de SCRUM-45. <c>false</c> si es más viejo.</summary>
+    public bool RegistrarAsesor(Guid idAsesor, DateTimeOffset fechaAsignacion)
+    {
+        if (fechaAsignacion <= FechaAsignacion)
+        {
+            return false;
+        }
+
+        (IdAsesor, FechaAsignacion) = (idAsesor, fechaAsignacion);
+        return true;
     }
 
     /// <summary>Flujo 2, paso 2: NUEVO pasa a EN_CAPTURA. <c>false</c> si ya estaba o iba más adelante.</summary>

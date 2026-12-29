@@ -1,0 +1,72 @@
+using July.BuildingBlocks.Core.Cqrs;
+using July.BuildingBlocks.Core.Results;
+using July.BuildingBlocks.Messaging.RabbitMQ;
+using July.BuildingBlocks.Persistence.Oracle;
+using July.Services.Shared.Asignacion;
+using July.Services.Shared.Entrega;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+
+namespace July.Services.Leads.Features.RegistrarDecision.V1;
+
+public sealed class PrioridadCalculadaConsumidor<TContexto>(
+    IServiceScopeFactory alcances,
+    ConexionRabbitMq conexion,
+    IOptions<OpcionesRabbitMq> opciones,
+    ILogger<PrioridadCalculadaConsumidor<TContexto>> registro
+) : IdempotentConsumer<PrioridadCalculada, TContexto>(alcances, conexion, opciones, registro)
+    where TContexto : JulyDbContext
+{
+    protected override string ClaveEnrutamiento => PrioridadCalculada.Clave;
+
+    protected override async Task ProcesarAsync(
+        PrioridadCalculada evento,
+        TContexto contexto,
+        IServiceProvider servicios,
+        CancellationToken cancelacion
+    ) =>
+        Comprobar(
+            await servicios
+                .GetRequiredService<ICommandHandler<RegistrarPrioridadComando, bool>>()
+                .HandleAsync(new(evento), cancelacion)
+                .ConfigureAwait(false)
+        );
+
+    /// <summary>La excepción manda el mensaje a la cola de fallidos.</summary>
+    private static void Comprobar(Result<bool> resultado)
+    {
+        if (resultado.Fallo)
+        {
+            throw new InvalidOperationException(resultado.Error.Codigo);
+        }
+    }
+}
+
+public sealed class AsesorAsignadoConsumidor<TContexto>(
+    IServiceScopeFactory alcances,
+    ConexionRabbitMq conexion,
+    IOptions<OpcionesRabbitMq> opciones,
+    ILogger<AsesorAsignadoConsumidor<TContexto>> registro
+) : IdempotentConsumer<AsesorAsignado, TContexto>(alcances, conexion, opciones, registro)
+    where TContexto : JulyDbContext
+{
+    protected override string ClaveEnrutamiento => AsesorAsignado.Clave;
+
+    protected override async Task ProcesarAsync(
+        AsesorAsignado evento,
+        TContexto contexto,
+        IServiceProvider servicios,
+        CancellationToken cancelacion
+    )
+    {
+        var resultado = await servicios
+            .GetRequiredService<ICommandHandler<RegistrarAsesorComando, bool>>()
+            .HandleAsync(new(evento), cancelacion)
+            .ConfigureAwait(false);
+        if (resultado.Fallo)
+        {
+            throw new InvalidOperationException(resultado.Error.Codigo);
+        }
+    }
+}

@@ -64,6 +64,10 @@
     <Project Path="src/Services/Ms10.Agenda/July.Services.Agenda/July.Services.Agenda.csproj" />
     <Project Path="src/Services/Ms10.Agenda/July.Services.Agenda.Api/July.Services.Agenda.Api.csproj" />
   </Folder>
+  <Folder Name="/src/Services/Ms11.Entrega/">
+    <Project Path="src/Services/Ms11.Entrega/July.Services.Entrega/July.Services.Entrega.csproj" />
+    <Project Path="src/Services/Ms11.Entrega/July.Services.Entrega.Api/July.Services.Entrega.Api.csproj" />
+  </Folder>
   <Folder Name="/src/Services/Ms14.Auditoria/">
     <Project Path="src/Services/Ms14.Auditoria/July.Services.Auditoria/July.Services.Auditoria.csproj" />
     <Project Path="src/Services/Ms14.Auditoria/July.Services.Auditoria.Api/July.Services.Auditoria.Api.csproj" />
@@ -148,6 +152,13 @@
     <Project Path="tests/Services/Ms10.Agenda/July.Services.Agenda.IntegrationTests/July.Services.Agenda.IntegrationTests.csproj" />
     <Project Path="tests/Services/Ms10.Agenda/July.Services.Agenda.TestShared/July.Services.Agenda.TestShared.csproj" />
     <Project Path="tests/Services/Ms10.Agenda/July.Services.Agenda.UnitTests/July.Services.Agenda.UnitTests.csproj" />
+  </Folder>
+  <Folder Name="/tests/Services/Ms11.Entrega/">
+    <Project Path="tests/Services/Ms11.Entrega/July.Services.Entrega.DependencyTests/July.Services.Entrega.DependencyTests.csproj" />
+    <Project Path="tests/Services/Ms11.Entrega/July.Services.Entrega.EndToEndTests/July.Services.Entrega.EndToEndTests.csproj" />
+    <Project Path="tests/Services/Ms11.Entrega/July.Services.Entrega.IntegrationTests/July.Services.Entrega.IntegrationTests.csproj" />
+    <Project Path="tests/Services/Ms11.Entrega/July.Services.Entrega.TestShared/July.Services.Entrega.TestShared.csproj" />
+    <Project Path="tests/Services/Ms11.Entrega/July.Services.Entrega.UnitTests/July.Services.Entrega.UnitTests.csproj" />
   </Folder>
   <Folder Name="/tests/Services/Ms14.Auditoria/">
     <Project Path="tests/Services/Ms14.Auditoria/July.Services.Auditoria.DependencyTests/July.Services.Auditoria.DependencyTests.csproj" />

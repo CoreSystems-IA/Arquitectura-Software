@@ -10,7 +10,10 @@ public sealed record LeadRegistrado(Guid IdLead, Guid IdProspecto, Guid IdConver
     public override string ClaveEnrutamiento => "ms05.lead-registrado";
 }
 
-/// <summary>Activa MS-11.</summary>
+/// <summary>
+/// Activa MS-11. Los campos opcionales son lo que MS-05 ya recibe de MS-09: la ficha no depende de que MS-06 lo
+/// haya guardado. Un mensaje anterior, sin ellos, se sigue leyendo.
+/// </summary>
 public sealed record LeadPrecalificado(
     Guid IdLead,
     Guid IdProspecto,
@@ -19,5 +22,21 @@ public sealed record LeadPrecalificado(
     ResultadoPrecalificacion Resultado
 ) : IntegrationEvent
 {
-    public override string ClaveEnrutamiento => "ms05.lead-precalificado";
+    public const string Clave = "ms05.lead-precalificado";
+
+    public Guid? IdSolicitud { get; init; }
+
+    public Guid? IdSimulacion { get; init; }
+
+    public decimal? CapacidadPago { get; init; }
+
+    public bool? ResultadoCondicionado { get; init; }
+
+    public IReadOnlyList<string>? Factores { get; init; }
+
+    public string? NumeroCasoRevision { get; init; }
+
+    public string? VersionReglas { get; init; }
+
+    public override string ClaveEnrutamiento => Clave;
 }

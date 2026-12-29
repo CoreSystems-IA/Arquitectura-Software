@@ -1,0 +1,129 @@
+# Propuesta para Arquitectura (SCRUM-28). Operaciones del panel: JWT interno con roles y sub del colaborador.
+openapi: 3.1.0
+info:
+  title: July · MS-11 Entrega de oportunidades
+  version: 0.1.0
+security:
+  - jwtInterno: []
+paths:
+  /v1/reglas-prioridad:
+    post:
+      summary: Publica los criterios de prioridad (rol JEFE_COMERCIAL); los anteriores dejan de estar vigentes.
+      description: >-
+        Repetir idRegla con los mismos valores devuelve la publicada. No recalcula los leads ya priorizados.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [idRegla, parametros]
+              properties:
+                idRegla: { type: string, format: uuid }
+                parametros: { $ref: '#/components/schemas/Criterios' }
+      responses:
+        '200':
+          description: La regla publicada.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Regla' }
+        '400': { $ref: '../comun/errores.yaml#/components/responses/Validacion' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '409': { $ref: '../comun/errores.yaml#/components/responses/Conflicto' }
+  /v1/reglas-prioridad/vigente:
+    get:
+      summary: consultarPublicacion(PRIORIDAD) (flujo 3, pasos 1 y 2). JEFE_COMERCIAL, ADMINISTRADOR o ms12.
+      responses:
+        '200':
+          description: La regla vigente.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Regla' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+  /v1/fichas/{idLead}:
+    parameters:
+      - name: idLead
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      summary: La ficha del lead (rol JEFE_COMERCIAL, o ASESOR si es el asignado).
+      description: Lleva la identidad. El historial es de MS-02 y lo une el BFF con idConversacion.
+      responses:
+        '200':
+          description: La ficha armada.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Ficha' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+components:
+  securitySchemes:
+    jwtInterno: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    Criterios:
+      type: object
+      required: [caliente, tibio, maxReactivaciones]
+      additionalProperties: false
+      description: >-
+        Una condición es una lista por comas de APTO, NO_APTO o A_REVISAR, cada uno con +CITA opcional. Se evalúa
+        caliente, luego tibio; el resto es frío.
+      properties:
+        caliente: { type: string, maxLength: 200 }
+        tibio: { type: string, maxLength: 200 }
+        maxReactivaciones: { type: string, pattern: '^([0-9]|10)$' }
+    Regla:
+      type: object
+      required: [idRegla, version, vigente, parametros, publicadoEn]
+      properties:
+        idRegla: { type: string, format: uuid }
+        version: { type: string }
+        vigente: { type: boolean }
+        parametros: { $ref: '#/components/schemas/Criterios' }
+        publicadoEn: { type: string, format: date-time }
+    Ficha:
+      type: object
+      required: [idLead, idProspecto, idConversacion, factores, datosFaltantes, generadaEn]
+      properties:
+        idLead: { type: string, format: uuid }
+        numeroSeguimiento: { type: [string, 'null'] }
+        idProspecto: { type: string, format: uuid }
+        idConversacion: { type: string, format: uuid }
+        linea: { type: [string, 'null'] }
+        necesidad: { type: [string, 'null'] }
+        prioridad: { type: [string, 'null'], enum: [CALIENTE, TIBIO, FRIO, null] }
+        idReglaPrioridad: { type: [string, 'null'], format: uuid }
+        nombres: { type: [string, 'null'] }
+        cedula: { type: [string, 'null'] }
+        telefono: { type: [string, 'null'] }
+        correo: { type: [string, 'null'] }
+        condicionSocio: { type: [string, 'null'], enum: [SOCIO, NO_SOCIO, POR_VERIFICAR, null] }
+        edad: { type: [integer, 'null'] }
+        actividadRegistrada: { type: [string, 'null'] }
+        monto: { type: [number, 'null'] }
+        plazo: { type: [integer, 'null'] }
+        destino: { type: [string, 'null'] }
+        ingresosMensuales: { type: [number, 'null'] }
+        ingresosOrigen: { type: [string, 'null'] }
+        actividadEconomica: { type: [string, 'null'] }
+        actividadOrigen: { type: [string, 'null'] }
+        resultado: { type: [string, 'null'], enum: [APTO, NO_APTO, A_REVISAR, null] }
+        capacidadPago: { type: [number, 'null'] }
+        resultadoCondicionado: { type: [boolean, 'null'] }
+        factores: { type: array, items: { type: string } }
+        numeroCasoRevision: { type: [string, 'null'] }
+        versionReglas: { type: [string, 'null'] }
+        versionLinea: { type: [string, 'null'] }
+        tasa: { type: [number, 'null'] }
+        cuotaMensual: { type: [number, 'null'] }
+        totalPagar: { type: [number, 'null'] }
+        idCita: { type: [string, 'null'], format: uuid }
+        agencia: { type: [string, 'null'] }
+        fechaCita: { type: [string, 'null'], format: date-time }
+        datosFaltantes: { type: array, items: { type: string, enum: [nombres, cedula, telefono, correo, simulacion] } }
+        idAsesor: { type: [string, 'null'], format: uuid }
+        generadaEn: { type: string, format: date-time }

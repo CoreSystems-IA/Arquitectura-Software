@@ -6,13 +6,16 @@ using July.BuildingBlocks.Security.Jwt;
 using July.Services.Leads.Contracts;
 using July.Services.Leads.Data;
 using July.Services.Leads.Dtos.V1;
+using July.Services.Leads.Features.ConsultarLeads.V1;
 using July.Services.Leads.Features.ElegirLinea.V1;
 using July.Services.Leads.Features.IniciarCaptura.V1;
 using July.Services.Leads.Features.PrecalificarLead.V1;
+using July.Services.Leads.Features.RegistrarDecision.V1;
 using July.Services.Leads.Features.RegistrarLead.V1;
 using July.Services.Leads.Shared.Clients;
 using July.Services.Leads.Shared.Data;
 using July.Services.Shared.Recursos;
+using July.Services.Shared.Seguridad;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
@@ -37,6 +40,8 @@ public static class LeadsExtensions
         });
         builder.Services.AddJulyMensajeria<LeadsDbContext>(configuracion);
         builder.Services.AddHostedService<PrecalificacionEmitidaConsumidor<LeadsDbContext>>();
+        builder.Services.AddHostedService<PrioridadCalculadaConsumidor<LeadsDbContext>>();
+        builder.Services.AddHostedService<AsesorAsignadoConsumidor<LeadsDbContext>>();
         builder.Services.AddJulyJwtInterno(configuracion);
         return builder;
     }
@@ -48,6 +53,10 @@ public static class LeadsExtensions
         servicios.AddScoped<ICommandHandler<PrecalificarLeadComando, bool>, PrecalificarLeadManejador>();
         servicios.AddScoped<ICommandHandler<IniciarCapturaComando, LeadDto>, IniciarCapturaManejador>();
         servicios.AddScoped<ICommandHandler<ElegirLineaComando, LeadDto>, ElegirLineaManejador>();
+        servicios.AddScoped<ICommandHandler<RegistrarPrioridadComando, bool>, RegistrarPrioridadManejador>();
+        servicios.AddScoped<ICommandHandler<RegistrarAsesorComando, bool>, RegistrarAsesorManejador>();
+        servicios.AddScoped<IQueryHandler<ObtenerLeadConsulta, LeadDetalleDto>, ObtenerLeadManejador>();
+        servicios.AddScoped<IQueryHandler<ListarLeadsConsulta, IReadOnlyList<LeadDetalleDto>>, ListarLeadsManejador>();
         servicios.AddSingleton<IValidator<ElegirLineaPeticion>, ElegirLineaValidador>();
         servicios.AddSingleton<IValidator<RegistrarLeadComando>, RegistrarLeadValidador>();
         return servicios;
@@ -59,6 +68,20 @@ public static class LeadsExtensions
         rutas.MapRegistrarLead().RequireAuthorization(conversacion);
         rutas.MapIniciarCaptura().RequireAuthorization(conversacion);
         rutas.MapElegirLinea().RequireAuthorization(conversacion);
+        rutas
+            .MapObtenerLead()
+            .RequireAuthorization(
+                PoliticasJuly.ServiciosORol(
+                    [
+                        NombresRecursos.Servicios.Ms11Entrega,
+                        NombresRecursos.Servicios.Ms12Asignacion,
+                        NombresRecursos.Servicios.BffPanel,
+                    ],
+                    RolesPanel.Asesor,
+                    RolesPanel.JefeComercial
+                )
+            );
+        rutas.MapListarLeads().RequireAuthorization(p => p.RequireRole(RolesPanel.Asesor, RolesPanel.JefeComercial));
         return rutas;
     }
 }

@@ -1,14 +1,19 @@
 using System.Text.Json;
 using July.BuildingBlocks.Core.Results;
 using July.Services.Leads.Dtos.V1;
+using July.Services.Leads.Features.ConsultarLeads.V1;
 using July.Services.Leads.Features.ElegirLinea.V1;
 using July.Services.Leads.Features.IniciarCaptura.V1;
 using July.Services.Leads.Features.PrecalificarLead.V1;
+using July.Services.Leads.Features.RegistrarDecision.V1;
 using July.Services.Leads.Features.RegistrarLead.V1;
 using July.Services.Leads.Models;
 using July.Services.Leads.TestShared;
+using July.Services.Shared.Asignacion;
+using July.Services.Shared.Entrega;
 using July.Services.Shared.Enumeraciones;
 using July.Services.Shared.Leads;
+using July.Services.Shared.Precalificacion;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace July.Services.Leads.UnitTests;
@@ -247,6 +252,81 @@ public class ManejadoresTests
         );
 
         resultado.Errors.Select(e => e.PropertyName).Should().BeEquivalentTo(campo is null ? [] : new[] { campo });
+    }
+
+    [Fact]
+    public async Task La_precalificacion_pasa_a_LeadPrecalificado_lo_que_dio_MS09()
+    {
+        var lead = Datos.Lead();
+        _repositorio.Leads.Add(lead);
+        var detalle = new PrecalificacionEmitida(lead.IdLead, Guid.NewGuid(), ResultadoPrecalificacion.ARevisar, "v4")
+        {
+            IdSimulacion = Guid.NewGuid(),
+            CapacidadPago = 210m,
+            ResultadoCondicionado = true,
+            Factores = ["Uno"],
+            NumeroCasoRevision = "REV-1",
+        };
+
+        await new PrecalificarLeadManejador(
+            _repositorio,
+            _publicador,
+            NullLogger<PrecalificarLeadManejador>.Instance
+        ).HandleAsync(new(lead.IdLead, detalle.Resultado, detalle), Cancelacion);
+
+        var evento = (LeadPrecalificado)_publicador.Eventos.Single();
+        (evento.IdSolicitud, evento.IdSimulacion, evento.CapacidadPago, evento.ResultadoCondicionado)
+            .Should()
+            .Be((detalle.IdSolicitud, detalle.IdSimulacion, 210m, true));
+        (evento.NumeroCasoRevision, evento.VersionReglas).Should().Be(("REV-1", "v4"));
+        evento.Factores.Should().Equal("Uno");
+    }
+
+    [Fact]
+    public async Task Las_decisiones_de_MS11_y_MS12_se_guardan_en_el_lead()
+    {
+        var lead = Datos.Lead();
+        _repositorio.Leads.Add(lead);
+        var prioridad = new RegistrarPrioridadManejador(_repositorio);
+        var asesor = new RegistrarAsesorManejador(_repositorio);
+        var evento = new PrioridadCalculada(lead.IdLead, Prioridad.Tibio, Guid.NewGuid());
+        var asignado = new AsesorAsignado(
+            lead.IdLead,
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            evento.OcurridoEn,
+            evento.OcurridoEn
+        );
+
+        (await prioridad.HandleAsync(new(evento), Cancelacion)).Valor.Should().BeTrue();
+        (await prioridad.HandleAsync(new(evento), Cancelacion)).Valor.Should().BeFalse();
+        (await asesor.HandleAsync(new(asignado), Cancelacion)).Valor.Should().BeTrue();
+        (await prioridad.HandleAsync(new(evento with { IdLead = Guid.NewGuid() }), Cancelacion))
+            .Fallo.Should()
+            .BeTrue();
+        (await asesor.HandleAsync(new(asignado with { IdLead = Guid.NewGuid() }), Cancelacion)).Fallo.Should().BeTrue();
+
+        (lead.Prioridad, lead.IdAsesor).Should().Be((Prioridad.Tibio, (Guid?)asignado.IdAsesor));
+    }
+
+    [Fact]
+    public async Task Las_consultas_limitan_al_asesor_y_paginan_de_100_en_100()
+    {
+        var asesor = Guid.NewGuid();
+        var leads = Enumerable.Range(0, 101).Select(_ => Datos.Lead()).ToList();
+        leads[0].RegistrarAsesor(asesor, DateTimeOffset.UtcNow);
+        _repositorio.Leads.AddRange(leads);
+        var obtener = new ObtenerLeadManejador(_repositorio);
+
+        var pagina = await new ListarLeadsManejador(_repositorio).HandleAsync(new(null, null, null), Cancelacion);
+        var suyos = await new ListarLeadsManejador(_repositorio).HandleAsync(new(null, asesor, null), Cancelacion);
+
+        pagina.Valor.Should().HaveCount(100);
+        suyos.Valor.Should().ContainSingle();
+        (await obtener.HandleAsync(new(leads[0].IdLead, asesor), Cancelacion)).Exito.Should().BeTrue();
+        (await obtener.HandleAsync(new(leads[1].IdLead, asesor), Cancelacion)).Fallo.Should().BeTrue();
+        (await obtener.HandleAsync(new(leads[1].IdLead, null), Cancelacion)).Exito.Should().BeTrue();
+        (await obtener.HandleAsync(new(Guid.NewGuid(), null), Cancelacion)).Fallo.Should().BeTrue();
     }
 
     private static RegistrarLeadComando Comando() => new(Guid.NewGuid(), Guid.NewGuid(), Datos.Linea, Datos.Necesidad);

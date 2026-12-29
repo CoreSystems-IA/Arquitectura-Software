@@ -10,6 +10,8 @@ using July.Services.Leads.Models;
 using July.Services.Leads.Shared.Data;
 using July.Services.Leads.Shared.Extensions;
 using July.Services.Leads.TestShared;
+using July.Services.Shared.Asignacion;
+using July.Services.Shared.Entrega;
 using July.Services.Shared.Enumeraciones;
 using July.Services.Shared.Precalificacion;
 using Microsoft.EntityFrameworkCore;
@@ -74,7 +76,7 @@ public sealed class LeadsIntegracionTests(OracleFixture oracle, RabbitMqFixture 
             await EscucharAsync(canal, "prueba.precalificado", "july.eventos", "ms05.lead-precalificado");
         });
         await _host.StartAsync(Cancelacion);
-        await EsperarAsync(ConsumidorListoAsync);
+        await EsperarAsync(() => ConsumidorListoAsync());
     }
 
     public async ValueTask DisposeAsync()
@@ -149,6 +151,7 @@ public sealed class LeadsIntegracionTests(OracleFixture oracle, RabbitMqFixture 
     [Theory]
     [InlineData("ESTADO = 'OTRO'", "CK_LEAD_ESTADO")]
     [InlineData("NECESIDAD = NULL", "NECESIDAD")]
+    [InlineData("PRIORIDAD = 'CALIENTE'", "CK_LEAD_PRIORIDAD")]
     public async Task Las_restricciones_de_DAT_02_se_aplican(string cambio, string restriccion)
     {
         var lead = Datos.Lead();
@@ -330,6 +333,36 @@ public sealed class LeadsIntegracionTests(OracleFixture oracle, RabbitMqFixture 
         (await ConsultarAsync(c => c.Inbox.AnyAsync(m => m.EventoId == evento.Id, Cancelacion))).Should().BeFalse();
     }
 
+    [Fact]
+    public async Task PrioridadCalculada_y_AsesorAsignado_por_el_broker_quedan_en_el_lead()
+    {
+        var lead = Datos.Lead();
+        await GuardarAsync(lead);
+        var ahora = DateTimeOffset.UtcNow;
+        var asesor = Guid.NewGuid();
+        var nueva = new PrioridadCalculada(lead.IdLead, Prioridad.Caliente, Guid.NewGuid()) { OcurridoEn = ahora };
+        var vieja = new PrioridadCalculada(lead.IdLead, Prioridad.Frio, Guid.NewGuid())
+        {
+            OcurridoEn = ahora.AddMinutes(-1),
+        };
+        await EsperarAsync(() => ConsumidorListoAsync("ms05-leads.ms11.prioridad-calculada"));
+        await EsperarAsync(() => ConsumidorListoAsync("ms05-leads.ms12.asesor-asignado"));
+
+        await PublicarEventoAsync(nueva);
+        await PublicarEventoAsync(vieja);
+        await PublicarEventoAsync(new AsesorAsignado(lead.IdLead, asesor, Guid.NewGuid(), ahora, ahora.AddHours(1)));
+
+        await EsperarAsync(async () =>
+            await ConsultarAsync(c => c.Inbox.AnyAsync(m => m.EventoId == vieja.Id, Cancelacion))
+        );
+        await EsperarAsync(async () => (await LeerAsync(lead.IdLead)).IdAsesor == asesor);
+        var leido = await LeerAsync(lead.IdLead);
+        (leido.Prioridad, leido.IdReglaPrioridad).Should().Be((Prioridad.Caliente, (Guid?)nueva.IdRegla));
+        var listados = await ConRepositorioAsync(r => r.ListarAsync(EstadoLead.Nuevo, asesor, null, 10, Cancelacion));
+        listados.Should().ContainSingle().Which.IdLead.Should().Be(lead.IdLead);
+        (await ConRepositorioAsync(r => r.ListarAsync(null, asesor, lead.IdLead, 10, Cancelacion))).Should().BeEmpty();
+    }
+
     private static PrecalificacionEmitida Precalificacion(Guid idLead) =>
         new(idLead, Guid.NewGuid(), ResultadoPrecalificacion.Apto, "1");
 
@@ -372,6 +405,21 @@ public sealed class LeadsIntegracionTests(OracleFixture oracle, RabbitMqFixture 
         return recibido;
     }
 
+    private async Task<Lead> LeerAsync(Guid idLead) =>
+        (await ConRepositorioAsync(r => r.ObtenerAsync(idLead, Cancelacion)))!;
+
+    private Task PublicarEventoAsync(IntegrationEvent evento) =>
+        ConCanalAsync(async canal =>
+            await canal.BasicPublishAsync(
+                "july.eventos",
+                evento.ClaveEnrutamiento,
+                mandatory: true,
+                new BasicProperties { MessageId = evento.Id.ToString() },
+                JsonSerializer.SerializeToUtf8Bytes(evento, evento.GetType(), Json),
+                Cancelacion
+            )
+        );
+
     private Task PublicarAsync(PrecalificacionEmitida evento) =>
         PublicarAsync(JsonSerializer.Serialize(evento, Json), evento.Id);
 
@@ -395,13 +443,13 @@ public sealed class LeadsIntegracionTests(OracleFixture oracle, RabbitMqFixture 
         await accion(canal);
     }
 
-    private async Task<bool> ConsumidorListoAsync()
+    private async Task<bool> ConsumidorListoAsync(string cola = Cola)
     {
         var consumidores = 0u;
         try
         {
             await ConCanalAsync(async canal =>
-                consumidores = (await canal.QueueDeclarePassiveAsync(Cola)).ConsumerCount
+                consumidores = (await canal.QueueDeclarePassiveAsync(cola)).ConsumerCount
             );
         }
         catch (RabbitMQ.Client.Exceptions.OperationInterruptedException)
@@ -496,6 +544,14 @@ public sealed class LeadsIntegracionTests(OracleFixture oracle, RabbitMqFixture 
 
             return lead;
         }
+
+        public Task<IReadOnlyList<Lead>> ListarAsync(
+            EstadoLead? estado,
+            Guid? idAsesor,
+            Guid? despuesDe,
+            int maximo,
+            CancellationToken cancelacion
+        ) => real.ListarAsync(estado, idAsesor, despuesDe, maximo, cancelacion);
 
         public void Agregar(Lead lead)
         {

@@ -133,4 +133,23 @@ public class LeadTests
         typeof(Lead).GetConstructors().Should().BeEmpty();
         typeof(Lead).GetFields().Should().AllSatisfy(f => f.IsLiteral.Should().BeTrue());
     }
+
+    [Fact]
+    public void La_prioridad_y_el_asesor_no_retroceden_con_un_evento_viejo_o_repetido()
+    {
+        var lead = Datos.Lead();
+        var ahora = DateTimeOffset.UtcNow;
+        var regla = Guid.NewGuid();
+        var asesor = Guid.NewGuid();
+
+        lead.RegistrarPrioridad(Prioridad.Caliente, regla, ahora).Should().BeTrue();
+        lead.RegistrarPrioridad(Prioridad.Frio, regla, ahora).Should().BeFalse();
+        lead.RegistrarPrioridad(Prioridad.Frio, regla, ahora.AddSeconds(-1)).Should().BeFalse();
+        lead.RegistrarAsesor(asesor, ahora).Should().BeTrue();
+        lead.RegistrarAsesor(Guid.NewGuid(), ahora.AddSeconds(-1)).Should().BeFalse();
+
+        (lead.Prioridad, lead.IdReglaPrioridad, lead.IdAsesor)
+            .Should()
+            .Be((Prioridad.Caliente, (Guid?)regla, (Guid?)asesor));
+    }
 }

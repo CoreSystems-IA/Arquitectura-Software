@@ -98,9 +98,18 @@ namespace July.Services.Leads.Shared.Data.Migrations
                         .HasColumnType("VARCHAR2(20)")
                         .HasColumnName("ESTADO");
 
+                    b.Property<DateTimeOffset?>("FechaAsignacion")
+                        .IsConcurrencyToken()
+                        .HasColumnType("TIMESTAMP(7) WITH TIME ZONE")
+                        .HasColumnName("FECHA_ASIGNACION");
+
                     b.Property<DateTimeOffset>("FechaRegistro")
                         .HasColumnType("TIMESTAMP(7) WITH TIME ZONE")
                         .HasColumnName("FECHA_REGISTRO");
+
+                    b.Property<Guid?>("IdAsesor")
+                        .HasColumnType("RAW(16)")
+                        .HasColumnName("ID_ASESOR");
 
                     b.Property<Guid>("IdConversacion")
                         .HasColumnType("RAW(16)")
@@ -109,6 +118,10 @@ namespace July.Services.Leads.Shared.Data.Migrations
                     b.Property<Guid>("IdProspecto")
                         .HasColumnType("RAW(16)")
                         .HasColumnName("ID_PROSPECTO");
+
+                    b.Property<Guid?>("IdReglaPrioridad")
+                        .HasColumnType("RAW(16)")
+                        .HasColumnName("ID_REGLA_PRIORIDAD");
 
                     b.Property<string>("LineaCodigo")
                         .IsRequired()
@@ -128,10 +141,24 @@ namespace July.Services.Leads.Shared.Data.Migrations
                         .HasColumnType("VARCHAR2(20)")
                         .HasColumnName("NUMERO_SEGUIMIENTO");
 
+                    b.Property<string>("Prioridad")
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("VARCHAR2(10)")
+                        .HasColumnName("PRIORIDAD");
+
+                    b.Property<DateTimeOffset?>("PrioridadEn")
+                        .IsConcurrencyToken()
+                        .HasColumnType("TIMESTAMP(7) WITH TIME ZONE")
+                        .HasColumnName("PRIORIDAD_EN");
+
                     b.HasKey("IdLead");
 
                     b.HasIndex("Estado")
                         .HasDatabaseName("IX_LEAD_ESTADO");
+
+                    b.HasIndex("IdAsesor")
+                        .HasDatabaseName("IX_LEAD_ASESOR");
 
                     b.HasIndex("IdConversacion")
                         .IsUnique()
@@ -147,6 +174,10 @@ namespace July.Services.Leads.Shared.Data.Migrations
                     b.ToTable("LEAD", "MS05", t =>
                         {
                             t.HasCheckConstraint("CK_LEAD_ESTADO", "ESTADO IN (''NUEVO'', ''EN_CAPTURA'', ''PRECALIFICADO'', ''ASIGNADO'', ''EN_GESTION'', ''DESEMBOLSADO'', ''PERDIDO'')");
+
+                            t.HasCheckConstraint("CK_LEAD_PRIORIDAD", "(PRIORIDAD IS NULL AND ID_REGLA_PRIORIDAD IS NULL) OR (PRIORIDAD IS NOT NULL AND ID_REGLA_PRIORIDAD IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_LEAD_PRIORIDAD_VALOR", "PRIORIDAD IN (''CALIENTE'', ''TIBIO'', ''FRIO'')");
                         });
                 });
 #pragma warning restore 612, 618

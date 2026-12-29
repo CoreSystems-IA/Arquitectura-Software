@@ -4,12 +4,17 @@ using July.BuildingBlocks.Core.Results;
 using July.Services.Leads.Contracts;
 using July.Services.Shared.Enumeraciones;
 using July.Services.Shared.Leads;
+using July.Services.Shared.Precalificacion;
 using Microsoft.Extensions.Logging;
 
 namespace July.Services.Leads.Features.PrecalificarLead.V1;
 
 /// <summary>Devuelve <c>false</c> si el lead ya había pasado de la precalificación.</summary>
-public sealed record PrecalificarLeadComando(Guid IdLead, ResultadoPrecalificacion Resultado) : ICommand<bool>;
+public sealed record PrecalificarLeadComando(
+    Guid IdLead,
+    ResultadoPrecalificacion Resultado,
+    PrecalificacionEmitida? Detalle = null
+) : ICommand<bool>;
 
 /// <summary>
 /// CU-08 flujo 2, paso 68. No guarda: el consumidor guarda el estado, el outbox y el inbox en una sola
@@ -45,7 +50,16 @@ public sealed partial class PrecalificarLeadManejador(
                     lead.IdConversacion,
                     lead.LineaCodigo,
                     comando.Resultado
-                ),
+                )
+                {
+                    IdSolicitud = comando.Detalle?.IdSolicitud,
+                    IdSimulacion = comando.Detalle?.IdSimulacion,
+                    CapacidadPago = comando.Detalle?.CapacidadPago,
+                    ResultadoCondicionado = comando.Detalle?.ResultadoCondicionado,
+                    Factores = comando.Detalle?.Factores,
+                    NumeroCasoRevision = comando.Detalle?.NumeroCasoRevision,
+                    VersionReglas = comando.Detalle?.VersionReglas,
+                },
                 cancelacion
             )
             .ConfigureAwait(false);

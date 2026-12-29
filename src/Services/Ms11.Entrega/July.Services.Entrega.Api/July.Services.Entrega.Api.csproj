@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- Host de MS-11: solo compone. -->
+  <ItemGroup>
+    <ProjectReference Include="..\July.Services.Entrega\July.Services.Entrega.csproj" />
+  </ItemGroup>
+</Project>
