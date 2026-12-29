@@ -318,6 +318,8 @@ public sealed class ProspectosDoble : IProspectos
 
     public string? Telefono { get; set; } = Datos.Telefono;
 
+    public bool Consentimiento { get; set; } = true;
+
     public Task<ProspectoRespuesta> CrearAsync(
         Guid idProspecto,
         TipoCanal canal,
@@ -346,7 +348,8 @@ public sealed class ProspectosDoble : IProspectos
                 Identidad.GetValueOrDefault(CampoSolicitud.Nombres),
                 Identidad.GetValueOrDefault(CampoSolicitud.Cedula),
                 Identidad.GetValueOrDefault(CampoSolicitud.Correo),
-                Condicion
+                Condicion,
+                Consentimiento
             )
         );
     }
@@ -416,6 +419,10 @@ public sealed class LeadsDoble : ILeads
     public static readonly Guid IdLead = new("77777777-7777-7777-7777-777777777777");
 
     public List<Guid> Capturas { get; } = [];
+
+    public Dictionary<Guid, LeadLeido> Leidos { get; } = [];
+
+    public Task<LeadLeido> ObtenerAsync(Guid idLead, CancellationToken cancelacion) => Task.FromResult(Leidos[idLead]);
 
     public Task IniciarCapturaAsync(Guid idLead, CancellationToken cancelacion)
     {

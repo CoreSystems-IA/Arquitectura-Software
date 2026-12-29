@@ -63,7 +63,7 @@ paths:
     parameters:
       - $ref: '#/components/parameters/Id'
     get:
-      summary: Todo el lead (azp ms11-entrega, ms12-asignacion o bff-panel; rol JEFE_COMERCIAL, o ASESOR si es suyo).
+      summary: Todo el lead (azp ms02-conversacion, ms11-entrega, ms12-asignacion o bff-panel; rol JEFE_COMERCIAL, o ASESOR si es suyo).
       responses:
         '200':
           description: El lead.

@@ -12,6 +12,7 @@ using July.Services.Entrega.Shared.Data;
 using July.Services.Entrega.Shared.Extensions;
 using July.Services.Entrega.TestShared;
 using July.Services.Shared.Agenda;
+using July.Services.Shared.Asignacion;
 using July.Services.Shared.Enumeraciones;
 using July.Services.Shared.Prospectos;
 using Microsoft.EntityFrameworkCore;
@@ -255,6 +256,26 @@ public sealed class EntregaIntegracionTests(OracleFixture oracle, RabbitMqFixtur
         (await contexto.Fichas.AsNoTracking().SingleAsync(f => f.IdLead == evento.IdLead, Cancelacion))
             .Cedula.Should()
             .BeNull();
+    }
+
+    [Fact]
+    public async Task La_confirmacion_y_las_reactivaciones_agotadas_llegan_por_el_broker_a_la_ficha()
+    {
+        await _host.StartAsync(Cancelacion);
+        var lead = Guid.NewGuid();
+        await EsperarAsync(() => ConsumidorListoAsync("ms11-entrega.ms10.cita-confirmada"));
+        await EsperarAsync(() => ConsumidorListoAsync($"ms11-entrega.{ReactivacionesAgotadas.Clave}"));
+
+        await PublicarEventoAsync(new CitaConfirmada(Guid.NewGuid(), lead, "LOJA", DateTimeOffset.UtcNow.AddDays(1)));
+        await PublicarEventoAsync(new ReactivacionesAgotadas(lead, null));
+
+        await EsperarAsync(async () =>
+        {
+            await using var alcance = _host.Services.CreateAsyncScope();
+            var contexto = alcance.ServiceProvider.GetRequiredService<EntregaDbContext>();
+            var ficha = await contexto.Fichas.AsNoTracking().SingleOrDefaultAsync(f => f.IdLead == lead, Cancelacion);
+            return ficha is { CitaConfirmadaEn: not null, ReactivacionesAgotadasEn: not null };
+        });
     }
 
     private static async Task EsperarAsync(Func<Task<bool>> condicion)

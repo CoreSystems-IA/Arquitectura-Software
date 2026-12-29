@@ -40,3 +40,27 @@ public sealed record LeadPrecalificado(
 
     public override string ClaveEnrutamiento => Clave;
 }
+
+/// <summary>MS-05 guardó el asesor que decidió MS-12 (paso 15 o 19d).</summary>
+public sealed record LeadAsignado(
+    Guid IdLead,
+    Guid IdProspecto,
+    Guid IdConversacion,
+    Guid IdAsesor,
+    Guid IdRegla,
+    DateTimeOffset FechaAsignacion
+) : IntegrationEvent
+{
+    public const string Clave = "ms05.lead-asignado";
+
+    public override string ClaveEnrutamiento => Clave;
+}
+
+/// <summary>El lead terminó como DESEMBOLSADO o PERDIDO (paso 51). Lo publicará MS-05 en SCRUM-46.</summary>
+public sealed record LeadCerrado(Guid IdLead, Guid IdConversacion, Guid IdProspecto, Guid IdAsesor, EstadoLead Estado)
+    : IntegrationEvent
+{
+    public const string Clave = "ms05.lead-cerrado";
+
+    public override string ClaveEnrutamiento => Clave;
+}

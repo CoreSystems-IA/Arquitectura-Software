@@ -175,7 +175,7 @@ public sealed class LeadsApiTests : IAsyncLifetime
     {
         var asesor = Guid.NewGuid();
         var suyo = Datos.Lead();
-        suyo.RegistrarAsesor(asesor, DateTimeOffset.UtcNow);
+        suyo.RegistrarAsesor(asesor, Guid.NewGuid(), DateTimeOffset.UtcNow);
         suyo.RegistrarPrioridad(Prioridad.Caliente, Guid.NewGuid(), DateTimeOffset.UtcNow);
         var ajeno = Datos.Lead();
         _repositorio.Leads.AddRange([suyo, ajeno]);
@@ -184,7 +184,7 @@ public sealed class LeadsApiTests : IAsyncLifetime
         var porServicio = await LeerAsync(await LeerRutaAsync($"{Ruta}/{ajeno.IdLead}"));
         _api.Autenticar(TokensPrueba.Para(RolColaborador.JefeComercial, Audiencia));
         var todos = await LeerAsync(await LeerRutaAsync(Ruta));
-        var delAsesor = await LeerAsync(await LeerRutaAsync($"{Ruta}?asesor={asesor}&estado=NUEVO"));
+        var delAsesor = await LeerAsync(await LeerRutaAsync($"{Ruta}?asesor={asesor}&estado=ASIGNADO"));
         var siguientes = await LeerAsync(await LeerRutaAsync($"{Ruta}?despuesDe={todos[0].GetProperty("idLead")}"));
         var estadoRaro = await LeerRutaAsync($"{Ruta}?estado=OTRO");
         _api.Autenticar(TokensPrueba.Para(RolColaborador.Asesor, Audiencia, sujeto: asesor.ToString()));
@@ -211,7 +211,7 @@ public sealed class LeadsApiTests : IAsyncLifetime
         [
             (null, HttpStatusCode.Unauthorized),
             (TokensPrueba.Para(RolColaborador.Administrador, Audiencia), HttpStatusCode.Forbidden),
-            (TokensPrueba.ParaServicio("ms02-conversacion", Audiencia), HttpStatusCode.Forbidden),
+            (TokensPrueba.ParaServicio("ms10-agenda", Audiencia), HttpStatusCode.Forbidden),
         ];
 
         foreach (var (token, esperado) in casos)

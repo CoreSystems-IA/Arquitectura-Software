@@ -88,3 +88,25 @@ public sealed class ConsentimientoRetiradoConsumidor<TContexto>(
 {
     protected override string ClaveEnrutamiento => "ms04.consentimiento-retirado";
 }
+
+public sealed class CitaConfirmadaConsumidor<TContexto>(
+    IServiceScopeFactory alcances,
+    ConexionRabbitMq conexion,
+    IOptions<OpcionesRabbitMq> opciones,
+    ILogger<CitaConfirmadaConsumidor<TContexto>> registro
+) : ConsumidorFicha<CitaConfirmada, TContexto>(alcances, conexion, opciones, registro)
+    where TContexto : JulyDbContext
+{
+    protected override string ClaveEnrutamiento => "ms10.cita-confirmada";
+}
+
+public sealed class ReactivacionesAgotadasConsumidor<TContexto>(
+    IServiceScopeFactory alcances,
+    ConexionRabbitMq conexion,
+    IOptions<OpcionesRabbitMq> opciones,
+    ILogger<ReactivacionesAgotadasConsumidor<TContexto>> registro
+) : ConsumidorFicha<ReactivacionesAgotadas, TContexto>(alcances, conexion, opciones, registro)
+    where TContexto : JulyDbContext
+{
+    protected override string ClaveEnrutamiento => ReactivacionesAgotadas.Clave;
+}

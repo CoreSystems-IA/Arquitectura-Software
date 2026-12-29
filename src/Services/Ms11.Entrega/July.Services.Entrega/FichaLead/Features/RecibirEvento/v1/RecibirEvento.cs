@@ -42,6 +42,8 @@ public sealed class RecibirEventoManejador(IFichaRepositorio fichas, TimeProvide
                 f.RegistrarCita(e.IdCita, e.Agencia, e.FechaHora, e.OcurridoEn, ahora)
             ),
             AsesorAsignado e => (e.IdLead, f => f.RegistrarAsesor(e.IdAsesor, e.FechaAsignacion)),
+            CitaConfirmada e => (e.IdLead, f => f.ConfirmarCita(e.OcurridoEn, ahora)),
+            ReactivacionesAgotadas e => (e.IdLead, f => f.AgotarReactivaciones(e.OcurridoEn, ahora)),
             _ => throw new InvalidOperationException("Evento no esperado."),
         };
 

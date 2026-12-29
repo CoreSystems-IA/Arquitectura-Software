@@ -370,6 +370,43 @@ public static class Traduccion
                 "3.2.2.2"
             )
         ),
+        [RecordatorioVencido.Clave] = De<RecordatorioVencido>(e =>
+            DeRecordatorio(e.IdCita, e.IdLead, "recordatorio", "VENCIDO", "3·28")
+        ),
+        [RecordatorioSinRespuesta.Clave] = De<RecordatorioSinRespuesta>(e =>
+            DeRecordatorio(e.IdCita, e.IdLead, "respuesta", "SIN_RESPUESTA", "3·32e")
+        ),
+        [ReactivacionSolicitada.Clave] = De<ReactivacionSolicitada>(e =>
+            new(
+                [
+                    new(
+                        Lead,
+                        e.IdLead,
+                        "intentosReactivacion",
+                        e.Intento.ToString(CultureInfo.InvariantCulture),
+                        "Lead.reactivar",
+                        "3·33e",
+                        "3.2.2.1",
+                        TipoAgente.July
+                    ),
+                ],
+                DeLead(e.IdLead, (Conversacion, e.IdConversacion), (Cita, e.IdCita))
+            )
+        ),
+        [ReactivacionesAgotadas.Clave] = De<ReactivacionesAgotadas>(e =>
+            new([
+                new(
+                    Lead,
+                    e.IdLead,
+                    "reactivaciones",
+                    "AGOTADAS",
+                    "Lead.reactivar",
+                    "3·35f",
+                    "3.2.2.1",
+                    TipoAgente.July
+                ),
+            ])
+        ),
         [FichaGenerada.Clave] = De<FichaGenerada>(e =>
             new(
                 [new(Lead, e.IdLead, "ficha", "GENERADA", "Lead.generarFicha", "3·5", "3.1.1.1", TipoAgente.July)],
@@ -436,6 +473,55 @@ public static class Traduccion
                 DeLead(e.IdLead, (Conversacion, e.IdConversacion))
             );
         }),
+        [PlazoAtencionVencido.Clave] = De<PlazoAtencionVencido>(e =>
+            new([
+                new(
+                    Lead,
+                    e.IdLead,
+                    "plazoAtencion",
+                    "VENCIDO",
+                    "July.vencerPlazo",
+                    "3·18d",
+                    "3.2.1.2",
+                    TipoAgente.Temporizador
+                ),
+            ])
+        ),
+        [LeadAsignado.Clave] = De<LeadAsignado>(e =>
+            new(
+                [
+                    new(
+                        Lead,
+                        e.IdLead,
+                        "fechaAsignacion",
+                        Fecha(e.FechaAsignacion),
+                        "Lead.asignar",
+                        "3·15",
+                        "3.2.1.1",
+                        TipoAgente.July
+                    ),
+                ],
+                DeLead(e.IdLead, (Conversacion, e.IdConversacion), (Prospecto, e.IdProspecto))
+            )
+        ),
+        [LeadCerrado.Clave] = De<LeadCerrado>(e =>
+            new(
+                [
+                    new(
+                        Lead,
+                        e.IdLead,
+                        "estado",
+                        ValorCls.De(e.Estado),
+                        "Lead.actualizarEstado",
+                        "3·51",
+                        "3.2.2.3",
+                        TipoAgente.Colaborador,
+                        e.IdAsesor
+                    ),
+                ],
+                DeLead(e.IdLead, (Conversacion, e.IdConversacion), (Prospecto, e.IdProspecto))
+            )
+        ),
         [NotificacionEnviada.Clave] = De<NotificacionEnviada>(e => Aviso(e.IdAviso, "ENVIADO")),
         [NotificacionFallida.Clave] = De<NotificacionFallida>(e => Aviso(e.IdAviso, "FALLIDO")),
     };
@@ -515,6 +601,12 @@ public static class Traduccion
             DeLead(lead, (Cita, cita))
         );
     }
+
+    private static Resultado DeRecordatorio(Guid cita, Guid lead, string atributo, string valor, string paso) =>
+        new(
+            [new(Cita, cita, atributo, valor, "July.vencerPlazo", paso, "3.2.2.1", TipoAgente.Temporizador)],
+            DeLead(lead, (Cita, cita))
+        );
 
     private static Vinculo[] DeLead(Guid lead, params (string Entidad, Guid Id)[] hijos) =>
         [.. hijos.Select(h => new Vinculo(h.Entidad, h.Id, Lead, lead))];

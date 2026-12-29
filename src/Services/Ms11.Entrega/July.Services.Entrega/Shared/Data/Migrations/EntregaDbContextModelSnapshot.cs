@@ -120,6 +120,10 @@ namespace July.Services.Entrega.Shared.Data.Migrations
                         .HasColumnType("BLOB")
                         .HasColumnName("CEDULA_CIFRADA");
 
+                    b.Property<DateTimeOffset?>("CitaConfirmadaEn")
+                        .HasColumnType("TIMESTAMP(7) WITH TIME ZONE")
+                        .HasColumnName("CITA_CONFIRMADA_EN");
+
                     b.Property<DateTimeOffset?>("CitaRegistradaEn")
                         .HasColumnType("TIMESTAMP(7) WITH TIME ZONE")
                         .HasColumnName("CITA_REGISTRADA_EN");
@@ -262,6 +266,10 @@ namespace July.Services.Entrega.Shared.Data.Migrations
                     b.Property<DateTimeOffset?>("ProximoIntento")
                         .HasColumnType("TIMESTAMP(7) WITH TIME ZONE")
                         .HasColumnName("PROXIMO_INTENTO");
+
+                    b.Property<DateTimeOffset?>("ReactivacionesAgotadasEn")
+                        .HasColumnType("TIMESTAMP(7) WITH TIME ZONE")
+                        .HasColumnName("REACTIVACIONES_AGOTADAS_EN");
 
                     b.Property<string>("Resultado")
                         .HasMaxLength(20)

@@ -1,6 +1,6 @@
 # MS-02 · Conversación (orquestador)
 
-> **Estado:** construido para el flujo 1 (SCRUM-33, etapa 1) y el flujo 2 hasta la cita, con abandono y retoma (SCRUM-38, pasos 1 a 86 y 24e a 33e) según [PLA-04](../../../Documentacion/Complementarios/planes/prompt-backend-por-epicas.md). Los parámetros con doble aprobación (SCRUM-94) están construidos. La cola (`EN_COLA`) es de otra historia. MS-12 aún no existe: su contrato es una propuesta. MS-08 ya existe (SCRUM-40).
+> **Estado:** construido para el flujo 1 (SCRUM-33, etapa 1) y el flujo 2 hasta la cita, con abandono y retoma (SCRUM-38, pasos 1 a 86 y 24e a 33e) según [PLA-04](../../../Documentacion/Complementarios/planes/prompt-backend-por-epicas.md). Los parámetros con doble aprobación (SCRUM-94) están construidos. La cola (`EN_COLA`) es de otra historia. El contrato de MS-12 sigue siendo una propuesta. MS-08 ya existe (SCRUM-40).
 
 Orquesta la conversación: con cada `MensajeRecibido` pide la intención a MS-03 y, según el paso, llama a MS-04, MS-05, MS-06, MS-07, MS-08, MS-09 y MS-10. Guarda el historial y el avance y deriva al asesor con el contexto.
 
@@ -26,6 +26,7 @@ Contratos: [OpenAPI](../../Contracts/openapi/ms02-conversacion/openapi.yaml) y [
 |---|---|
 | `ms01.mensaje-recibido` | MS-01 |
 | `ms12.asignacion-aceptada` ([propuesta](../../Contracts/asyncapi/ms12-asignacion/asyncapi.yaml)) | MS-12 |
+| `ms10.recordatorio-vencido`, `ms12.reactivacion-solicitada` | MS-10, MS-12 |
 | `POST /v1/plantillas`, `GET /v1/plantillas/vigentes` | rol ADMINISTRADOR |
 | `GET /v1/parametros/{clave}` | rol ADMINISTRADOR o PRODUCTOS_CREDITO |
 | `POST /v1/parametros` | rol ADMINISTRADOR |
@@ -33,6 +34,8 @@ Contratos: [OpenAPI](../../Contracts/openapi/ms02-conversacion/openapi.yaml) y [
 | `GET /v1/conversaciones/{id}`, `POST .../aceptacion`, `POST .../mensajes` | rol ASESOR |
 
 Publica `ConversacionIniciada`, `ConversacionDerivada`, `ConversacionAbandonada`, `ConversacionRetomada` y `ValorPublicado`, y los comandos `ms01.enviar-mensaje` y `ms13.enviar-aviso`, todo por outbox.
+
+**Recordatorio y reactivación (flujo 3):** envía la plantilla `RECORDATORIO` o `REACTIVACION` publicada (variables `nombre`, `fechaCita`, `agencia`, `documentos`) como PLANTILLA, sin cambiar DERIVADA; la conversación la da el `GET /v1/leads/{id}` de MS-05. Sin consentimiento, con la conversación CERRADA o la cita pasada no envía nada; sin plantilla avisa al ADMINISTRADOR. Las respuestas «confirmo» o «cambiar la cita» son de SCRUM-46: hoy van al asesor.
 
 Si MS-08 falla o no publica líneas, July dice que no puede mostrarlas y ofrece el menú vigente (con el asesor), conservando la necesidad. `POST /v1/plantillas` con un token cuyo `sub` no identifica a un colaborador responde 403 `MS02.SIN_COLABORADOR` sin guardar.
 

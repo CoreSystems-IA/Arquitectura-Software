@@ -75,6 +75,13 @@ public static class Datos
             new AsignacionAceptada(idLead, conversacion, asesor),
             new FichaGenerada(idLead, prospecto, conversacion, "MICRO"),
             new PrioridadCalculada(idLead, Prioridad.Caliente, Guid.NewGuid()),
+            new PlazoAtencionVencido(idLead, asesor, Ahora),
+            new LeadAsignado(idLead, prospecto, conversacion, asesor, Guid.NewGuid(), Ahora),
+            new LeadCerrado(idLead, conversacion, prospecto, asesor, EstadoLead.Perdido),
+            new RecordatorioVencido(Guid.NewGuid(), idLead, "LOJA", Ahora),
+            new RecordatorioSinRespuesta(Guid.NewGuid(), idLead, "LOJA", Ahora),
+            new ReactivacionSolicitada(idLead, conversacion, Guid.NewGuid(), 1, Ahora, "LOJA"),
+            new ReactivacionesAgotadas(idLead, asesor),
             new AsesorAsignado(idLead, asesor, Guid.NewGuid(), Ahora, Ahora.AddHours(1)),
             new LeadSincronizado(idLead, prospecto, conversacion, "MICRO", EstadoLead.Precalificado)
             {

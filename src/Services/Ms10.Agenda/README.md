@@ -1,13 +1,13 @@
 # MS-10 · Agenda y citas
 
-> **Estado:** API construida para el flujo 2 de CU-08 (SCRUM-42), según [PLA-04](../../../Documentacion/Complementarios/planes/prompt-backend-por-epicas.md).
+> **Estado:** API construida para el flujo 2 de CU-08 (SCRUM-42) y el recordatorio del flujo 3 (SCRUM-45), según [PLA-04](../../../Documentacion/Complementarios/planes/prompt-backend-por-epicas.md).
 
-El Personal de agencia publica sus horarios; MS-02 los consulta y reserva, reprograma o confirma la cita. Ficha en [SAD-03, sección 2](../../../Documentacion/Arquitectura/3-vista-de-desarrollo/microservicios-july.md#2-tabla-resumen-de-microservicios).
+El Personal de agencia publica sus horarios; MS-02 los consulta y reserva, reprograma o confirma la cita, y el asesor del lead le programa un recordatorio. Ficha en [SAD-03, sección 2](../../../Documentacion/Arquitectura/3-vista-de-desarrollo/microservicios-july.md#2-tabla-resumen-de-microservicios).
 
 | Campo | Valor |
 |---|---|
-| Esquema de Oracle | `ms10`: `AGENCIA`, `HORARIO_AGENCIA`, `CITA`, `OUTBOX`, `INBOX` |
-| Eventos | `CitaReservada`, `CitaReprogramada`, `CitaConfirmada` (`ms10.cita-…`) y `EnviarAviso` al rol AGENCIA, con el código de la agencia, al reservar y reprogramar |
+| Esquema de Oracle | `ms10`: `AGENCIA`, `HORARIO_AGENCIA`, `CITA`, `ASESOR_LEAD`, `OUTBOX`, `INBOX` |
+| Eventos | `CitaReservada`, `CitaReprogramada`, `CitaConfirmada` (`ms10.cita-…`) `RecordatorioVencido`, `RecordatorioSinRespuesta` y `EnviarAviso` al rol AGENCIA, con el código de la agencia, al reservar y reprogramar. Consume `AsesorAsignado` |
 | Contratos | [openapi](../../Contracts/openapi/ms10-agenda/openapi.yaml), [asyncapi](../../Contracts/asyncapi/ms10-agenda/asyncapi.yaml) |
 | Desplegable | imagen `ms10-agenda`, host `July.Services.Agenda.Api` |
 | Responsable | Backend |
@@ -24,9 +24,14 @@ El Personal de agencia publica sus horarios; MS-02 los consulta y reserva, repro
 | `GET /v1/citas/{id}` | MS-02 | La cita |
 | `GET /v1/citas?lead={id}` | MS-02 | Las del lead, por fecha (U `Las_citas_de_un_lead_salen_por_fecha`; E `C1_a_C3…`, `Listar_sin_lead_es_400`; I `C1_a_C3_la_agenda…`) |
 | `POST /v1/citas/{id}/reprogramacion` {`fechaHora`} | MS-02 | REPROGRAMADA; libera el horario anterior |
-| `POST /v1/citas/{id}/confirmacion` | MS-02 | CONFIRMADA |
+| `POST /v1/citas/{id}/confirmacion` | MS-02 | CONFIRMADA; corta el ciclo del recordatorio |
+| `PUT /v1/citas/{id}/recordatorio` {`fecha`} | El ASESOR del lead (`sub`) | La cita; fecha futura y anterior a la cita; la misma fecha no cambia nada |
 
-Errores: 400 `MS10.VALIDACION`; 403 `MS10.SIN_COLABORADOR`, `MS10.OTRA_AGENCIA`; 404 `MS10.AGENCIA_NO_ENCONTRADA` (desconocida o inactiva), `MS10.CITA_NO_ENCONTRADA`; 409 `MS10.CITA_EXISTENTE`, `MS10.HORARIO_NO_PUBLICADO`, `MS10.HORARIO_PASADO`, `MS10.HORARIO_OCUPADO`, `MS10.CAMBIO`.
+Errores: 400 `MS10.VALIDACION`; 403 `MS10.SIN_COLABORADOR`, `MS10.OTRA_AGENCIA`, `MS10.NO_ES_SU_LEAD`; 404 `MS10.AGENCIA_NO_ENCONTRADA` (desconocida o inactiva), `MS10.CITA_NO_ENCONTRADA`; 409 `MS10.CITA_EXISTENTE`, `MS10.HORARIO_NO_PUBLICADO`, `MS10.HORARIO_PASADO`, `MS10.HORARIO_OCUPADO`, `MS10.RECORDATORIO_NO_VALIDO`, `MS10.CAMBIO`.
+
+## Recordatorio (flujo 3, pasos 25 a 32e)
+
+`RecordatorioJob` (cada 5 s) recorre `PROXIMO_AVISO_EN`. A la fecha publica `RecordatorioVencido`; pasado `Agenda:PlazoRespuesta` sin confirmación, `RecordatorioSinRespuesta`, y se rearma hasta que la cita pase o se confirme. `VERSION` hace que con dos réplicas salga una sola vez. Reprogramar borra el recordatorio. El asesor del lead es el último `AsesorAsignado` (`ASESOR_LEAD`).
 
 Un horario publicado admite una sola cita: lo garantizan la clave foránea de `CITA` a `HORARIO_AGENCIA` y el índice único (agencia, fecha y hora). Las fechas se guardan en UTC; el aviso muestra la hora de Ecuador (`America/Guayaquil`).
 
@@ -36,6 +41,7 @@ Un horario publicado admite una sola cita: lo garantizan la clave foránea de `C
 |---|---|
 | `ConnectionStrings:ms10`, `ConnectionStrings:rabbitmq` | Oracle y RabbitMQ |
 | `JwtInterno:Autoridad`, `JwtInterno:Audiencia` | JWT interno |
+| `Agenda:PlazoRespuesta` | 24 h por defecto |
 
 En `Development` el servicio aplica sus migraciones al arrancar.
 
@@ -43,7 +49,7 @@ En `Development` el servicio aplica sus migraciones al arrancar.
 
 C1: usa los horarios que publica el Personal de agencia. C2: se puede reservar, confirmar y reprogramar. C3: se publican `CitaReservada` y `CitaReprogramada`.
 
-Clases de prueba: `CitaTests`, `ManejadoresTests` (unitarias), `AgendaIntegracionTests` (integración), `AgendaApiTests` (extremo a extremo), `DependenciasTests`. Pacto con MS-02 en `tests/Contrato/`.
+Clases de prueba: `CitaTests`, `ManejadoresTests`, `RecordatorioTests` (unitarias), `AgendaIntegracionTests` (integración), `AgendaApiTests` (extremo a extremo), `DependenciasTests`. Pacto con MS-02 en `tests/Contrato/`.
 
 | Función | Prueba | Criterio |
 |---|---|---|
@@ -55,13 +61,14 @@ Clases de prueba: `CitaTests`, `ManejadoresTests` (unitarias), `AgendaIntegracio
 | `ReservarCitaManejador` | `C2_y_C3_reservar…`, `Repetir_el_identificador…`, `C1_no_reserva…`, `Un_horario_ocupado…`, `Si_otra_peticion…`, `Ante_choques…`, `Dos_reservas_simultaneas…`, `La_misma_reserva…` | C1, C2, C3 |
 | `ReprogramarCitaManejador`, `ConfirmarCitaManejador`, `ObtenerCitaManejador` | `C2_y_C3_reprogramar…`, `No_reprograma…`, `Reprogramar_y_confirmar_releen…`, `Dos_reprogramaciones_simultaneas…`, `La_misma_reprogramacion_o_confirmacion…` | C2, C3 |
 | Endpoints, permisos y validadores | `C1_a_C3_el_recorrido_completo…`, `Un_cuerpo_no_valido…`, `Consultar_con_un_rango…`, `Lo_que_no_existe…`, `Sin_token…`, `Los_endpoints_coinciden…`, `Los_demas_validadores…` | — |
+| Recordatorio, su trabajo y `AsesorAsignado` | `RecordatorioTests`, `Paso_25_el_asesor…`, `Dos_replicas_publican_el_recordatorio…`, `El_asesor_que_asigna_MS12…` | — |
 | `AgenciaRepositorio`, `CitaRepositorio`, migración | `C1_a_C3_la_agenda_va_y_vuelve…`, `La_base_no_admite…`, `La_migracion…` | C1, C2, C3 |
 
 `Program.cs` no tiene prueba automática.
 
 ## Pendiente para Arquitectura
 
-- `HORARIO_AGENCIA` no está en DAT-02. `CITA` añade `VERSION` (concurrencia) y no crea `fecha_recordatorio`: el recordatorio (`programarRecordatorio`) y ATENDIDA son del flujo 3 (SCRUM-46), igual que el evento `CitaAtendida`.
+- `HORARIO_AGENCIA` no está en DAT-02. `CITA` añade `VERSION` (concurrencia), `RECORDATORIO_ENVIADO_EN` y `PROXIMO_AVISO_EN`, y `ASESOR_LEAD` no está en DAT-02. ATENDIDA y `CitaAtendida` son de SCRUM-46; no hay operación para cancelar una cita.
 - El claim `agencia` debe traer el código de la agencia (lo emite Identity Server, SCRUM-62). Sigue sin haber operación para retirar un horario.
 - El paso 84 avisa «fecha, hora y prospecto»: el contrato de `EnviarAviso` prohíbe datos personales, así que el aviso lleva agencia, fecha y hora.
 - `idLead` no se comprueba contra MS-05 y nada limita cuántas citas tiene un lead.

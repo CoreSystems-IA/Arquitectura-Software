@@ -42,5 +42,15 @@
 | MS-14 (consume) | MS-10 | `CitaReservada` | `MS10_publica_CitaReservada_como_MS14_la_espera` |
 | MS-14 (consume) | MS-13 | `NotificacionEnviada` | `MS13_publica_NotificacionEnviada_como_MS14_la_espera` |
 | MS-13 (consume) | MS-02, MS-04, MS-09, MS-10, MS-11 | `EnviarAviso` (MS-10 con su agencia) | `MSnn_publica_EnviarAviso…como_MS13_lo_espera` |
+| MS-12 (consume) | MS-11 | `LeadSincronizado` y `SincronizacionFallida` | `MS11_publica_…_como_MS12_…` |
+| MS-12 (consume) | MS-10 | `CitaReservada` | `MS10_publica_CitaReservada_como_MS12_la_espera` |
+| MS-05, MS-11 (consumen) | MS-12 | `AsesorAsignado` | `MS12_publica_AsesorAsignado_como_lo_esperan` |
+| MS-02, MS-05, MS-14 (consumen) | MS-12 | `AsignacionAceptada` | `MS12_publica_AsignacionAceptada_como_…` |
+| MS-02, MS-12 | MS-10 | `RecordatorioVencido`, `RecordatorioSinRespuesta` | `MS10_publica_Recordatorio…` |
+| MS-11, MS-12 | MS-10 | `CitaConfirmada` | `MS10_publica_CitaConfirmada_como_la_esperan` |
+| MS-02, MS-05, MS-11 | MS-12 | `ReactivacionSolicitada`, `ReactivacionesAgotadas` | `MS12_publica_Reactivaci…` |
+| MS-10 | MS-12 | `AsesorAsignado` | `MS12_publica_AsesorAsignado_como_MS10_lo_espera` |
+| MS-12 | MS-11 | HTTP: regla de prioridad vigente | `MS11_cumple_el_pacto_con_MS12` |
+| MS-13 (consume) | MS-12 | `EnviarAviso` | `MS12_publica_EnviarAviso_como_MS13_lo_espera` |
 
-No están las relaciones con servicios que aún no existen: MS-12 (`AsignacionAceptada`) y los consumidores de los demás eventos; las claves que MS-14 no fija con pacto las cubre su prueba de traducción. Se añaden cuando se construya cada uno.
+No están las relaciones que aún no tienen emisor (`LeadCerrado`, SCRUM-46) ni los consumidores de los demás eventos; las claves que MS-14 no fija con pacto las cubre su prueba de traducción. Se añaden cuando se construya cada uno.

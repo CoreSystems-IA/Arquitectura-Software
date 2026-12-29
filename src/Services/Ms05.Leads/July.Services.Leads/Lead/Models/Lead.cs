@@ -43,6 +43,11 @@ public sealed class Lead
 
     public DateTimeOffset? FechaAsignacion { get; private set; }
 
+    public Guid? IdReglaEnrutamiento { get; private set; }
+
+    /// <summary>CLS-01 <c>intentosReactivacion</c>; los cuenta MS-12.</summary>
+    public int IntentosReactivacion { get; private set; }
+
     /// <summary><c>idCRM</c> de DAT-02.</summary>
     public string? IdCrm { get; private set; }
 
@@ -104,15 +109,33 @@ public sealed class Lead
         return true;
     }
 
-    /// <summary>Lo que decidió MS-12; el cambio a ASIGNADO es de SCRUM-45. <c>false</c> si es más viejo.</summary>
-    public bool RegistrarAsesor(Guid idAsesor, DateTimeOffset fechaAsignacion)
+    /// <summary>
+    /// Lo que decidió MS-12 (pasos 15 y 19d): guarda asesor, regla y fecha y deja el lead ASIGNADO. <c>false</c> si
+    /// es más viejo que lo guardado o el lead ya está cerrado.
+    /// </summary>
+    public bool RegistrarAsesor(Guid idAsesor, Guid idRegla, DateTimeOffset fechaAsignacion)
     {
-        if (fechaAsignacion <= FechaAsignacion)
+        if (fechaAsignacion <= FechaAsignacion || Cerrado)
         {
             return false;
         }
 
-        (IdAsesor, FechaAsignacion) = (idAsesor, fechaAsignacion);
+        (IdAsesor, IdReglaEnrutamiento, FechaAsignacion) = (idAsesor, idRegla, fechaAsignacion);
+        Estado = EstadoLead.Asignado;
+        return true;
+    }
+
+    /// <summary>
+    /// CLS-01 <c>aceptarAsignacion</c> (paso 19). <c>false</c> si la asignación aceptada ya no es la guardada.
+    /// </summary>
+    public bool AceptarAsignacion(Guid idAsesor, DateTimeOffset? fechaAsignacion)
+    {
+        if (Cerrado || idAsesor != IdAsesor || (fechaAsignacion is { } f && f != FechaAsignacion))
+        {
+            return false;
+        }
+
+        Estado = EstadoLead.EnGestion;
         return true;
     }
 
@@ -145,17 +168,35 @@ public sealed class Lead
     public bool AdmiteLinea => Estado is EstadoLead.Nuevo or EstadoLead.EnCaptura or EstadoLead.Precalificado;
 
     /// <summary>
-    /// No está en CLS-01, que atribuye el cambio a <c>SolicitudCredito.precalificar()</c>. Devuelve
-    /// <c>false</c> si el lead ya pasó de esa etapa: un evento tardío no lo devuelve atrás.
+    /// No está en CLS-01, que atribuye el cambio a <c>SolicitudCredito.precalificar()</c>. Un lead ya asignado
+    /// admite la nueva simulación sin retroceder de estado; uno cerrado devuelve <c>false</c>.
     /// </summary>
     public bool Precalificar()
     {
-        if (!AdmiteLinea)
+        if (Cerrado)
         {
             return false;
         }
 
-        Estado = EstadoLead.Precalificado;
+        if (AdmiteLinea)
+        {
+            Estado = EstadoLead.Precalificado;
+        }
+
         return true;
     }
+
+    /// <summary>CLS-01 <c>reactivar</c> (paso 33e). <c>false</c> si el intento ya estaba anotado.</summary>
+    public bool Reactivar(int intento)
+    {
+        if (intento <= IntentosReactivacion)
+        {
+            return false;
+        }
+
+        IntentosReactivacion = intento;
+        return true;
+    }
+
+    private bool Cerrado => Estado is EstadoLead.Desembolsado or EstadoLead.Perdido;
 }

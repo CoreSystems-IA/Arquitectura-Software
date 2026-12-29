@@ -19,6 +19,8 @@ public sealed class AgendaDbContext(DbContextOptions<AgendaDbContext> opciones)
 
     public DbSet<Cita> Citas => Set<Cita>();
 
+    public DbSet<AsesorLead> Asesores => Set<AsesorLead>();
+
     /// <summary>
     /// <c>false</c> si choca con una clave única o con la versión de la fila; en ese caso descarta lo pendiente.
     /// </summary>
@@ -48,5 +50,6 @@ public sealed class AgendaDbContext(DbContextOptions<AgendaDbContext> opciones)
         modelBuilder.ApplyConfiguration(new AgenciaConfiguracion());
         modelBuilder.ApplyConfiguration(new HorarioAgenciaConfiguracion());
         modelBuilder.ApplyConfiguration(new CitaConfiguracion());
+        modelBuilder.ApplyConfiguration(new AsesorLeadConfiguracion());
     }
 }

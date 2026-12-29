@@ -127,6 +127,14 @@ public sealed class LeadsHttp(HttpClient cliente) : ILeads
         return await respuesta.LeerAsync<LeadRespuesta>(cancelacion).ConfigureAwait(false);
     }
 
+    public async Task<LeadLeido> ObtenerAsync(Guid idLead, CancellationToken cancelacion)
+    {
+        using var respuesta = await cliente
+            .GetAsync(Respuestas.Ruta($"v1/leads/{idLead}"), cancelacion)
+            .ConfigureAwait(false);
+        return await respuesta.LeerAsync<LeadLeido>(cancelacion).ConfigureAwait(false);
+    }
+
     public async Task IniciarCapturaAsync(Guid idLead, CancellationToken cancelacion)
     {
         using var respuesta = await cliente

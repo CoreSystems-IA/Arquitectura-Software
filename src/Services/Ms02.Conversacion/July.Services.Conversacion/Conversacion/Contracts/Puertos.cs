@@ -40,7 +40,8 @@ public sealed record ProspectoRespuesta(
     string? Nombres = null,
     string? Cedula = null,
     string? Correo = null,
-    CondicionSocio? CondicionSocio = null
+    CondicionSocio? CondicionSocio = null,
+    bool? ConsentimientoAceptado = null
 );
 
 /// <summary>Un «no» de negocio de otro servicio: su código y su texto, sin datos personales.</summary>
@@ -82,6 +83,8 @@ public interface IProspectos
 
 public sealed record LeadRespuesta(Guid IdLead, string NumeroSeguimiento);
 
+public sealed record LeadLeido(Guid IdConversacion, string Linea);
+
 /// <summary>MS-05.</summary>
 public interface ILeads
 {
@@ -93,6 +96,8 @@ public interface ILeads
         string necesidad,
         CancellationToken cancelacion
     );
+
+    Task<LeadLeido> ObtenerAsync(Guid idLead, CancellationToken cancelacion);
 
     Task IniciarCapturaAsync(Guid idLead, CancellationToken cancelacion);
 

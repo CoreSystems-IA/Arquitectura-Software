@@ -1,5 +1,5 @@
-# Propuesta para Arquitectura (SCRUM-28). MS-12 aún no existe: solo lo que consumen MS-02 (traspaso, pasos 19 a 24),
-# MS-05 y MS-11 (asesor asignado). SAD-03 no nombra AsignacionAceptada.
+# Propuesta para Arquitectura (SCRUM-45). Lo consumen MS-02 (traspaso, pasos 19 a 24), MS-05, MS-11 y MS-14.
+# SAD-03 no nombra AsignacionAceptada. MS-12 envía además el comando ms13.enviar-aviso.
 asyncapi: 3.0.0
 info:
   title: July · eventos de MS-12 Asignación y seguimiento
@@ -22,6 +22,24 @@ channels:
                 idLead: { type: string, format: uuid }
                 idConversacion: { type: string, format: uuid }
                 idAsesor: { type: string, format: uuid }
+                fechaAsignacion: { type: [string, 'null'], format: date-time }
+                idRegla: { type: [string, 'null'], format: uuid }
+  PlazoAtencionVencido:
+    address: ms12.plazo-atencion-vencido
+    description: El asesor dejó vencer el plazo (paso 18d).
+    messages:
+      PlazoAtencionVencido:
+        traits:
+          - $ref: '../comun/evento.yaml#/components/messageTraits/EventoJuly'
+        payload:
+          allOf:
+            - $ref: '../comun/evento.yaml#/components/schemas/EventoBase'
+            - type: object
+              required: [idLead, idAsesor, venceEn]
+              properties:
+                idLead: { type: string, format: uuid }
+                idAsesor: { type: string, format: uuid }
+                venceEn: { type: string, format: date-time }
   AsesorAsignado:
     address: ms12.asesor-asignado
     description: MS-12 asignó o reasignó el lead (pasos 15 y 19d).
@@ -40,6 +58,40 @@ channels:
                 idRegla: { type: string, format: uuid }
                 fechaAsignacion: { type: string, format: date-time }
                 venceEn: { type: string, format: date-time }
+  ReactivacionSolicitada:
+    address: ms12.reactivacion-solicitada
+    description: Reenviar la plantilla (pasos 33e a 35e). Lo consumen MS-02, MS-05 y MS-14.
+    messages:
+      ReactivacionSolicitada:
+        traits:
+          - $ref: '../comun/evento.yaml#/components/messageTraits/EventoJuly'
+        payload:
+          allOf:
+            - $ref: '../comun/evento.yaml#/components/schemas/EventoBase'
+            - type: object
+              required: [idLead, idConversacion, idCita, intento, fechaHora, agencia]
+              properties:
+                idLead: { type: string, format: uuid }
+                idConversacion: { type: string, format: uuid }
+                idCita: { type: string, format: uuid }
+                intento: { type: integer, minimum: 1 }
+                fechaHora: { type: string, format: date-time }
+                agencia: { type: string, maxLength: 10 }
+  ReactivacionesAgotadas:
+    address: ms12.reactivaciones-agotadas
+    description: Sin intentos (A6). Lo consumen MS-11 y MS-14.
+    messages:
+      ReactivacionesAgotadas:
+        traits:
+          - $ref: '../comun/evento.yaml#/components/messageTraits/EventoJuly'
+        payload:
+          allOf:
+            - $ref: '../comun/evento.yaml#/components/schemas/EventoBase'
+            - type: object
+              required: [idLead]
+              properties:
+                idLead: { type: string, format: uuid }
+                idAsesor: { type: [string, 'null'], format: uuid }
 operations:
   publicarAsesorAsignado:
     action: send
@@ -49,5 +101,20 @@ operations:
   publicarAsignacionAceptada:
     action: send
     channel: { $ref: '#/channels/AsignacionAceptada' }
+    traits:
+      - $ref: '../comun/evento.yaml#/components/operationTraits/ExchangeJuly'
+  publicarPlazoAtencionVencido:
+    action: send
+    channel: { $ref: '#/channels/PlazoAtencionVencido' }
+    traits:
+      - $ref: '../comun/evento.yaml#/components/operationTraits/ExchangeJuly'
+  publicarReactivacionSolicitada:
+    action: send
+    channel: { $ref: '#/channels/ReactivacionSolicitada' }
+    traits:
+      - $ref: '../comun/evento.yaml#/components/operationTraits/ExchangeJuly'
+  publicarReactivacionesAgotadas:
+    action: send
+    channel: { $ref: '#/channels/ReactivacionesAgotadas' }
     traits:
       - $ref: '../comun/evento.yaml#/components/operationTraits/ExchangeJuly'

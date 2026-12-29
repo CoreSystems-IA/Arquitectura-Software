@@ -19,7 +19,25 @@ public sealed class CitaRepositorio(AgendaDbContext contexto) : ICitaRepositorio
             .ToListAsync(cancelacion)
             .ConfigureAwait(false);
 
+    public async Task<IReadOnlyList<Guid>> ConAvisoAsync(
+        DateTimeOffset ahora,
+        int maximo,
+        CancellationToken cancelacion
+    ) =>
+        await contexto
+            .Citas.Where(c => c.ProximoAvisoEn <= ahora)
+            .OrderBy(c => c.ProximoAvisoEn)
+            .Select(c => c.IdCita)
+            .Take(maximo)
+            .ToListAsync(cancelacion)
+            .ConfigureAwait(false);
+
+    public Task<Models.AsesorLead?> AsesorDeAsync(Guid idLead, CancellationToken cancelacion) =>
+        contexto.Asesores.SingleOrDefaultAsync(a => a.IdLead == idLead, cancelacion);
+
     public void Agregar(Models.Cita cita) => contexto.Citas.Add(cita);
+
+    public void Agregar(Models.AsesorLead asesor) => contexto.Asesores.Add(asesor);
 
     public Task<bool> GuardarAsync(CancellationToken cancelacion) => contexto.GuardarSinChoqueAsync(cancelacion);
 }

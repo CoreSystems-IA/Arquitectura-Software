@@ -47,6 +47,43 @@ channels:
                 factores: { type: [array, 'null'], items: { type: string } }
                 numeroCasoRevision: { type: [string, 'null'] }
                 versionReglas: { type: [string, 'null'] }
+  LeadAsignado:
+    address: ms05.lead-asignado
+    description: MS-05 guardó el asesor que decidió MS-12 (pasos 15 y 19d).
+    messages:
+      LeadAsignado:
+        traits:
+          - $ref: '../comun/evento.yaml#/components/messageTraits/EventoJuly'
+        payload:
+          allOf:
+            - $ref: '../comun/evento.yaml#/components/schemas/EventoBase'
+            - type: object
+              required: [idLead, idProspecto, idConversacion, idAsesor, idRegla, fechaAsignacion]
+              properties:
+                idLead: { type: string, format: uuid }
+                idProspecto: { type: string, format: uuid }
+                idConversacion: { type: string, format: uuid }
+                idAsesor: { type: string, format: uuid }
+                idRegla: { type: string, format: uuid }
+                fechaAsignacion: { type: string, format: date-time }
+  LeadCerrado:
+    address: ms05.lead-cerrado
+    description: Paso 51. Aún no se publica (SCRUM-46); MS-12 ya lo consume.
+    messages:
+      LeadCerrado:
+        traits:
+          - $ref: '../comun/evento.yaml#/components/messageTraits/EventoJuly'
+        payload:
+          allOf:
+            - $ref: '../comun/evento.yaml#/components/schemas/EventoBase'
+            - type: object
+              required: [idLead, idConversacion, idProspecto, idAsesor, estado]
+              properties:
+                idLead: { type: string, format: uuid }
+                idProspecto: { type: string, format: uuid }
+                idConversacion: { type: string, format: uuid }
+                idAsesor: { type: string, format: uuid }
+                estado: { type: string, enum: [DESEMBOLSADO, PERDIDO] }
 operations:
   publicarLeadRegistrado:
     action: send
@@ -56,5 +93,15 @@ operations:
   publicarLeadPrecalificado:
     action: send
     channel: { $ref: '#/channels/LeadPrecalificado' }
+    traits:
+      - $ref: '../comun/evento.yaml#/components/operationTraits/ExchangeJuly'
+  publicarLeadAsignado:
+    action: send
+    channel: { $ref: '#/channels/LeadAsignado' }
+    traits:
+      - $ref: '../comun/evento.yaml#/components/operationTraits/ExchangeJuly'
+  publicarLeadCerrado:
+    action: send
+    channel: { $ref: '#/channels/LeadCerrado' }
     traits:
       - $ref: '../comun/evento.yaml#/components/operationTraits/ExchangeJuly'

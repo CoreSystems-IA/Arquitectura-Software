@@ -71,6 +71,34 @@ public sealed class AsesorAsignadoConsumidor<TContexto>(
     }
 }
 
+public sealed class AsignacionAceptadaConsumidor<TContexto>(
+    IServiceScopeFactory alcances,
+    ConexionRabbitMq conexion,
+    IOptions<OpcionesRabbitMq> opciones,
+    ILogger<AsignacionAceptadaConsumidor<TContexto>> registro
+) : IdempotentConsumer<AsignacionAceptada, TContexto>(alcances, conexion, opciones, registro)
+    where TContexto : JulyDbContext
+{
+    protected override string ClaveEnrutamiento => AsignacionAceptada.Clave;
+
+    protected override async Task ProcesarAsync(
+        AsignacionAceptada evento,
+        TContexto contexto,
+        IServiceProvider servicios,
+        CancellationToken cancelacion
+    )
+    {
+        var resultado = await servicios
+            .GetRequiredService<ICommandHandler<RegistrarAceptacionComando, bool>>()
+            .HandleAsync(new(evento), cancelacion)
+            .ConfigureAwait(false);
+        if (resultado.Fallo)
+        {
+            throw new InvalidOperationException(resultado.Error.Codigo);
+        }
+    }
+}
+
 public sealed class LeadSincronizadoConsumidor<TContexto>(
     IServiceScopeFactory alcances,
     ConexionRabbitMq conexion,
@@ -90,6 +118,34 @@ public sealed class LeadSincronizadoConsumidor<TContexto>(
     {
         var resultado = await servicios
             .GetRequiredService<ICommandHandler<RegistrarCrmComando, bool>>()
+            .HandleAsync(new(evento), cancelacion)
+            .ConfigureAwait(false);
+        if (resultado.Fallo)
+        {
+            throw new InvalidOperationException(resultado.Error.Codigo);
+        }
+    }
+}
+
+public sealed class ReactivacionSolicitadaConsumidor<TContexto>(
+    IServiceScopeFactory alcances,
+    ConexionRabbitMq conexion,
+    IOptions<OpcionesRabbitMq> opciones,
+    ILogger<ReactivacionSolicitadaConsumidor<TContexto>> registro
+) : IdempotentConsumer<ReactivacionSolicitada, TContexto>(alcances, conexion, opciones, registro)
+    where TContexto : JulyDbContext
+{
+    protected override string ClaveEnrutamiento => ReactivacionSolicitada.Clave;
+
+    protected override async Task ProcesarAsync(
+        ReactivacionSolicitada evento,
+        TContexto contexto,
+        IServiceProvider servicios,
+        CancellationToken cancelacion
+    )
+    {
+        var resultado = await servicios
+            .GetRequiredService<ICommandHandler<RegistrarReactivacionComando, bool>>()
             .HandleAsync(new(evento), cancelacion)
             .ConfigureAwait(false);
         if (resultado.Fallo)

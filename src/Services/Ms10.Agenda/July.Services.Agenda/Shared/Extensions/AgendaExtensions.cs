@@ -9,10 +9,13 @@ using July.Services.Agenda.Dtos.V1;
 using July.Services.Agenda.Features.ConfirmarCita.V1;
 using July.Services.Agenda.Features.ConsultarAgenda.V1;
 using July.Services.Agenda.Features.ConsultarCita.V1;
+using July.Services.Agenda.Features.ProgramarRecordatorio.V1;
 using July.Services.Agenda.Features.PublicarAgencia.V1;
 using July.Services.Agenda.Features.PublicarHorarios.V1;
+using July.Services.Agenda.Features.RegistrarAsesor.V1;
 using July.Services.Agenda.Features.ReprogramarCita.V1;
 using July.Services.Agenda.Features.ReservarCita.V1;
+using July.Services.Agenda.Features.VencerRecordatorio.V1;
 using July.Services.Agenda.Shared.Data;
 using July.Services.Shared.Recursos;
 using July.Services.Shared.Seguridad;
@@ -21,6 +24,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using Quartz;
 
 namespace July.Services.Agenda.Shared.Extensions;
 
@@ -36,7 +40,22 @@ public static class AgendaExtensions
         builder.Services.AddScoped<IAgenciaRepositorio, AgenciaRepositorio>();
         builder.Services.AddScoped<ICitaRepositorio, CitaRepositorio>();
         builder.Services.AddJulyMensajeria<AgendaDbContext>(configuracion);
+        builder.Services.AddHostedService<AsesorAsignadoConsumidor<AgendaDbContext>>();
+        builder.Services.Configure<OpcionesAgenda>(configuracion.GetSection(OpcionesAgenda.Seccion));
         builder.Services.AddJulyJwtInterno(configuracion);
+        return builder;
+    }
+
+    /// <summary>El trabajo de los recordatorios. El estado vive en Oracle; Quartz solo dispara.</summary>
+    public static IHostApplicationBuilder AddAgendaTrabajos(this IHostApplicationBuilder builder)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        builder.Services.AddQuartz(q =>
+            q.ScheduleJob<RecordatorioJob>(t =>
+                t.StartNow().WithSimpleSchedule(s => s.WithIntervalInSeconds(5).RepeatForever())
+            )
+        );
+        builder.Services.AddQuartzHostedService(o => o.WaitForJobsToComplete = true);
         return builder;
     }
 
@@ -56,6 +75,10 @@ public static class AgendaExtensions
         servicios.AddScoped<ICommandHandler<ConfirmarCitaComando, CitaDto>, ConfirmarCitaManejador>();
         servicios.AddScoped<IQueryHandler<ObtenerCitaConsulta, CitaDto>, ObtenerCitaManejador>();
         servicios.AddScoped<IQueryHandler<ListarCitasConsulta, IReadOnlyList<CitaDto>>, ListarCitasManejador>();
+        servicios.AddScoped<ICommandHandler<ProgramarRecordatorioComando, CitaDto>, ProgramarRecordatorioManejador>();
+        servicios.AddScoped<ICommandHandler<VencerRecordatorioComando, bool>, VencerRecordatorioManejador>();
+        servicios.AddScoped<ICommandHandler<RegistrarAsesorComando, bool>, RegistrarAsesorManejador>();
+        servicios.AddSingleton<IValidator<ProgramarRecordatorioPeticion>, ProgramarRecordatorioValidador>();
         servicios.AddSingleton<IValidator<PublicarAgenciaPeticion>, PublicarAgenciaValidador>();
         servicios.AddSingleton<IValidator<PublicarHorariosPeticion>, PublicarHorariosValidador>();
         servicios.AddSingleton<IValidator<ReservarCitaPeticion>, ReservarCitaValidador>();
@@ -84,6 +107,7 @@ public static class AgendaExtensions
         grupo.MapConfirmarCita().RequireAuthorization(conversacion);
         grupo.MapConsultarCita().RequireAuthorization(conversacion);
         grupo.MapListarCitas().RequireAuthorization(conversacion);
+        grupo.MapProgramarRecordatorio().RequireAuthorization(q => q.RequireRole(RolesPanel.Asesor));
         return rutas;
     }
 }

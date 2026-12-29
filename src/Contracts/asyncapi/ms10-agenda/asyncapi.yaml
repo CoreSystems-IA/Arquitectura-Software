@@ -1,4 +1,4 @@
-# Propuesta para Arquitectura (SCRUM-28). Aún sin consumidores (SCRUM-38 y MS-13).
+# Propuesta para Arquitectura (SCRUM-28 y SCRUM-45).
 # EnviarAviso, el aviso a la agencia, está en asyncapi/ms13-notificaciones.
 asyncapi: 3.0.0
 info:
@@ -54,6 +54,40 @@ channels:
                 idLead: { type: string, format: uuid }
                 agencia: { type: string, maxLength: 10 }
                 fechaHora: { type: string, format: date-time }
+  RecordatorioVencido:
+    address: ms10.recordatorio-vencido
+    description: Llegó la fecha del recordatorio (paso 28). Lo consumen MS-02 y MS-14.
+    messages:
+      RecordatorioVencido:
+        traits:
+          - $ref: '../comun/evento.yaml#/components/messageTraits/EventoJuly'
+        payload:
+          allOf:
+            - $ref: '../comun/evento.yaml#/components/schemas/EventoBase'
+            - type: object
+              required: [idCita, idLead, agencia, fechaHora]
+              properties:
+                idCita: { type: string, format: uuid }
+                idLead: { type: string, format: uuid }
+                agencia: { type: string, maxLength: 10 }
+                fechaHora: { type: string, format: date-time }
+  RecordatorioSinRespuesta:
+    address: ms10.recordatorio-sin-respuesta
+    description: La cita sigue sin confirmar (paso 32e). Lo consumen MS-12 y MS-14.
+    messages:
+      RecordatorioSinRespuesta:
+        traits:
+          - $ref: '../comun/evento.yaml#/components/messageTraits/EventoJuly'
+        payload:
+          allOf:
+            - $ref: '../comun/evento.yaml#/components/schemas/EventoBase'
+            - type: object
+              required: [idCita, idLead, agencia, fechaHora]
+              properties:
+                idCita: { type: string, format: uuid }
+                idLead: { type: string, format: uuid }
+                agencia: { type: string, maxLength: 10 }
+                fechaHora: { type: string, format: date-time }
 operations:
   publicarCitaReservada:
     action: send
@@ -68,5 +102,15 @@ operations:
   publicarCitaConfirmada:
     action: send
     channel: { $ref: '#/channels/CitaConfirmada' }
+    traits:
+      - $ref: '../comun/evento.yaml#/components/operationTraits/ExchangeJuly'
+  publicarRecordatorioVencido:
+    action: send
+    channel: { $ref: '#/channels/RecordatorioVencido' }
+    traits:
+      - $ref: '../comun/evento.yaml#/components/operationTraits/ExchangeJuly'
+  publicarRecordatorioSinRespuesta:
+    action: send
+    channel: { $ref: '#/channels/RecordatorioSinRespuesta' }
     traits:
       - $ref: '../comun/evento.yaml#/components/operationTraits/ExchangeJuly'

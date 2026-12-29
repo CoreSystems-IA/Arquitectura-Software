@@ -12,7 +12,15 @@ public interface ICitaRepositorio
     /// <summary>Las del lead, por fecha.</summary>
     Task<IReadOnlyList<Cita>> DeLeadAsync(Guid idLead, CancellationToken cancelacion);
 
+    /// <summary>Las que tienen un aviso por dar, las que más esperan primero.</summary>
+    Task<IReadOnlyList<Guid>> ConAvisoAsync(DateTimeOffset ahora, int maximo, CancellationToken cancelacion);
+
+    /// <summary>El asesor del lead según MS-12; <c>null</c> si no se sabe.</summary>
+    Task<AsesorLead?> AsesorDeAsync(Guid idLead, CancellationToken cancelacion);
+
     void Agregar(Cita cita);
+
+    void Agregar(AsesorLead asesor);
 
     /// <summary>
     /// Guarda la cita y sus eventos en una transacción. <c>false</c> si otra escritura se adelantó (identificador,

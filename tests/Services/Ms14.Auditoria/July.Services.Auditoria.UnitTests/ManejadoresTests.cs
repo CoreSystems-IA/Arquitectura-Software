@@ -103,7 +103,7 @@ public class ManejadoresTests
         recorrido
             .Count(e => e.Entidad == "Cita")
             .Should()
-            .Be(9, "solo las tres citas de este lead, con tres atributos cada una");
+            .Be(11, "solo lo de este lead: tres citas con tres atributos y los dos avisos del recordatorio");
     }
 
     [Fact]
@@ -130,7 +130,7 @@ public class ManejadoresTests
         var todo = (await manejador.HandleAsync(new(null, null), Cancelacion)).Valor;
         var nada = (await manejador.HandleAsync(new(null, Datos.Ahora.AddYears(-9)), Cancelacion)).Valor;
 
-        todo.Should().Be(new Dtos.V1.EmbudoDto(1, 2, 1, 1, 1, 1, 1, 0, 0));
+        todo.Should().Be(new Dtos.V1.EmbudoDto(1, 2, 1, 1, 1, 1, 1, 0, 1));
         nada.Should().Be(new Dtos.V1.EmbudoDto(0, 0, 0, 0, 0, 0, 0, 0, 0));
     }
 

@@ -209,16 +209,31 @@ public class ManejadoresTests
         _repositorio.Guardados.Should().Be(0);
     }
 
+    [Theory]
+    [InlineData(EstadoLead.Asignado)]
+    [InlineData(EstadoLead.EnGestion)]
+    public async Task Tras_la_asignacion_publica_LeadPrecalificado_sin_cambiar_el_estado(EstadoLead estado)
+    {
+        var lead = Datos.EnEstado(estado);
+        _repositorio.Leads.Add(lead);
+
+        var resultado = await PrecalificarAsync(lead.IdLead, ResultadoPrecalificacion.Apto);
+
+        resultado.Valor.Should().BeTrue();
+        lead.Estado.Should().Be(estado);
+        _publicador.Eventos.Should().ContainSingle().Which.Should().BeOfType<LeadPrecalificado>();
+    }
+
     [Fact]
     public async Task Una_precalificacion_tardia_no_cambia_ni_publica()
     {
-        var lead = Datos.EnEstado(EstadoLead.Asignado);
+        var lead = Datos.EnEstado(EstadoLead.Perdido);
         _repositorio.Leads.Add(lead);
 
         var resultado = await PrecalificarAsync(lead.IdLead, ResultadoPrecalificacion.Apto);
 
         resultado.Valor.Should().BeFalse();
-        lead.Estado.Should().Be(EstadoLead.Asignado);
+        lead.Estado.Should().Be(EstadoLead.Perdido);
         _publicador.Eventos.Should().BeEmpty();
     }
 
@@ -288,7 +303,7 @@ public class ManejadoresTests
         var lead = Datos.Lead();
         _repositorio.Leads.Add(lead);
         var prioridad = new RegistrarPrioridadManejador(_repositorio);
-        var asesor = new RegistrarAsesorManejador(_repositorio);
+        var asesor = new RegistrarAsesorManejador(_repositorio, _publicador);
         var evento = new PrioridadCalculada(lead.IdLead, Prioridad.Tibio, Guid.NewGuid());
         var asignado = new AsesorAsignado(
             lead.IdLead,
@@ -307,6 +322,60 @@ public class ManejadoresTests
         (await asesor.HandleAsync(new(asignado with { IdLead = Guid.NewGuid() }), Cancelacion)).Fallo.Should().BeTrue();
 
         (lead.Prioridad, lead.IdAsesor).Should().Be((Prioridad.Tibio, (Guid?)asignado.IdAsesor));
+        _publicador.Eventos.Should().ContainSingle().Which.Should().BeOfType<LeadAsignado>();
+    }
+
+    [Fact]
+    public async Task La_aceptacion_deja_el_lead_en_gestion_aunque_llegue_antes_que_la_asignacion()
+    {
+        var lead = Datos.Lead();
+        _repositorio.Leads.Add(lead);
+        var (asesor, regla, fecha) = (Guid.NewGuid(), Guid.NewGuid(), DateTimeOffset.UtcNow);
+        var aceptar = new RegistrarAceptacionManejador(_repositorio, _publicador);
+        var asignar = new RegistrarAsesorManejador(_repositorio, _publicador);
+        var aceptada = new AsignacionAceptada(lead.IdLead, lead.IdConversacion, asesor)
+        {
+            FechaAsignacion = fecha,
+            IdRegla = regla,
+        };
+
+        (await aceptar.HandleAsync(new(aceptada), Cancelacion)).Valor.Should().BeTrue();
+        (await asignar.HandleAsync(new(new(lead.IdLead, asesor, regla, fecha, fecha)), Cancelacion))
+            .Valor.Should()
+            .BeFalse();
+
+        (lead.Estado, lead.IdAsesor, lead.IdReglaEnrutamiento)
+            .Should()
+            .Be((EstadoLead.EnGestion, (Guid?)asesor, (Guid?)regla));
+        _publicador.Eventos.OfType<LeadAsignado>().Should().ContainSingle();
+        (await aceptar.HandleAsync(new(aceptada with { IdLead = Guid.NewGuid() }), Cancelacion))
+            .Fallo.Should()
+            .BeTrue();
+    }
+
+    [Fact]
+    public async Task Tras_reasignar_los_eventos_viejos_no_devuelven_el_lead_atras()
+    {
+        var lead = Datos.Lead();
+        _repositorio.Leads.Add(lead);
+        var (anterior, nuevo, fecha) = (Guid.NewGuid(), Guid.NewGuid(), DateTimeOffset.UtcNow);
+        lead.RegistrarAsesor(nuevo, Guid.NewGuid(), fecha);
+        var aceptar = new RegistrarAceptacionManejador(_repositorio, _publicador);
+        var vieja = new AsignacionAceptada(lead.IdLead, lead.IdConversacion, anterior)
+        {
+            FechaAsignacion = fecha.AddHours(-1),
+            IdRegla = Guid.NewGuid(),
+        };
+        // Sin fecha (mensaje anterior a la ampliación): solo vale si es el asesor guardado.
+        var sinFecha = new AsignacionAceptada(lead.IdLead, lead.IdConversacion, anterior);
+
+        (await aceptar.HandleAsync(new(vieja), Cancelacion)).Valor.Should().BeFalse();
+        (await aceptar.HandleAsync(new(sinFecha), Cancelacion)).Valor.Should().BeFalse();
+
+        (lead.Estado, lead.IdAsesor).Should().Be((EstadoLead.Asignado, (Guid?)nuevo));
+        (await aceptar.HandleAsync(new(sinFecha with { IdAsesor = nuevo }), Cancelacion)).Valor.Should().BeTrue();
+        lead.Estado.Should().Be(EstadoLead.EnGestion);
+        _publicador.Eventos.Should().BeEmpty();
     }
 
     [Fact]
@@ -336,7 +405,7 @@ public class ManejadoresTests
     {
         var asesor = Guid.NewGuid();
         var leads = Enumerable.Range(0, 101).Select(_ => Datos.Lead()).ToList();
-        leads[0].RegistrarAsesor(asesor, DateTimeOffset.UtcNow);
+        leads[0].RegistrarAsesor(asesor, Guid.NewGuid(), DateTimeOffset.UtcNow);
         _repositorio.Leads.AddRange(leads);
         var obtener = new ObtenerLeadManejador(_repositorio);
 

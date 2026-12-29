@@ -107,6 +107,30 @@ namespace July.Services.Agenda.Shared.Data.Migrations
                     b.ToTable("AGENCIA", "MS10");
                 });
 
+            modelBuilder.Entity("July.Services.Agenda.Models.AsesorLead", b =>
+                {
+                    b.Property<Guid>("IdLead")
+                        .HasColumnType("RAW(16)")
+                        .HasColumnName("ID_LEAD");
+
+                    b.Property<DateTimeOffset>("AsignadoEn")
+                        .HasColumnType("TIMESTAMP(7) WITH TIME ZONE")
+                        .HasColumnName("ASIGNADO_EN");
+
+                    b.Property<Guid>("IdAsesor")
+                        .HasColumnType("RAW(16)")
+                        .HasColumnName("ID_ASESOR");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("NUMBER(10)")
+                        .HasColumnName("VERSION");
+
+                    b.HasKey("IdLead");
+
+                    b.ToTable("ASESOR_LEAD", "MS10");
+                });
+
             modelBuilder.Entity("July.Services.Agenda.Models.Cita", b =>
                 {
                     b.Property<Guid>("IdCita")
@@ -131,9 +155,21 @@ namespace July.Services.Agenda.Shared.Data.Migrations
                         .HasColumnType("TIMESTAMP(7)")
                         .HasColumnName("FECHA_HORA");
 
+                    b.Property<DateTime?>("FechaRecordatorio")
+                        .HasColumnType("TIMESTAMP(7)")
+                        .HasColumnName("FECHA_RECORDATORIO");
+
                     b.Property<Guid>("IdLead")
                         .HasColumnType("RAW(16)")
                         .HasColumnName("ID_LEAD");
+
+                    b.Property<DateTime?>("ProximoAvisoEn")
+                        .HasColumnType("TIMESTAMP(7)")
+                        .HasColumnName("PROXIMO_AVISO_EN");
+
+                    b.Property<DateTimeOffset?>("RecordatorioEnviadoEn")
+                        .HasColumnType("TIMESTAMP(7) WITH TIME ZONE")
+                        .HasColumnName("RECORDATORIO_ENVIADO_EN");
 
                     b.Property<DateTimeOffset>("ReservadaEn")
                         .HasColumnType("TIMESTAMP(7) WITH TIME ZONE")
@@ -149,6 +185,9 @@ namespace July.Services.Agenda.Shared.Data.Migrations
                     b.HasIndex("IdLead")
                         .HasDatabaseName("IX_CITA_LEAD");
 
+                    b.HasIndex("ProximoAvisoEn")
+                        .HasDatabaseName("IX_CITA_PROXIMO_AVISO");
+
                     b.HasIndex("Agencia", "FechaHora")
                         .IsUnique()
                         .HasDatabaseName("UQ_CITA_HORARIO");
@@ -156,6 +195,8 @@ namespace July.Services.Agenda.Shared.Data.Migrations
                     b.ToTable("CITA", "MS10", t =>
                         {
                             t.HasCheckConstraint("CK_CITA_ESTADO", "ESTADO IN (''RESERVADA'', ''CONFIRMADA'', ''REPROGRAMADA'', ''ATENDIDA'')");
+
+                            t.HasCheckConstraint("CK_CITA_RECORDATORIO", "FECHA_RECORDATORIO IS NULL OR FECHA_RECORDATORIO < FECHA_HORA");
                         });
                 });
 

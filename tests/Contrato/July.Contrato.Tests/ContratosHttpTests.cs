@@ -5,6 +5,7 @@ using July.Services.Catalogo.Shared.Extensions;
 using July.Services.Comprension.Shared.Extensions;
 using July.Services.Conversaciones.Contracts;
 using July.Services.Conversaciones.Shared.Clients;
+using July.Services.Entrega.Shared.Extensions;
 using July.Services.Leads.Contracts;
 using July.Services.Leads.Shared.Extensions;
 using July.Services.Prospectos.Contracts;
@@ -26,6 +27,7 @@ using Tests.Shared.Api;
 using Tests.Shared.Seguridad;
 using Catalogo = July.Services.Catalogo.TestShared;
 using Comprension = July.Services.Comprension.TestShared;
+using Entrega = July.Services.Entrega.TestShared;
 using Leads = July.Services.Leads.TestShared;
 using Prospectos = July.Services.Prospectos.TestShared;
 using Simulacion = July.Services.Simulaciones.TestShared;
@@ -212,6 +214,47 @@ public sealed class ContratosHttpTests
         );
 
         repositorio.Leads.Should().ContainSingle(l => l.IdConversacion == Conversacion);
+    }
+
+    [Fact]
+    public async Task MS11_cumple_el_pacto_con_MS12()
+    {
+        const string Ms11 = "ms11-entrega";
+        const string Ms12 = "ms12-asignacion";
+        var config = Pactos.Configuracion();
+        var pacto = Pact.V4(Ms12, Ms11, config).WithHttpInteractions();
+        pacto
+            .UponReceiving("la regla de prioridad vigente")
+            .WithRequest(HttpMethod.Get, "/v1/reglas-prioridad/vigente")
+            .WillRespond()
+            .WithStatus(HttpStatusCode.OK)
+            .WithJsonBody(new { parametros = new { maxReactivaciones = Match.Regex("2", "^[0-9]+$") } });
+        await pacto.VerifyAsync(async servidor =>
+        {
+            using var http = new HttpClient { BaseAddress = servidor.MockServerUri };
+            var cliente = new July.Services.Asignacion.Shared.Clients.CriteriosPrioridadHttp(http);
+            (await cliente.MaxReactivacionesAsync(Cancelacion)).Should().Be(2);
+        });
+
+        var fichas = new Entrega.FichasEnMemoria();
+        var reglas = new Entrega.ReglasEnMemoria();
+        reglas.Filas.Add(Entrega.Datos.Regla());
+        await VerificarAsync(
+            Pactos.Archivo(config, Ms12, Ms11),
+            Ms11,
+            builder =>
+            {
+                builder.Services.AddEntregaCasosDeUso();
+                builder.Services.AddSingleton<July.Services.Entrega.Contracts.IReglaRepositorio>(reglas);
+                builder.Services.AddSingleton<July.Services.Entrega.Contracts.IFichaRepositorio>(fichas);
+                builder.Services.AddSingleton<IEventPublisher>(fichas);
+                builder.Services.AddSingleton<July.Services.Entrega.Contracts.ISincronizacionRepositorio>(
+                    new Entrega.SincronizacionesEnMemoria(fichas)
+                );
+            },
+            app => app.MapEntregaEndpoints(),
+            Ms12
+        );
     }
 
     [Fact]
@@ -667,6 +710,7 @@ public sealed class ContratosHttpTests
                     cedula = Match.Type("0100000009"),
                     correo = Match.Type("ana@prueba.ec"),
                     condicionSocio = "SOCIO",
+                    consentimientoAceptado = true,
                 }
             );
         pacto
@@ -692,6 +736,7 @@ public sealed class ContratosHttpTests
             using var http = new HttpClient { BaseAddress = servidor.MockServerUri };
             var cliente = new ProspectosHttp(http);
             var socio = await cliente.ObtenerAsync(Socio, Cancelacion);
+            socio.ConsentimientoAceptado.Should().BeTrue();
             (socio.Nombres, socio.Cedula, socio.Correo, socio.CondicionSocio)
                 .Should()
                 .Be(("Ana Prueba", "0100000009", "ana@prueba.ec", CondicionSocio.Socio));
@@ -754,10 +799,18 @@ public sealed class ContratosHttpTests
             .WillRespond()
             .WithStatus(HttpStatusCode.OK);
 
+        pacto
+            .UponReceiving("la lectura del lead para una plantilla de cita")
+            .WithRequest(HttpMethod.Get, $"/v1/leads/{LeadSembrado}")
+            .WillRespond()
+            .WithStatus(HttpStatusCode.OK)
+            .WithJsonBody(new { idConversacion = Match.Type(Conversacion), linea = Match.Type("MICRO") });
+
         await pacto.VerifyAsync(async servidor =>
         {
             using var http = new HttpClient { BaseAddress = servidor.MockServerUri };
             var cliente = new LeadsHttp(http);
+            (await cliente.ObtenerAsync(LeadSembrado, Cancelacion)).Linea.Should().Be("MICRO");
             (await cliente.RegistrarAsync(Sembrado, Conversacion, "MICRO", Necesidad, Cancelacion))
                 .Should()
                 .Be(new LeadRespuesta(LeadSembrado, Numero));

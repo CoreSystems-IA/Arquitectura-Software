@@ -9,16 +9,20 @@ using July.Services.Agenda.Features.PublicarAgencia.V1;
 using July.Services.Agenda.Features.PublicarHorarios.V1;
 using July.Services.Agenda.Features.ReprogramarCita.V1;
 using July.Services.Agenda.Features.ReservarCita.V1;
+using July.Services.Agenda.Features.VencerRecordatorio.V1;
 using July.Services.Agenda.Models;
 using July.Services.Agenda.Shared.Data;
 using July.Services.Agenda.Shared.Extensions;
 using July.Services.Agenda.TestShared;
+using July.Services.Shared.Agenda;
+using July.Services.Shared.Asignacion;
 using July.Services.Shared.Enumeraciones;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Oracle.ManagedDataAccess.Client;
 using RabbitMQ.Client;
 using Tests.Shared.Fixtures;
@@ -40,6 +44,8 @@ public sealed class AgendaIntegracionTests(OracleFixture oracle, RabbitMqFixture
     ];
 
     private static readonly RelojFijo Reloj = new(Datos.Ahora);
+
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     private static string? _cadena;
 
@@ -237,6 +243,107 @@ public sealed class AgendaIntegracionTests(OracleFixture oracle, RabbitMqFixture
     }
 
     [Fact]
+    public async Task Dos_replicas_publican_el_recordatorio_una_sola_vez()
+    {
+        await PublicarAsync(Datos.Horario(5));
+        var id = Guid.NewGuid();
+        await ReservarAsync(id, Datos.Horario(5));
+        await EnAlcanceAsync(async s =>
+        {
+            var citas = s.GetRequiredService<ICitaRepositorio>();
+            var cita = (await citas.ObtenerAsync(id, Cancelacion))!;
+            cita.ProgramarRecordatorio(Datos.Ahora.AddHours(1), Datos.Ahora).Should().BeTrue();
+            return await citas.GuardarAsync(Cancelacion);
+        });
+        var reloj = new RelojFijo(Datos.Ahora.AddHours(2));
+        var ambas = new Barrera();
+        Task<Result<bool>> VencerAsync() =>
+            EnAlcanceAsync(s =>
+                new VencerRecordatorioManejador(
+                    Citas(s, ambas, alLeer: true),
+                    s.GetRequiredService<IEventPublisher>(),
+                    reloj,
+                    Options.Create(new OpcionesAgenda())
+                ).HandleAsync(new(id), Cancelacion)
+            );
+
+        (
+            await EnAlcanceAsync(s =>
+                s.GetRequiredService<ICitaRepositorio>().ConAvisoAsync(reloj.Ahora, 100, Cancelacion)
+            )
+        )
+            .Should()
+            .Contain(id);
+        var publicados = await Task.WhenAll(VencerAsync(), VencerAsync());
+
+        publicados.Should().ContainSingle(r => r.Valor);
+        await EnAlcanceAsync(async s =>
+        {
+            var contexto = s.GetRequiredService<AgendaDbContext>();
+            var contenidos = await contexto
+                .Outbox.Where(m => m.ClaveEnrutamiento == RecordatorioVencido.Clave)
+                .Select(m => m.Contenido)
+                .ToListAsync(Cancelacion);
+            contenidos.Should().ContainSingle(c => c.Contains(id.ToString(), StringComparison.Ordinal));
+            var romper = () =>
+                contexto.Database.ExecuteSqlRawAsync(
+                    "UPDATE MS10.CITA SET FECHA_RECORDATORIO = FECHA_HORA WHERE ID_CITA = {0}",
+                    [id.ToByteArray()],
+                    Cancelacion
+                );
+            (await romper.Should().ThrowAsync<OracleException>())
+                .Which.Message.Should()
+                .Contain("CK_CITA_RECORDATORIO");
+            return true;
+        });
+    }
+
+    [Fact]
+    public async Task El_asesor_que_asigna_MS12_llega_por_el_broker()
+    {
+        var (lead, asesor) = (Guid.NewGuid(), Guid.NewGuid());
+        var evento = new AsesorAsignado(lead, asesor, Guid.NewGuid(), Datos.Ahora, Datos.Ahora.AddHours(1));
+        await ConCanalAsync(async canal =>
+        {
+            for (var i = 0; i < 100; i++)
+            {
+                try
+                {
+                    var cola = await canal.QueueDeclarePassiveAsync($"ms10-agenda.{AsesorAsignado.Clave}");
+                    if (cola.ConsumerCount > 0)
+                    {
+                        break;
+                    }
+                }
+                catch (RabbitMQ.Client.Exceptions.OperationInterruptedException) { }
+
+                await Task.Delay(200, Cancelacion);
+            }
+        });
+        await ConCanalAsync(async canal =>
+            await canal.BasicPublishAsync(
+                "july.eventos",
+                evento.ClaveEnrutamiento,
+                mandatory: true,
+                new BasicProperties { MessageId = evento.Id.ToString() },
+                JsonSerializer.SerializeToUtf8Bytes(evento, Json),
+                Cancelacion
+            )
+        );
+
+        Guid? leido = null;
+        for (var i = 0; i < 150 && leido is null; i++)
+        {
+            leido = await EnAlcanceAsync(async s =>
+                (await s.GetRequiredService<ICitaRepositorio>().AsesorDeAsync(lead, Cancelacion))?.IdAsesor
+            );
+            await Task.Delay(200, Cancelacion);
+        }
+
+        leido.Should().Be(asesor);
+    }
+
+    [Fact]
     public async Task La_base_no_admite_una_cita_sin_horario_publicado_ni_un_estado_desconocido()
     {
         await PublicarAsync(Datos.Horario());
@@ -404,6 +511,17 @@ public sealed class AgendaIntegracionTests(OracleFixture oracle, RabbitMqFixture
 
         public Task<IReadOnlyList<Cita>> DeLeadAsync(Guid idLead, CancellationToken cancelacion) =>
             citas!.DeLeadAsync(idLead, cancelacion);
+
+        public Task<IReadOnlyList<Guid>> ConAvisoAsync(
+            DateTimeOffset ahora,
+            int maximo,
+            CancellationToken cancelacion
+        ) => citas!.ConAvisoAsync(ahora, maximo, cancelacion);
+
+        public Task<AsesorLead?> AsesorDeAsync(Guid idLead, CancellationToken cancelacion) =>
+            citas!.AsesorDeAsync(idLead, cancelacion);
+
+        public void Agregar(AsesorLead asesor) => citas!.Agregar(asesor);
 
         public void Agregar(Models.Agencia agencia) => agencias!.Agregar(agencia);
 

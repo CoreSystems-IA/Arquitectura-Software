@@ -206,6 +206,7 @@ public sealed class AgendaApiTests : IAsyncLifetime
     [InlineData("GET", Citas + "/11111111-1111-1111-1111-111111111111", "ms02-conversacion")]
     [InlineData("POST", Citas + "/11111111-1111-1111-1111-111111111111/reprogramacion", "ms02-conversacion")]
     [InlineData("POST", Citas + "/11111111-1111-1111-1111-111111111111/confirmacion", "ms02-conversacion")]
+    [InlineData("PUT", Citas + "/11111111-1111-1111-1111-111111111111/recordatorio", "ASESOR")]
     public async Task Sin_token_es_401_y_otro_servicio_o_rol_es_403(string metodo, string ruta, string admitidos)
     {
         var tokens = new Dictionary<string, string>
@@ -234,6 +235,28 @@ public sealed class AgendaApiTests : IAsyncLifetime
                 estado.Should().Be(HttpStatusCode.Forbidden, quien);
             }
         }
+    }
+
+    [Fact]
+    public async Task Paso_25_el_asesor_del_lead_programa_el_recordatorio()
+    {
+        var (id, lead, asesor) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        _agenda.Citas[id] = Models.Cita.Reservar(id, lead, Datos.Agencia, Datos.Horario(), Datos.Ahora);
+        _agenda.Asesores[lead] = Models.AsesorLead.Nuevo(lead, asesor, Datos.Ahora);
+        var ruta = $"{Citas}/{id}/recordatorio";
+
+        _api.Autenticar(TokensPrueba.Para(RolColaborador.Asesor, Audiencia));
+        var ajeno = await EnviarAsync(HttpMethod.Put, ruta, new { fecha = "2027-01-04T18:00:00Z" });
+        _api.Autenticar(TokensPrueba.Para(RolColaborador.Asesor, Audiencia, sujeto: asesor.ToString()));
+        var sinZona = await EnviarAsync(HttpMethod.Put, ruta, new { fecha = "2027-01-04T18:00:00" });
+        var tarde = await EnviarAsync(HttpMethod.Put, ruta, new { fecha = "2027-01-06T18:00:00Z" });
+        var bien = await LeerAsync(await EnviarAsync(HttpMethod.Put, ruta, new { fecha = "2027-01-04T18:00:00Z" }));
+
+        await ajeno.DebeSerProblemaAsync(HttpStatusCode.Forbidden, "MS10.NO_ES_SU_LEAD", Cancelacion);
+        await sinZona.DebeSerProblemaAsync(HttpStatusCode.BadRequest, "MS10.VALIDACION", Cancelacion);
+        await tarde.DebeSerProblemaAsync(HttpStatusCode.Conflict, "MS10.RECORDATORIO_NO_VALIDO", Cancelacion);
+        bien.GetProperty("idCita").GetGuid().Should().Be(id);
+        _agenda.Citas[id].FechaRecordatorio.Should().Be(new DateTimeOffset(2027, 1, 4, 18, 0, 0, TimeSpan.Zero));
     }
 
     [Fact]

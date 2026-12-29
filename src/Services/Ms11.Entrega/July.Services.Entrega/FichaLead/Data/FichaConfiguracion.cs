@@ -100,6 +100,8 @@ public sealed class FichaConfiguracion(CifradorColumna cifrador) : IEntityTypeCo
         builder.Property(f => f.Agencia).HasColumnName("AGENCIA_CODIGO").HasMaxLength(10);
         builder.Property(f => f.FechaCita).HasColumnName("FECHA_CITA");
         builder.Property(f => f.CitaRegistradaEn).HasColumnName("CITA_REGISTRADA_EN");
+        builder.Property(f => f.ReactivacionesAgotadasEn).HasColumnName("REACTIVACIONES_AGOTADAS_EN");
+        builder.Property(f => f.CitaConfirmadaEn).HasColumnName("CITA_CONFIRMADA_EN");
         builder
             .Property(f => f.Prioridad)
             .HasColumnName("PRIORIDAD")

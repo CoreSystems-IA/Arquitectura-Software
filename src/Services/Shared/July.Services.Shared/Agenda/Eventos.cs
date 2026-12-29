@@ -20,3 +20,21 @@ public sealed record CitaConfirmada(Guid IdCita, Guid IdLead, string Agencia, Da
 {
     public override string ClaveEnrutamiento => "ms10.cita-confirmada";
 }
+
+/// <summary>Llegó la fecha del recordatorio que programó el asesor (paso 28).</summary>
+public sealed record RecordatorioVencido(Guid IdCita, Guid IdLead, string Agencia, DateTimeOffset FechaHora)
+    : IntegrationEvent
+{
+    public const string Clave = "ms10.recordatorio-vencido";
+
+    public override string ClaveEnrutamiento => Clave;
+}
+
+/// <summary>Pasó el plazo de respuesta y la cita sigue sin confirmar (paso 32e).</summary>
+public sealed record RecordatorioSinRespuesta(Guid IdCita, Guid IdLead, string Agencia, DateTimeOffset FechaHora)
+    : IntegrationEvent
+{
+    public const string Clave = "ms10.recordatorio-sin-respuesta";
+
+    public override string ClaveEnrutamiento => Clave;
+}

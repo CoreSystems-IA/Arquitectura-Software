@@ -23,6 +23,15 @@ public sealed class LeadConfiguracion : IEntityTypeConfiguration<Lead>
                 "CK_LEAD_PRIORIDAD",
                 "(PRIORIDAD IS NULL AND ID_REGLA_PRIORIDAD IS NULL) OR (PRIORIDAD IS NOT NULL AND ID_REGLA_PRIORIDAD IS NOT NULL)"
             );
+            t.HasCheckConstraint(
+                "CK_LEAD_ASIGNACION",
+                "(ID_ASESOR IS NULL AND FECHA_ASIGNACION IS NULL AND ID_REGLA_ENRUTAMIENTO IS NULL) OR (ID_ASESOR IS NOT NULL AND FECHA_ASIGNACION IS NOT NULL AND ID_REGLA_ENRUTAMIENTO IS NOT NULL)"
+            );
+            t.HasCheckConstraint(
+                "CK_LEAD_ESTADO_ASESOR",
+                "ESTADO NOT IN (''ASIGNADO'', ''EN_GESTION'') OR ID_ASESOR IS NOT NULL"
+            );
+            t.HasCheckConstraint("CK_LEAD_INTENTOS", "INTENTOS_REACTIVACION >= 0");
             t.HasCheckConstraint("CK_LEAD_CRM", "CRM_SINCRONIZADO_EN IS NULL OR ID_CRM IS NOT NULL");
         });
 
@@ -59,6 +68,8 @@ public sealed class LeadConfiguracion : IEntityTypeConfiguration<Lead>
         builder.Property(l => l.PrioridadEn).HasColumnName("PRIORIDAD_EN").IsConcurrencyToken();
         builder.Property(l => l.IdAsesor).HasColumnName("ID_ASESOR");
         builder.Property(l => l.FechaAsignacion).HasColumnName("FECHA_ASIGNACION").IsConcurrencyToken();
+        builder.Property(l => l.IdReglaEnrutamiento).HasColumnName("ID_REGLA_ENRUTAMIENTO");
+        builder.Property(l => l.IntentosReactivacion).HasColumnName("INTENTOS_REACTIVACION").HasPrecision(5);
         builder.Property(l => l.IdCrm).HasColumnName("ID_CRM").HasMaxLength(64).IsUnicode(false);
         builder.Property(l => l.CrmSincronizadoEn).HasColumnName("CRM_SINCRONIZADO_EN").IsConcurrencyToken();
         builder.HasIndex(l => l.IdCrm).IsUnique().HasDatabaseName("UQ_LEAD_ID_CRM").HasFilter(null);

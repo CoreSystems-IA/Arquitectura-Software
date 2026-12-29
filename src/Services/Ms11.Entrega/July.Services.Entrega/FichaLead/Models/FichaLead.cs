@@ -134,6 +134,12 @@ public sealed class FichaLead
 
     public DateTimeOffset? CitaRegistradaEn { get; private set; }
 
+    /// <summary>MS-12 agotó los intentos de reactivación (A6).</summary>
+    public DateTimeOffset? ReactivacionesAgotadasEn { get; private set; }
+
+    /// <summary>La última vez que el prospecto confirmó su cita.</summary>
+    public DateTimeOffset? CitaConfirmadaEn { get; private set; }
+
     public Prioridad? Prioridad { get; private set; }
 
     public Guid? IdReglaPrioridad { get; private set; }
@@ -205,6 +211,28 @@ public sealed class FichaLead
         return Cambio(true, ahora);
     }
 
+    public bool AgotarReactivaciones(DateTimeOffset en, DateTimeOffset ahora)
+    {
+        if (en <= ReactivacionesAgotadasEn)
+        {
+            return false;
+        }
+
+        ReactivacionesAgotadasEn = en;
+        return Cambio(true, ahora);
+    }
+
+    public bool ConfirmarCita(DateTimeOffset en, DateTimeOffset ahora)
+    {
+        if (en <= CitaConfirmadaEn)
+        {
+            return false;
+        }
+
+        CitaConfirmadaEn = en;
+        return Cambio(true, ahora);
+    }
+
     /// <summary>No rehace la ficha: solo dice quién puede leerla.</summary>
     public bool RegistrarAsesor(Guid idAsesor, DateTimeOffset fechaAsignacion)
     {
@@ -265,7 +293,11 @@ public sealed class FichaLead
             return false;
         }
 
-        var prioridad = criterios.Calcular(resultado, IdCita is not null);
+        // Sin reactivaciones queda FRIO; solo una confirmación posterior del prospecto lo recupera (A6).
+        var frio = ReactivacionesAgotadasEn is { } agotadas && !(CitaConfirmadaEn > agotadas);
+        var prioridad = frio
+            ? July.Services.Shared.Enumeraciones.Prioridad.Frio
+            : criterios.Calcular(resultado, IdCita is not null);
         if (prioridad == Prioridad && criterios.IdRegla == IdReglaPrioridad)
         {
             return false;

@@ -13,6 +13,7 @@ using July.Services.Conversaciones.Features.AprobarCambio.V1;
 using July.Services.Conversaciones.Features.AtenderMensaje.V1;
 using July.Services.Conversaciones.Features.ConsultarParametro.V1;
 using July.Services.Conversaciones.Features.EnviarMensajeAsesor.V1;
+using July.Services.Conversaciones.Features.EnviarPlantillaCita.V1;
 using July.Services.Conversaciones.Features.ObtenerConversacion.V1;
 using July.Services.Conversaciones.Features.ObtenerPlantillasVigentes.V1;
 using July.Services.Conversaciones.Features.ProponerCambio.V1;
@@ -77,6 +78,8 @@ public static class ConversacionExtensions
         builder.Services.AddJulyMensajeria<ConversacionDbContext>(configuracion);
         builder.Services.AddHostedService<MensajeRecibidoConsumidor<ConversacionDbContext>>();
         builder.Services.AddHostedService<AsignacionAceptadaConsumidor<ConversacionDbContext>>();
+        builder.Services.AddHostedService<RecordatorioVencidoConsumidor<ConversacionDbContext>>();
+        builder.Services.AddHostedService<ReactivacionSolicitadaConsumidor<ConversacionDbContext>>();
         builder.Services.AddJulyJwtInterno(configuracion);
         return builder;
     }
@@ -119,6 +122,7 @@ public static class ConversacionExtensions
         servicios.AddScoped<ICommandHandler<AtenderMensajeComando, bool>, AtenderMensajeManejador>();
         servicios.AddScoped<ICommandHandler<AbandonarConversacionComando, bool>, AbandonarConversacionManejador>();
         servicios.AddScoped<ICommandHandler<TraspasarLeadComando, bool>, TraspasarLeadManejador>();
+        servicios.AddScoped<ICommandHandler<EnviarPlantillaCitaComando, bool>, EnviarPlantillaCitaManejador>();
         servicios.AddScoped<ICommandHandler<AceptarDerivacionComando, ConversacionDto>, AceptarDerivacionManejador>();
         servicios.AddScoped<ICommandHandler<EnviarMensajeAsesorComando, MensajeDto>, EnviarMensajeAsesorManejador>();
         servicios.AddScoped<

@@ -1,0 +1,213 @@
+# Propuesta para Arquitectura (SCRUM-45). Operaciones del panel: JWT interno con roles y sub del colaborador.
+openapi: 3.1.0
+info:
+  title: July · MS-12 Asignación y seguimiento
+  version: 0.1.0
+security:
+  - jwtInterno: []
+paths:
+  /v1/colaboradores/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    put:
+      summary: Alta o cambio de un perfil (rol ADMINISTRADOR). El id es el sub del colaborador.
+      description: Un asesor lleva agencia y líneas; no cambia a otro rol, ni al revés. El correo se guarda cifrado y es único.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PerfilPeticion' }
+      responses:
+        '200':
+          description: El perfil, sin el correo.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Colaborador' }
+        '400': { $ref: '../comun/errores.yaml#/components/responses/Validacion' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '409': { $ref: '../comun/errores.yaml#/components/responses/Conflicto' }
+  /v1/colaboradores:
+    get:
+      summary: Los colaboradores, con la carga de cada asesor (ADMINISTRADOR o JEFE_COMERCIAL).
+      parameters:
+        - name: rol
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: Hasta 500, por nombre.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Colaborador' } }
+        '400': { $ref: '../comun/errores.yaml#/components/responses/Validacion' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+  /v1/asesores/yo/disponibilidad:
+    put:
+      summary: El asesor marca si puede recibir leads (rol ASESOR, por sub).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [disponible], properties: { disponible: { type: boolean } } }
+      responses:
+        '200':
+          description: Su perfil.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Colaborador' }
+        '400': { $ref: '../comun/errores.yaml#/components/responses/Validacion' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+        '409': { $ref: '../comun/errores.yaml#/components/responses/Conflicto' }
+  /v1/reglas-enrutamiento:
+    post:
+      summary: Publica las reglas de enrutamiento (rol JEFE_COMERCIAL); las anteriores dejan de estar vigentes.
+      description: Repetir idRegla con los mismos valores devuelve la publicada. No mueve los leads ya asignados.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [idRegla, parametros], properties: { idRegla: { type: string, format: uuid }, parametros: { $ref: '#/components/schemas/Parametros' } } }
+      responses:
+        '200':
+          description: La regla publicada.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Regla' }
+        '400': { $ref: '../comun/errores.yaml#/components/responses/Validacion' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '409': { $ref: '../comun/errores.yaml#/components/responses/Conflicto' }
+  /v1/reglas-enrutamiento/vigente:
+    get:
+      summary: consultarPublicacion(ENRUTAMIENTO) (flujo 3, pasos 13 y 14). JEFE_COMERCIAL o ADMINISTRADOR.
+      responses:
+        '200':
+          description: La regla vigente.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Regla' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+  /v1/asignaciones:
+    get:
+      summary: Las asignaciones con su vencimiento; el JEFE_COMERCIAL todas, el ASESOR las suyas.
+      parameters:
+        - name: estado
+          in: query
+          schema: { $ref: '#/components/schemas/Estado' }
+      responses:
+        '200':
+          description: Hasta 200, las más nuevas primero.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Asignacion' } }
+        '400': { $ref: '../comun/errores.yaml#/components/responses/Validacion' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+  /v1/asignaciones/{idLead}/aceptacion:
+    parameters:
+      - name: idLead
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      summary: Paso 18. Solo el asesor asignado y dentro del plazo; repetir no cambia nada.
+      responses:
+        '200':
+          description: La asignación en gestión.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Asignacion' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+        '409': { $ref: '../comun/errores.yaml#/components/responses/Conflicto' }
+  /v1/asignaciones/{idLead}/reasignacion:
+    parameters:
+      - name: idLead
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      summary: El JEFE_COMERCIAL reasigna con las mismas reglas.
+      description: >-
+        idAsesorActual es el que se quiere reemplazar (vacío si está sin asesor). Si ya no es ese, devuelve la
+        asignación sin cambiarla: repetir no vuelve a mover el lead.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, properties: { idAsesorActual: { type: ['string', 'null'], format: uuid } } }
+      responses:
+        '200':
+          description: La asignación.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Asignacion' }
+        '400': { $ref: '../comun/errores.yaml#/components/responses/Validacion' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+        '409': { $ref: '../comun/errores.yaml#/components/responses/Conflicto' }
+components:
+  securitySchemes:
+    jwtInterno: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    PerfilPeticion:
+      type: object
+      required: [nombre, rol, correo]
+      properties:
+        nombre: { type: string, maxLength: 150 }
+        rol: { $ref: '#/components/schemas/Rol' }
+        agencia: { type: string, maxLength: 10, description: Obligatoria para ASESOR y AGENCIA. }
+        correo: { type: string, format: email, maxLength: 254 }
+        lineas: { type: array, items: { type: string, maxLength: 20 }, description: Solo y siempre para ASESOR. }
+    Rol:
+      type: string
+      enum: [MARKETING, ADMINISTRADOR, PRODUCTOS_CREDITO, COMITE_CREDITO, JEFE_COMERCIAL, AGENCIA, PROTECCION_DATOS, ASESOR]
+    Estado:
+      type: string
+      enum: [EN_ESPERA, SIN_ASESOR, ASIGNADO, EN_GESTION, CERRADO]
+    Colaborador:
+      type: object
+      properties:
+        idColaborador: { type: string, format: uuid }
+        nombre: { type: string }
+        rol: { $ref: '#/components/schemas/Rol' }
+        agencia: { type: ['string', 'null'] }
+        lineas: { type: ['array', 'null'], items: { type: string } }
+        disponible: { type: ['boolean', 'null'] }
+        cargaActual: { type: ['integer', 'null'], description: Solo en la lista de colaboradores. }
+    Parametros:
+      type: object
+      required: [cargaMaxima, plazoAtencion]
+      properties:
+        cargaMaxima: { type: string, description: De 1 a 100. }
+        plazoAtencion: { type: string, description: Minutos, de 1 a 10080. }
+    Regla:
+      type: object
+      properties:
+        idRegla: { type: string, format: uuid }
+        version: { type: string }
+        vigente: { type: boolean }
+        parametros: { $ref: '#/components/schemas/Parametros' }
+        publicadoEn: { type: string, format: date-time }
+    Asignacion:
+      type: object
+      properties:
+        idLead: { type: string, format: uuid }
+        linea: { type: ['string', 'null'] }
+        agencia: { type: ['string', 'null'] }
+        estado: { $ref: '#/components/schemas/Estado' }
+        idAsesor: { type: ['string', 'null'], format: uuid }
+        fechaAsignacion: { type: ['string', 'null'], format: date-time }
+        venceEn: { type: ['string', 'null'], format: date-time }
+        creadaEn: { type: string, format: date-time }

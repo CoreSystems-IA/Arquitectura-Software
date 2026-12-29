@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- Host de MS-12: solo compone. -->
+  <ItemGroup>
+    <ProjectReference Include="..\July.Services.Asignacion\July.Services.Asignacion.csproj" />
+  </ItemGroup>
+</Project>

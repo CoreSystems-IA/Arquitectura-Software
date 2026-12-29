@@ -130,9 +130,18 @@ namespace July.Services.Leads.Shared.Data.Migrations
                         .HasColumnType("RAW(16)")
                         .HasColumnName("ID_PROSPECTO");
 
+                    b.Property<Guid?>("IdReglaEnrutamiento")
+                        .HasColumnType("RAW(16)")
+                        .HasColumnName("ID_REGLA_ENRUTAMIENTO");
+
                     b.Property<Guid?>("IdReglaPrioridad")
                         .HasColumnType("RAW(16)")
                         .HasColumnName("ID_REGLA_PRIORIDAD");
+
+                    b.Property<int>("IntentosReactivacion")
+                        .HasPrecision(5)
+                        .HasColumnType("NUMBER(5)")
+                        .HasColumnName("INTENTOS_REACTIVACION");
 
                     b.Property<string>("LineaCodigo")
                         .IsRequired()
@@ -188,9 +197,15 @@ namespace July.Services.Leads.Shared.Data.Migrations
 
                     b.ToTable("LEAD", "MS05", t =>
                         {
+                            t.HasCheckConstraint("CK_LEAD_ASIGNACION", "(ID_ASESOR IS NULL AND FECHA_ASIGNACION IS NULL AND ID_REGLA_ENRUTAMIENTO IS NULL) OR (ID_ASESOR IS NOT NULL AND FECHA_ASIGNACION IS NOT NULL AND ID_REGLA_ENRUTAMIENTO IS NOT NULL)");
+
                             t.HasCheckConstraint("CK_LEAD_CRM", "CRM_SINCRONIZADO_EN IS NULL OR ID_CRM IS NOT NULL");
 
                             t.HasCheckConstraint("CK_LEAD_ESTADO", "ESTADO IN (''NUEVO'', ''EN_CAPTURA'', ''PRECALIFICADO'', ''ASIGNADO'', ''EN_GESTION'', ''DESEMBOLSADO'', ''PERDIDO'')");
+
+                            t.HasCheckConstraint("CK_LEAD_ESTADO_ASESOR", "ESTADO NOT IN (''ASIGNADO'', ''EN_GESTION'') OR ID_ASESOR IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_LEAD_INTENTOS", "INTENTOS_REACTIVACION >= 0");
 
                             t.HasCheckConstraint("CK_LEAD_PRIORIDAD", "(PRIORIDAD IS NULL AND ID_REGLA_PRIORIDAD IS NULL) OR (PRIORIDAD IS NOT NULL AND ID_REGLA_PRIORIDAD IS NOT NULL)");
 

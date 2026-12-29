@@ -110,6 +110,16 @@ ms11.WithEnvironment("Cifrado__Llaves__1", llaveCifrado)
     .WithReference(ms06)
     .WithReference(ms07);
 
+// MS-12 lee de MS-11 el tope de reactivaciones; comparte las llaves de MS-04 para el correo.
+Servicio(
+        NombresRecursos.Servicios.Ms12Asignacion,
+        "../../Services/Ms12.Asignacion/July.Services.Asignacion.Api",
+        NombresRecursos.Esquemas.Ms12
+    )
+    .WithEnvironment("Cifrado__Llaves__1", llaveCifrado)
+    .WithEnvironment("Cifrado__LlaveIndice", llaveIndice)
+    .WithReference(ms11);
+
 // MS-13 recibe los avisos por el broker: no lee de nadie y solo lo llama el panel.
 Servicio(
     NombresRecursos.Servicios.Ms13Notificaciones,

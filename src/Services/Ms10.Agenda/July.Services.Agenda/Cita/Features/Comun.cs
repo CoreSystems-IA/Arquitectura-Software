@@ -40,6 +40,16 @@ internal static class Errores
         "Ese horario ya está reservado."
     );
 
+    public static readonly Error NoEsSuAsesor = Error.Prohibido(
+        "MS10.NO_ES_SU_LEAD",
+        "Solo el asesor del lead programa su recordatorio."
+    );
+
+    public static readonly Error RecordatorioNoValido = Error.Conflicto(
+        "MS10.RECORDATORIO_NO_VALIDO",
+        "La fecha debe ser futura y anterior a la cita, que no puede estar confirmada ni atendida."
+    );
+
     public static readonly Error Cambio = Error.Conflicto(
         "MS10.CAMBIO",
         "La agenda cambió mientras se guardaba; vuelva a intentarlo."

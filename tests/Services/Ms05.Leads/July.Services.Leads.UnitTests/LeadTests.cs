@@ -77,12 +77,33 @@ public class LeadTests
         lead.Estado.Should().Be(EstadoLead.Precalificado);
     }
 
+    [Fact]
+    public void Paso_33e_un_intento_repetido_o_viejo_no_suma()
+    {
+        var lead = Datos.Lead();
+
+        lead.Reactivar(1).Should().BeTrue();
+        lead.Reactivar(1).Should().BeFalse();
+        lead.Reactivar(2).Should().BeTrue();
+        lead.Reactivar(1).Should().BeFalse();
+        lead.IntentosReactivacion.Should().Be(2);
+    }
+
     [Theory]
     [InlineData(EstadoLead.Asignado)]
     [InlineData(EstadoLead.EnGestion)]
+    public void Un_lead_asignado_admite_otra_simulacion_sin_retroceder(EstadoLead estado)
+    {
+        var lead = Datos.EnEstado(estado);
+
+        lead.Precalificar().Should().BeTrue();
+        lead.Estado.Should().Be(estado);
+    }
+
+    [Theory]
     [InlineData(EstadoLead.Desembolsado)]
     [InlineData(EstadoLead.Perdido)]
-    public void Un_lead_que_ya_paso_de_etapa_no_retrocede(EstadoLead estado)
+    public void Un_lead_cerrado_no_se_precalifica(EstadoLead estado)
     {
         var lead = Datos.EnEstado(estado);
 
@@ -145,8 +166,8 @@ public class LeadTests
         lead.RegistrarPrioridad(Prioridad.Caliente, regla, ahora).Should().BeTrue();
         lead.RegistrarPrioridad(Prioridad.Frio, regla, ahora).Should().BeFalse();
         lead.RegistrarPrioridad(Prioridad.Frio, regla, ahora.AddSeconds(-1)).Should().BeFalse();
-        lead.RegistrarAsesor(asesor, ahora).Should().BeTrue();
-        lead.RegistrarAsesor(Guid.NewGuid(), ahora.AddSeconds(-1)).Should().BeFalse();
+        lead.RegistrarAsesor(asesor, regla, ahora).Should().BeTrue();
+        lead.RegistrarAsesor(Guid.NewGuid(), regla, ahora.AddSeconds(-1)).Should().BeFalse();
 
         (lead.Prioridad, lead.IdReglaPrioridad, lead.IdAsesor)
             .Should()

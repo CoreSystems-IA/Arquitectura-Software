@@ -43,7 +43,7 @@ Pruebas en `tests/Services/Ms11.Entrega/`; contratos en `src/Contracts/openapi/m
 
 Parámetros de la regla: `caliente` y `tibio` son listas por comas de `APTO`, `NO_APTO` o `A_REVISAR`, cada una con `+CITA` opcional; `maxReactivaciones` de 0 a 10. Se evalúa caliente, luego tibio; el resto es FRIO.
 
-Consume `LeadPrecalificado`, `CitaReservada`, `CitaReprogramada`, `AsesorAsignado` y `ConsentimientoRetirado`. Los consumidores solo anotan y dejan la ficha pendiente; `FichaJob` (cada 5 s) la arma leyendo MS-04, MS-05, MS-06 y MS-07. Un NO_APTO no se entrega; sin consentimiento no hay ficha y se borran identidad y necesidad; si un servicio no responde, reintenta (30 s que se duplican hasta 1 h).
+Consume `LeadPrecalificado`, `CitaReservada`, `CitaReprogramada`, `CitaConfirmada`, `AsesorAsignado`, `ReactivacionesAgotadas` y `ConsentimientoRetirado`. Sin reactivaciones el lead queda FRIO (nueva prioridad y sincronización) hasta que el prospecto confirme la cita. Los consumidores solo anotan y dejan la ficha pendiente; `FichaJob` (cada 5 s) la arma leyendo MS-04, MS-05, MS-06 y MS-07. Un NO_APTO no se entrega; sin consentimiento no hay ficha y se borran identidad y necesidad; si un servicio no responde, reintenta (30 s que se duplican hasta 1 h).
 
 ## CRM (pasos 7 a 12, 8b y 10c a 12c)
 

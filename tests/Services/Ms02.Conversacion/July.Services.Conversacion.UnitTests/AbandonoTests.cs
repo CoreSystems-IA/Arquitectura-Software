@@ -247,9 +247,13 @@ public sealed partial class AtenderMensajeTests
             _e.Publicador
         );
 
+        var avisados = _e.Publicador.Enviados.Count();
+
         await manejador.HandleAsync(new(Conversacion.IdConversacion, Guid.NewGuid()), Cancelacion);
 
         Conversacion.Estado.Should().Be(EstadoConversacion.Derivada);
+        // Paso 23: el prospecto se entera aunque hubiera dejado el flujo 2 a medias.
+        _e.Publicador.Enviados.Skip(avisados).Should().ContainSingle().Which.Contenido.Should().Contain("asesor");
     }
 
     [Theory]

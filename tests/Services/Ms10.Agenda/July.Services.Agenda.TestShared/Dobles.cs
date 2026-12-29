@@ -1,7 +1,6 @@
 using July.BuildingBlocks.Core.Messaging;
 using July.Services.Agenda.Contracts;
 using July.Services.Agenda.Models;
-using July.Services.Shared.Enumeraciones;
 
 namespace July.Services.Agenda.TestShared;
 
@@ -29,8 +28,15 @@ public sealed class RelojFijo(DateTimeOffset ahora) : TimeProvider
 /// </summary>
 public sealed class AgendaEnMemoria : IAgenciaRepositorio, ICitaRepositorio, IEventPublisher
 {
+    private static readonly System.Reflection.MethodInfo Clonar = typeof(object).GetMethod(
+        "MemberwiseClone",
+        System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic
+    )!;
+
     private readonly List<IntegrationEvent> _pendientes = [];
     private readonly List<Action> _cambios = [];
+
+    public Dictionary<Guid, AsesorLead> Asesores { get; } = [];
 
     public Dictionary<string, Models.Agencia> Agencias { get; } = [];
 
@@ -122,6 +128,20 @@ public sealed class AgendaEnMemoria : IAgenciaRepositorio, ICitaRepositorio, IEv
 
     public void Agregar(Cita cita) => _cambios.Add(() => Citas.Add(cita.IdCita, cita));
 
+    public Task<IReadOnlyList<Guid>> ConAvisoAsync(DateTimeOffset ahora, int maximo, CancellationToken cancelacion) =>
+        Task.FromResult<IReadOnlyList<Guid>>([
+            .. Citas
+                .Values.Where(c => c.ProximoAvisoEn <= ahora)
+                .OrderBy(c => c.ProximoAvisoEn)
+                .Take(maximo)
+                .Select(c => c.IdCita),
+        ]);
+
+    public Task<AsesorLead?> AsesorDeAsync(Guid idLead, CancellationToken cancelacion) =>
+        Task.FromResult(Asesores.GetValueOrDefault(idLead));
+
+    public void Agregar(AsesorLead asesor) => _cambios.Add(() => Asesores[asesor.IdLead] = asesor);
+
     public Task PublishAsync(IntegrationEvent evento, CancellationToken cancelacion)
     {
         _pendientes.Add(evento);
@@ -145,18 +165,8 @@ public sealed class AgendaEnMemoria : IAgenciaRepositorio, ICitaRepositorio, IEv
 
     private Cita Copia(Cita original)
     {
-        var copia = Cita.Reservar(
-            original.IdCita,
-            original.IdLead,
-            original.Agencia,
-            original.FechaHora,
-            original.ReservadaEn
-        );
-        if (original.Estado == EstadoCita.Confirmada)
-        {
-            copia.ActualizarEstado(original.Estado);
-        }
-
+        // Copia superficial: todos los campos son valores, así no hay que repetirlos aquí.
+        var copia = (Cita)Clonar.Invoke(original, null)!;
         _cambios.Add(() => Citas[copia.IdCita] = copia);
         return copia;
     }

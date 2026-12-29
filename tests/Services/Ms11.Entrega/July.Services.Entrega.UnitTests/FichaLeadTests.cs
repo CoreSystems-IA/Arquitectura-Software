@@ -121,6 +121,28 @@ public class FichaLeadTests
     }
 
     [Fact]
+    public void Sin_reactivaciones_queda_FRIO_hasta_que_el_prospecto_confirme()
+    {
+        var regla = Datos.Regla();
+        var ficha = FichaLead.Nueva(Guid.NewGuid());
+        ficha.Precalificar(Datos.Precalificado(), Ahora);
+        ficha.RegistrarCita(Guid.NewGuid(), "LOJA", Ahora.AddDays(5), Ahora, Ahora);
+        ficha.Priorizar(regla);
+        ficha.Prioridad.Should().Be(Prioridad.Caliente);
+
+        ficha.AgotarReactivaciones(Ahora.AddDays(1), Ahora).Should().BeTrue();
+        ficha.AgotarReactivaciones(Ahora.AddDays(1), Ahora).Should().BeFalse();
+        ficha.Priorizar(regla).Should().BeTrue();
+        ficha.RegistrarCita(Guid.NewGuid(), "LOJA", Ahora.AddDays(9), Ahora.AddDays(2), Ahora);
+        ficha.Priorizar(regla);
+        ficha.Prioridad.Should().Be(Prioridad.Frio);
+
+        ficha.ConfirmarCita(Ahora.AddDays(3), Ahora);
+        ficha.Priorizar(regla).Should().BeTrue();
+        ficha.Prioridad.Should().Be(Prioridad.Caliente);
+    }
+
+    [Fact]
     public void Priorizar_sin_criterios_o_sin_cambios_devuelve_false()
     {
         var ficha = Entregada();

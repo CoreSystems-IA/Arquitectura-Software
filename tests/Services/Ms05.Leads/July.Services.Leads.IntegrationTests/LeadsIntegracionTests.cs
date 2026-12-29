@@ -13,6 +13,7 @@ using July.Services.Leads.TestShared;
 using July.Services.Shared.Asignacion;
 using July.Services.Shared.Entrega;
 using July.Services.Shared.Enumeraciones;
+using July.Services.Shared.Leads;
 using July.Services.Shared.Precalificacion;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -277,8 +278,10 @@ public sealed class LeadsIntegracionTests(OracleFixture oracle, RabbitMqFixture 
     public async Task Una_precalificacion_tardia_se_confirma_sin_cambiar_el_lead()
     {
         var lead = Datos.Lead();
+        // PERDIDO exige asesor (CHECK de DAT-02): por el dominio, no con SQL.
+        lead.RegistrarAsesor(Guid.NewGuid(), Guid.NewGuid(), DateTimeOffset.UtcNow);
         await GuardarAsync(lead);
-        await ActualizarAsync(lead.IdLead, "ESTADO = 'ASIGNADO'");
+        await ActualizarAsync(lead.IdLead, "ESTADO = 'PERDIDO'");
         var evento = Precalificacion(lead.IdLead);
 
         await PublicarAsync(evento);
@@ -286,7 +289,7 @@ public sealed class LeadsIntegracionTests(OracleFixture oracle, RabbitMqFixture 
         await EsperarAsync(async () =>
             await ConsultarAsync(c => c.Inbox.AnyAsync(m => m.EventoId == evento.Id, Cancelacion))
         );
-        (await EstadoAsync(lead.IdLead)).Should().Be(EstadoLead.Asignado);
+        (await EstadoAsync(lead.IdLead)).Should().Be(EstadoLead.Perdido);
         (await EventosAsync("ms05.lead-precalificado", lead.IdConversacion)).Should().Be(0);
     }
 
@@ -342,7 +345,7 @@ public sealed class LeadsIntegracionTests(OracleFixture oracle, RabbitMqFixture 
         for (var i = 0; i < 4; i++)
         {
             var lead = Datos.Lead();
-            lead.RegistrarAsesor(asesor, DateTimeOffset.UtcNow);
+            lead.RegistrarAsesor(asesor, Guid.NewGuid(), DateTimeOffset.UtcNow);
             await GuardarAsync(lead);
             leads.Add(lead);
         }
@@ -428,9 +431,63 @@ public sealed class LeadsIntegracionTests(OracleFixture oracle, RabbitMqFixture 
         await EsperarAsync(async () => (await LeerAsync(lead.IdLead)).IdAsesor == asesor);
         var leido = await LeerAsync(lead.IdLead);
         (leido.Prioridad, leido.IdReglaPrioridad).Should().Be((Prioridad.Caliente, (Guid?)nueva.IdRegla));
-        var listados = await ConRepositorioAsync(r => r.ListarAsync(EstadoLead.Nuevo, asesor, null, 10, Cancelacion));
+        var listados = await ConRepositorioAsync(r =>
+            r.ListarAsync(EstadoLead.Asignado, asesor, null, 10, Cancelacion)
+        );
         listados.Should().ContainSingle().Which.IdLead.Should().Be(lead.IdLead);
         (await ConRepositorioAsync(r => r.ListarAsync(null, asesor, lead.IdLead, 10, Cancelacion))).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task La_aceptacion_adelantada_y_la_asignacion_por_el_broker_dejan_el_lead_en_gestion()
+    {
+        var lead = Datos.Lead();
+        await GuardarAsync(lead);
+        var (asesor, regla, fecha) = (Guid.NewGuid(), Guid.NewGuid(), DateTimeOffset.UtcNow);
+        var aceptada = new AsignacionAceptada(lead.IdLead, lead.IdConversacion, asesor)
+        {
+            FechaAsignacion = fecha,
+            IdRegla = regla,
+        };
+        var asignado = new AsesorAsignado(lead.IdLead, asesor, regla, fecha, fecha.AddHours(2));
+        await EsperarAsync(() => ConsumidorListoAsync("ms05-leads.ms12.asignacion-aceptada"));
+        await EsperarAsync(() => ConsumidorListoAsync("ms05-leads.ms12.asesor-asignado"));
+
+        await PublicarEventoAsync(aceptada);
+        await PublicarEventoAsync(asignado);
+
+        await EsperarAsync(async () =>
+            await ConsultarAsync(c => c.Inbox.CountAsync(m => m.EventoId == aceptada.Id || m.EventoId == asignado.Id))
+            == 2
+        );
+        var leido = await LeerAsync(lead.IdLead);
+        (leido.Estado, leido.IdAsesor, leido.IdReglaEnrutamiento)
+            .Should()
+            .Be((EstadoLead.EnGestion, (Guid?)asesor, (Guid?)regla));
+        var asignaciones = await ConsultarAsync(c =>
+            c.Outbox.Where(m => m.ClaveEnrutamiento == LeadAsignado.Clave).Select(m => m.Contenido).ToListAsync()
+        );
+        asignaciones.Should().ContainSingle(c => c.Contains(lead.IdLead.ToString(), StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Paso_33e_la_reactivacion_de_MS12_queda_en_el_lead()
+    {
+        var lead = Datos.Lead();
+        await GuardarAsync(lead);
+        var evento = new ReactivacionSolicitada(
+            lead.IdLead,
+            lead.IdConversacion,
+            Guid.NewGuid(),
+            2,
+            DateTimeOffset.UtcNow.AddDays(1),
+            "LOJA"
+        );
+        await EsperarAsync(() => ConsumidorListoAsync($"ms05-leads.{ReactivacionSolicitada.Clave}"));
+
+        await PublicarEventoAsync(evento);
+
+        await EsperarAsync(async () => (await LeerAsync(lead.IdLead)).IntentosReactivacion == 2);
     }
 
     private static PrecalificacionEmitida Precalificacion(Guid idLead) =>
