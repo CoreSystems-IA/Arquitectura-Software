@@ -97,7 +97,41 @@
           }
         </div>
       }
-      @default{<section>Acceso habilitado para {{names[role]}}.</section>}
+      @default{
+        @if(view().current;as current){
+          <div class="split">
+            <section><h2>Versiones</h2>
+              @for(v of view().versions;track v.version){
+                <details [open]="v.version===current.version">
+                  <summary>Versión {{v.version}} @if(v.version===current.version){<b class="green">Vigente</b>}</summary>
+                  <small>{{v.author}} @if(v.date){ · {{date(v.date)}}}</small>
+                  <p class="copy">{{v.text}}</p>
+                </details>
+              }
+            </section>
+            <section>
+              <h2>{{view().label}}</h2>
+              @if(view().canPublish || view().canPropose){
+                <label>Nuevo contenido<textarea rows="6" maxlength="2000" [(ngModel)]="fields[page()]" placeholder="Escribe el nuevo valor"></textarea></label>
+                <button [disabled]="busy() || !fields[page()]?.trim()" (click)="publish(view().canPropose?'propose':'publish')">{{view().canPropose?'Enviar propuesta':'Publicar nueva versión'}}</button>
+              }
+              @if(page()==='Conocimiento'){
+                <h3>Propuestas de cambio</h3>
+                @for(p of view().proposals;track p.id){
+                  <div class="proposal"><b>{{p.state}}</b> <small>{{p.author}} · Versión base {{p.base}}</small>
+                    <p class="copy">{{p.text}}</p>
+                    @if(p.canReview){
+                      <button [disabled]="busy()" (click)="publish('approve',p.id)">Aprobar y publicar</button>
+                      <button class="outline" [disabled]="busy()" (click)="publish('reject',p.id)">Rechazar</button>
+                    }
+                    @if(p.reviewer){<small>Revisión de {{p.reviewer}}</small>}
+                  </div>
+                }@empty{<p>No hay propuestas registradas.</p>}
+              }
+            </section>
+          </div>
+        }
+      }
     }
   </main>
 }

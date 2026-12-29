@@ -3,6 +3,28 @@ import assert from 'node:assert/strict'
 import {sections,allowed} from './src/access.ts'
 import {execute} from './demo.mjs'
 import {crm} from './leads.mjs'
+test('cada dueño publica versiones y se rechazan escrituras desactualizadas',()=>{
+  for(const [page,role] of Object.entries({Guiones:'ADMINISTRADOR',Plantillas:'ADMINISTRADOR',
+      Catálogo:'PRODUCTOS_CREDITO',Reglas:'COMITE_CREDITO',Enrutamiento:'JEFE_COMERCIAL'})){
+    const data={version:1,text:'Prueba de configuración'}
+    assert.throws(()=>execute(advisor,page,'publish',data))
+    const result=execute({role,id:'editor'},page,'publish',data)
+    assert.equal(result.current.version,2)
+    assert.equal(result.versions[1].version,1)
+    assert.throws(()=>execute({role,id:'editor'},page,'publish',{...data,text:'Otra'}))
+  }
+})
+test('conocimiento exige dos personas, admite rechazo y no publica dos veces',()=>{
+  const admin={role:'ADMINISTRADOR',id:'A'}, product={role:'PRODUCTOS_CREDITO',id:'B'}
+  const change=(user,action,id)=>execute(user,'Conocimiento',action,{version:1,id,text:'Nuevo horario'})
+  assert.throws(()=>change(admin,'publish'))
+  change(admin,'propose')
+  assert.throws(()=>change({...product,id:'A'},'approve',1))
+  assert.equal(change(product,'reject',1).current.version,1)
+  change(admin,'propose')
+  assert.equal(change(product,'approve',2).current.version,2)
+  assert.throws(()=>change(product,'approve',2))
+})
 const advisor={role:'ASESOR',id:'ASESOR-demo'}
 const act=(action,data)=>execute(advisor,'Bandeja',action,data)
 test('historial mixto, asignación exclusiva y silencio de July tras la toma',()=>{

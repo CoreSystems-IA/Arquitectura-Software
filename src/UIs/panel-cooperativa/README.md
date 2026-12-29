@@ -1,5 +1,7 @@
 # July · Panel de la cooperativa
 
+SCRUM-78. Edición de contenido de ejemplo por módulo con historial y versión vigente. Administrador gestiona guiones y plantillas. Productos gestiona catálogo y revisa conocimiento. Comité gestiona reglas, Jefe comercial enrutamiento, Marketing campañas y Protección de datos el aviso. En Conocimiento, enviar una propuesta como Administrador, salir e ingresar como Productos para aprobar o rechazar. La verificación compara identidades y versiones en el servidor. Los ejemplos son contenido de prueba, no modifican motores de crédito.
+
 SCRUM-77. Abrir Seguimiento y cita en la ficha del asesor. Los horarios son de Ecuador continental. Agencia solo ve códigos y horarios. El CRM local es una réplica en memoria, sin envíos externos. Se registran recordatorios, sin notificaciones reales.
 
 SCRUM-76. Abrir la vista del prospecto y simular mensajes antes y después de tomar una conversación. La demo emula MS-02 en memoria. Falta el canal de entrega de WhatsApp y del widget por el BFF.

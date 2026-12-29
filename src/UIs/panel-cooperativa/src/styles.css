@@ -46,6 +46,8 @@ ol{padding-left:22px;color:#55677a}
 details{padding:14px 0;margin-top:16px;border-top:1px solid #d5e0e8}
 summary{cursor:pointer;color:#004e86;font-weight:650;margin-bottom:12px}
 textarea{resize:vertical;min-height:88px}
+.copy{white-space:pre-wrap}
+.proposal{border-top:1px solid #d5e0e8;padding:18px 0}
 li{padding-bottom:7px}
 @media(max-width:800px){.split{grid-template-columns:1fr}.inbox{max-height:320px;overflow:auto}}
 b{display:inline-block;font-size:13px;background:#e6eff4;color:#004e86;padding:4px 10px;border-radius:20px}

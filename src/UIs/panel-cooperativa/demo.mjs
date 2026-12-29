@@ -3,6 +3,7 @@ import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 import { names, allowed } from './src/access.ts'
+import { configure } from './config.mjs'
 import { inbox, manage, agenda, leads, update } from './leads.mjs'
 const sessions = new Map()
 const origin = 'http://127.0.0.1:4218'
@@ -17,8 +18,8 @@ export function execute(user,page,action,data){
     update(lead,action,data)
     return agenda()
   }
-  if(action==='read') return {}
-  throw Error('Operación no disponible')
+  if(page==='Tablero' && action==='read') return {}
+  return configure(user,page,action,data)
 }
 export const server = createServer(async(req,res)=>{
   const path=req.url

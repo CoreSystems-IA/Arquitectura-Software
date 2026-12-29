@@ -83,6 +83,10 @@ class Panel {
   selected=''
   drafts:Record<string,string>={}
   fields:Record<string,string>={}
+  async publish(action:string,id?:number){
+    const page=this.page()
+    if(await this.run(action,{id,text:this.fields[page],version:this.view().current.version})) this.fields[page]=''
+  }
   async follow(id:string,action:string){
     const key=id+action
     const time=Date.parse(this.fields[key+'date']+'-05:00')
