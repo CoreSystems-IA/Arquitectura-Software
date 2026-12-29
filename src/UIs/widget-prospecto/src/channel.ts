@@ -134,6 +134,15 @@ export class WebChannel {
     if (res.status !== 202) throw Error('Envío no confirmado')
   }
 
+  async credit<T>(path:string, operacion:string, datos:object):Promise<T> {
+    if (!/^\/[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*$/.test(path) ||
+        !this.token || this.stopped || this.socket?.readyState!==WebSocket.OPEN) throw Error('Sin conexión')
+    const response=await this.post(path,{operacion,datos})
+    if(response.status===401 || response.status===403) this.expire()
+    if(!response.ok) throw Error('No se confirmó la operación.')
+    return response.json()
+  }
+
   private expire() {
     this.close()
     this.state('expired')

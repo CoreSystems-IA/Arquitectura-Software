@@ -6,7 +6,7 @@ import { labels, error, groups, type Data, type Key } from './fields'
 export type Service = <T>(action:string, payload:object) => Promise<T>
 type Validation = { idSolicitud?:string; errores?:Partial<Data> }
 const titles = ['¿Cómo te contactamos?', '¿A qué te dedicas?', '¿Qué crédito buscas?', 'Revisa tu solicitud']
-export function Flow({call, back, example}: {call:Service; back:()=>void; example?:Data}) {
+export function Flow({call, back, example,lines}: {call:Service; back:()=>void; example?:Data;lines?:{codigo:string;nombre:string}[]}) {
   const [step, go] = useState(0)
   const [editing, edit] = useState(false)
   const [data, update] = useState<Data>(() => Object.fromEntries(groups.flat().map(k=>[k,''])) as Data)
@@ -60,13 +60,16 @@ export function Flow({call, back, example}: {call:Service; back:()=>void; exampl
             }}
           return <label key={k}>{labels[k]}
             {k==='linea' ? <select {...props}><option value="">Elige una línea</option>
-              <option>Consumo</option><option>Microcrédito</option></select> :
+              {lines ? lines.map(l=><option key={l.codigo} value={l.codigo}>{l.nombre}</option>) :
+                <><option>Consumo</option><option>Microcrédito</option></>}</select> :
               <input {...props} maxLength={120} inputMode={['cedula','telefono','plazo'].includes(k)?'numeric':
                 ['monto','ingresosMensuales'].includes(k)?'decimal':k==='correo'?'email':'text'}/>}
             <small id={k+'-error'} aria-live="polite">{errors[k]}</small>
           </label>
         }) : groups.map((keys,i)=><div className="card" key={i}>
-          {keys.map(k=><div key={k}><small>{labels[k]}</small>{data[k]}</div>)}
+          {keys.map(k=><div key={k}><small>{labels[k]}</small>
+            {k==='linea' ? lines?.find(l=>l.codigo===data[k])?.nombre ?? data[k] : data[k]}
+          </div>)}
           <button type="button" disabled={busy} className="secondary" onClick={()=>{edit(true); go(i); fail(false)}}>Editar {['contacto','actividad e ingresos','crédito'][i]}</button>
         </div>)}
         {failed && <div role="alert">No se pudo validar. Vuelve a intentarlo.</div>}

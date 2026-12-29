@@ -34,6 +34,7 @@ export function Compare({call,id,edit,select}:{
         <div className="plans">
           {plans.map((p,i)=><button key={p.idSimulacion} aria-pressed={i===index} onClick={()=>pick(i)}>
             {p.plazo} meses
+            <span>Monto {money.format(p.monto)}</span>
             <strong>{money.format(p.cuotaMensual)}</strong> al mes
             <span>Total {money.format(p.totalPagar)}</span>
           </button>)}

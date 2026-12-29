@@ -3,6 +3,7 @@ import {createServer} from 'node:http'
 import {randomBytes,randomUUID} from 'node:crypto'
 import {readFile} from 'node:fs/promises'
 import {WebSocketServer} from 'ws'
+import {creditFixture} from './credit-fixture.mjs'
 
 export async function fixture(port=0) {
   const sessions=new Map()
@@ -25,13 +26,20 @@ export async function fixture(port=0) {
       return res.end(`<!doctype html><html lang="es"><meta name="viewport" content="width=device-width,initial-scale=1">
         <title>July · Prueba de contrato</title><body style="font:18px system-ui;background:#f3f7f6;color:#064a41;padding:5vw">
         <h1>July · Prueba local</h1><p>Canal HTTP y WebSocket de prueba. Usa solo mensajes ficticios.</p>
-        <july-chat open gateway="${origin}/gateway" aviso="/privacidad.html"></july-chat>
+        <p>Flujo de crédito propuesto · Prueba con datos ficticios. No se generan citas reales.</p>
+        <july-chat open gateway="${origin}/gateway" aviso="/privacidad.html" flujo-credito="/prueba-credito"></july-chat>
         <script src="/july.js"></script></body></html>`)
     }
     let body=''
     for await (const part of req) body+=part
     let data
     try{data=JSON.parse(body)}catch{return respond(400,{})}
+    if(req.url===prefix+'/prueba-credito'){
+      const session=sessions.get(req.headers['x-token-sesion'])
+      if(!session?.accepted) return respond(403,{})
+      try{return respond(200,creditFixture(session,data))}
+      catch{return respond(409,{})}
+    }
     events.push({url:req.url,data})
     if(req.url===prefix+'/sesiones' && data.paginaOrigen){
       const tokenSesion=randomBytes(32).toString('base64url')
@@ -45,6 +53,8 @@ export async function fixture(port=0) {
     respond(202)
     if(s.ids.has(data.idExterno))return
     s.ids.add(data.idExterno)
+    if(data.contenido==='Acepto') s.accepted=true
+    if(data.contenido==='No acepto') s.accepted=false
     const [contenido,opciones]=({
       'Hola':['Prueba local. ¿Aceptas el aviso de privacidad?',['Acepto','No acepto']],
       'No acepto':['Solo información general.',['Acepto']],

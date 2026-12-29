@@ -14,6 +14,7 @@ export function error(key:Key, raw:string) {
   const s = raw.trim()
   if (!s) return 'Completa este campo.'
   switch(key) {
+    case 'linea': return ''
     case 'cedula': return /^\d{10}$/.test(s) ? '' : 'Usa 10 dígitos.'
     case 'telefono': return /^09\d{8}$/.test(s) ? '' : 'Usa 10 dígitos empezando por 09.'
     case 'correo': return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s) ? '' : 'Revisa el correo electrónico.'

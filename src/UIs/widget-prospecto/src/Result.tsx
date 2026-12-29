@@ -4,7 +4,7 @@ import type { Plan } from './Compare'
 
 const headings = {APTO:'Cumple los criterios iniciales',A_REVISAR:'Revisión necesaria',NO_APTO:'No cumple los criterios iniciales'}
 type Visit = {idCita:string; agencia:string; fechaHora:string; estado:string}
-type ResultData = {resultado:keyof typeof headings; explicacion:string; documentos:string[]; agencias:string[]; cita?:Visit}
+type ResultData = {resultado:keyof typeof headings; explicacion:string; documentos:string[]; agencias:string[]; cita?:Visit;nombres?:Record<string,string>}
 const date = new Intl.DateTimeFormat('es-EC',{timeZone:'America/Guayaquil',dateStyle:'medium',timeStyle:'short'})
 const format = (iso:string)=>date.format(new Date(iso))
 
@@ -23,7 +23,7 @@ export function Result({id,plan,call,back}:{id:string;plan:Plan;call:Service;bac
     let active = true
     warn('')
     call<ResultData>('resultado',{idSolicitud:id,idSimulacion}).then(r=>{
-      if (!Object.hasOwn(headings,r.resultado) || !r.documentos?.length || !r.agencias?.length || !r.explicacion) throw Error()
+      if (!Object.hasOwn(headings,r.resultado) || !Array.isArray(r.documentos) || !Array.isArray(r.agencias) || !r.explicacion) throw Error()
       if(active){show(r);save(r.cita);setAgency(r.cita?.agencia ?? r.agencias[0])}
     }).catch(()=>{if(active) warn('No se pudo consultar el resultado.')})
     return ()=>{active=false}
@@ -62,16 +62,16 @@ export function Result({id,plan,call,back}:{id:string;plan:Plan;call:Service;bac
     </div>
     <details open className="card">
       <summary>Documentos · {plan.linea}</summary>
-      <ul>{result.documentos.map(doc=><li key={doc}>{doc}</li>)}</ul>
+      {result.documentos.length?<ul>{result.documentos.map(doc=><li key={doc}>{doc}</li>)}</ul>:<small>Sin documentos indicados.</small>}
     </details>
     {visit && <div className="card" role="status">
-      <strong>{visit.estado==='REPROGRAMADA'?'Cita reprogramada':'Cita reservada'}</strong>
-      {visit.agencia} · {format(visit.fechaHora)} (Ecuador continental)
+      <strong>{visit.estado==='REPROGRAMADA'?'Cita reprogramada':visit.estado==='CONFIRMADA'?'Cita confirmada':'Cita reservada'}</strong>
+      {result.nombres?.[visit.agencia]??visit.agencia} · {format(visit.fechaHora)} (Ecuador continental)
     </div>}
     {error && <div role="alert">{error}</div>}
-    {editing ? <form onSubmit={e=>{e.preventDefault();void book()}}>
+    {!result.agencias.includes(agency)?<small>Sin agencias disponibles.</small>:editing ? <form onSubmit={e=>{e.preventDefault();void book()}}>
       <label>Agencia<select value={agency} disabled={busy || !!visit} onChange={e=>setAgency(e.target.value)}>
-        {result.agencias.map(a=><option key={a}>{a}</option>)}
+        {result.agencias.map(a=><option key={a} value={a}>{result.nombres?.[a]??a}</option>)}
       </select></label>
       {times?.length ? <label>Horario de Ecuador continental
         <select value={time} disabled={busy} onChange={e=>pick(e.target.value)}>
