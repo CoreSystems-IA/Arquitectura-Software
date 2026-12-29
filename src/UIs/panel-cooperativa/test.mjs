@@ -2,6 +2,14 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {sections,allowed} from './src/access.ts'
 import {execute} from './demo.mjs'
+const advisor={role:'ASESOR',id:'ASESOR-demo'}
+test('solo oportunidades propias, con prioridad, vencimiento y CRM',()=>{
+  const rows=execute(advisor,'Bandeja','read',{}).leads
+  assert.equal(rows.length,4)
+  assert.deepEqual(rows.map(r=>r.id),['OP-202','OP-201','OP-203','OP-204'])
+  assert.ok(rows.every(r=>r.crm && r.history.length && r.owner===advisor.id))
+  assert.deepEqual(execute({...advisor,id:'sin datos'},'Bandeja','read',{}).leads,[])
+})
 test('ocho roles y restricciones de lectura del BFF de pruebas',()=>{
   assert.equal(Object.keys(sections).length,8)
   for(const role of Object.keys(sections)){

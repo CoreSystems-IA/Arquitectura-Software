@@ -1,5 +1,7 @@
 # July · Panel de la cooperativa
 
+SCRUM-75. Asesor comercial muestra las oportunidades asignadas con prioridad, vencimiento (hora continental de Ecuador), origen de datos, historial y estado CRM. Buscar por nombre, línea o código. El servidor filtra por identidad antes de responder.
+
 Aplicación Angular 21 para SCRUM-18. Desde esta carpeta, con Node 24.11 y npm, ejecutar `npm ci`, `npm test` y `npm start`. Abrir http://127.0.0.1:4218 y elegir un rol. Solo datos ficticios. El servidor de pruebas conserva los cambios en memoria hasta reiniciarse. No desplegar demo.mjs.
 
 ## SCRUM-74

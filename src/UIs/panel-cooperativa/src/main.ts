@@ -79,6 +79,17 @@ class Panel {
     await this.run()
   }
   view=signal<any>({})
+  selected=''
+  sort='priority'
+  filter=''
+  get list(){
+    const rows=(this.view().leads??[]).filter((l:any)=>
+      (l.name+' '+l.id+' '+l.line).toLowerCase().includes(this.filter.trim().toLowerCase()))
+    return rows.sort((a:any,b:any)=>this.sort==='priority'?a.rank-b.rank||a.due-b.due:a.due-b.due||a.rank-b.rank)
+  }
+  get lead(){return this.list.find((l:any)=>l.id===this.selected)??this.list[0]}
+  late(value:number){return value<Date.now()}
+  date(value:number){return new Date(value).toLocaleString('es-EC',{dateStyle:'medium',timeStyle:'short',timeZone:'America/Guayaquil'})}
   private serial=0
   async run(action='read',data:object={}){
     const seq=++this.serial

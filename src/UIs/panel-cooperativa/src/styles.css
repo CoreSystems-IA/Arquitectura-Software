@@ -30,6 +30,18 @@ button{background:#0069b2;color:white;border-color:transparent;font-weight:600;c
 button:hover{filter:brightness(.92)}button:disabled{opacity:.55;cursor:default}
 header button,.outline{background:white;color:#004e86;border-color:#b4cadb}
 :focus-visible{outline:3px solid #ef9c14;outline-offset:3px}
+.split,.grid{display:grid;grid-template-columns:minmax(295px,35%) minmax(0,1fr);gap:20px;align-items:start}
+.grid{grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));margin-bottom:20px}
+.grid>div{background:#f3f7fa;border-radius:12px;padding:16px}
+.green{background:#e3f2ea;color:#116b41}
+.red{color:#a03819;font-weight:650}
+.item{text-align:left;width:100%;background:white;color:inherit;padding:15px 12px;border-top:1px solid #d5e0e8;border-radius:0}
+.item[aria-pressed=true]{background:#eaf5ff;border-left:4px solid #0069b2;border-radius:8px}
+.item b{float:right}.item small{display:block;font-weight:400;margin-top:5px}
+.inbox input{margin-bottom:12px}
+ol{padding-left:22px;color:#55677a}
+li{padding-bottom:7px}
+@media(max-width:800px){.split{grid-template-columns:1fr}.inbox{max-height:320px;overflow:auto}}
 b{display:inline-block;font-size:13px;background:#e6eff4;color:#004e86;padding:4px 10px;border-radius:20px}
 [role=alert],.late{background:#fcebe5;color:#913315;padding:10px;border-radius:9px}
 @media(max-width:720px){.login{margin:16px;grid-template-columns:1fr}.hero{padding:24px}.hero svg,header span{display:none}.hero h1{font-size:32px;margin:16px 0}.login section,section{padding:18px}header,nav{gap:8px}.user{font-size:14px}h1{font-size:25px}}

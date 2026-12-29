@@ -20,6 +20,34 @@
     @if(error()){<p role="alert">{{error()}}</p>}
     @if(busy()){<div role="status">Procesando…</div>}
     @switch(page()){
+      @case('Bandeja'){
+        <div class="split">
+          <section class="inbox">
+            <h2>Mis oportunidades <b>{{list.length}}</b></h2>
+            <input type="search" aria-label="Buscar oportunidad" placeholder="Buscar por nombre, línea o código" [(ngModel)]="filter">
+            <label>Ordenar por<select [(ngModel)]="sort"><option value="priority">Prioridad y vencimiento</option><option value="due">Plazo de atención</option></select></label>
+            @for(l of list;track l.id){
+              <button class="item" [attr.aria-pressed]="lead.id===l.id" (click)="selected=l.id">
+                <strong>{{l.name}}</strong> <b [class.green]="l.rank===0">{{l.priority}}</b>
+                <small>{{l.line}} · {{l.id}} · {{l.stage}}</small>
+                <small [class.red]="late(l.due) && l.stage==='Asignado'">{{late(l.due) && l.stage==='Asignado'?'Vencido':'Plazo'}} · {{date(l.due)}}</small>
+              </button>
+            }@empty{<p>Sin coincidencias.</p>}
+          </section>
+          @if(lead;as l){
+            <section>
+              <div class="row"><small>{{l.id}} · {{l.stage}}</small><b [class.late]="l.crm==='Fallido'">CRM · {{l.crm}}</b></div>
+              <h2>{{l.name}}</h2>
+              <div class="grid">
+                <div><b class="green">Verificado</b><p>Identidad · {{l.name}}<br>Celular · {{l.phone}}</p></div>
+                <div><b>Declarado</b><p>{{l.line}} · USD {{l.amount}}<br>Ingresos · USD {{l.income}} / mes</p></div>
+              </div>
+              <h3>Historial</h3>
+              <ol>@for(event of l.history;track $index){<li>{{event}}</li>}</ol>
+            </section>
+          }
+        </div>
+      }
       @default{<section>Acceso habilitado para {{names[role]}}.</section>}
     }
   </main>
