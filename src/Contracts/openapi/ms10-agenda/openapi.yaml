@@ -88,9 +88,15 @@ paths:
         '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
   /v1/citas:
     get:
-      summary: Las citas de un lead, por fecha; con esto July la recuerda (flujo 2, paso 86). Solo ms02.
+      summary: Las citas de un lead (flujo 2, paso 86) o de una agencia (flujo 3, paso 36), por fecha.
+      description: >-
+        Con lead: ms02, o el asesor de ese lead (rol ASESOR; 403 MS10.NO_ES_SU_LEAD). Con agencia, desde y hasta:
+        rol AGENCIA y solo la suya (403 MS10.OTRA_AGENCIA); hasta 200.
       parameters:
-        - { name: lead, in: query, required: true, schema: { type: string, format: uuid } }
+        - { name: lead, in: query, required: false, schema: { type: string, format: uuid } }
+        - { name: agencia, in: query, required: false, schema: { type: string } }
+        - { name: desde, in: query, required: false, schema: { type: string, format: date-time } }
+        - { name: hasta, in: query, required: false, schema: { type: string, format: date-time } }
       responses:
         '200':
           description: Las citas.
@@ -198,11 +204,30 @@ paths:
   /v1/citas/{id}/confirmacion:
     post:
       summary: Cita.actualizarEstado(CONFIRMADA); repetir no cambia nada. Solo ms02.
+      description: Publica CitaConfirmada y avisa a la agencia (pasos 34 y 35). 409 MS10.CITA_ATENDIDA.
       parameters:
         - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
       responses:
         '200':
           description: La cita confirmada.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Cita' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+        '409': { $ref: '../comun/errores.yaml#/components/responses/Conflicto' }
+  /v1/citas/{id}/atencion:
+    post:
+      summary: Cita.actualizarEstado(ATENDIDA) (flujo 3, pasos 36 a 38). Rol AGENCIA, solo sus citas.
+      description: >-
+        Desde la hora de la cita (409 MS10.CITA_NO_ATENDIBLE antes); repetir no cambia nada. 403 MS10.OTRA_AGENCIA.
+        Publica CitaAtendida.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: La cita atendida.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Cita' }
@@ -235,4 +260,4 @@ components:
         idLead: { type: string, format: uuid }
         agencia: { type: string }
         fechaHora: { type: string, format: date-time }
-        estado: { type: string, enum: [RESERVADA, CONFIRMADA, REPROGRAMADA] }
+        estado: { type: string, enum: [RESERVADA, CONFIRMADA, REPROGRAMADA, ATENDIDA] }

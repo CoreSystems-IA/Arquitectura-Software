@@ -11,6 +11,7 @@ using July.Services.Entrega.TestShared;
 using July.Services.Shared.Agenda;
 using July.Services.Shared.Entrega;
 using July.Services.Shared.Enumeraciones;
+using July.Services.Shared.Leads;
 using July.Services.Shared.Notificaciones;
 using July.Services.Shared.Prospectos;
 using Microsoft.Extensions.FileProviders;
@@ -225,6 +226,56 @@ public class CrmTests
             await buscar.Should().ThrowAsync<CrmNoDisponibleException>();
         }
     }
+
+    /// <summary>SCRUM-46, pasos 53 a 55, con el CRM caído en el primer intento.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task El_estado_final_llega_al_CRM_y_se_avisa_al_asesor_una_vez(bool leidoAntesDelAviso)
+    {
+        const string motivo = "Eligió otra entidad";
+        var lead = await ArmarAsync();
+        await EnviarAsync(lead);
+        var asesor = Guid.NewGuid();
+        var cerrado = new LeadCerrado(lead, Guid.NewGuid(), Guid.NewGuid(), asesor, EstadoLead.Perdido)
+        {
+            OcurridoEn = _reloj.Ahora,
+        };
+        (_fuentes.EstadoDelLead, _fuentes.MotivoCierre) = (EstadoLead.Perdido, motivo);
+        if (leidoAntesDelAviso)
+        {
+            // Otro cambio hace releer MS-05 antes de que llegue LeadCerrado.
+            await RecibirAsync(new CitaReservada(Guid.NewGuid(), lead, "LOJA", Datos.Ahora.AddDays(1)));
+            await GenerarAsync(lead);
+            await EnviarAsync(lead);
+            Cierres().Should().BeEmpty();
+        }
+
+        await RecibirAsync(cerrado);
+        await GenerarAsync(lead);
+        _crm.Fallos = 1;
+        await EnviarAsync(lead);
+        Cierres().Should().BeEmpty();
+        _reloj.Ahora += TimeSpan.FromHours(1);
+        await EnviarAsync(lead);
+        await RecibirAsync(cerrado);
+        await GenerarAsync(lead);
+        await EnviarAsync(lead);
+
+        var enviado = _crm.Registros.Should().ContainSingle().Which.Value;
+        (enviado.Estado, enviado.MotivoCierre, enviado.CerradoEn)
+            .Should()
+            .Be((EstadoLead.Perdido, motivo, cerrado.OcurridoEn));
+        enviado.ToString().Should().NotContain(motivo);
+        Cierres().Should().ContainSingle().Which.IdColaboradorDestino.Should().Be(asesor);
+        _fichas
+            .Eventos.Select(e => System.Text.Json.JsonSerializer.Serialize(e, e.GetType()))
+            .Should()
+            .NotContain(c => c.Contains("entidad", StringComparison.Ordinal));
+    }
+
+    private IEnumerable<EnviarAviso> Cierres() =>
+        _fichas.Eventos.OfType<EnviarAviso>().Where(a => a.Contenido.Contains("cerrado", StringComparison.Ordinal));
 
     private async Task<Guid> ArmarAsync()
     {

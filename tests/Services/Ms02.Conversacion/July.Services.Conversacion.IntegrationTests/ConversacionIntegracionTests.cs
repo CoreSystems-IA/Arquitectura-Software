@@ -24,6 +24,7 @@ using July.Services.Shared.Asignacion;
 using July.Services.Shared.Canales;
 using July.Services.Shared.Conversaciones;
 using July.Services.Shared.Enumeraciones;
+using July.Services.Shared.Leads;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -669,6 +670,79 @@ public sealed class ConversacionIntegracionTests(OracleFixture oracle, RabbitMqF
     }
 
     [Fact]
+    public async Task El_lead_cerrado_llega_por_el_broker_y_cierra_la_conversacion_que_esperaba_una_cita()
+    {
+        var c = await SembrarAsync(Pasos.Registrado);
+        var idCita = Guid.NewGuid();
+        await ConRepositorioAsync(async r =>
+        {
+            var leida = (await r.ObtenerAsync(c.IdConversacion, Cancelacion))!;
+            leida.EsperarConfirmacion(idCita);
+            (await r.GuardarAsync(Cancelacion)).Should().BeTrue();
+        });
+        var esperando = await LeerAsync(c);
+        (esperando.IdCitaPorConfirmar, esperando.PasoCita).Should().Be((idCita, Pasos.CitaPorConfirmar));
+        await EsperarAsync(async () =>
+        {
+            var listos = 0u;
+            try
+            {
+                await ConCanalAsync(async canal =>
+                    listos = (
+                        await canal.QueueDeclarePassiveAsync($"ms02-conversacion.{LeadCerrado.Clave}")
+                    ).ConsumerCount
+                );
+            }
+            catch (RabbitMQ.Client.Exceptions.OperationInterruptedException) { }
+
+            return listos > 0;
+        });
+
+        await PublicarEventoAsync(
+            new LeadCerrado(Guid.NewGuid(), c.IdConversacion, c.IdProspecto, Guid.NewGuid(), EstadoLead.Desembolsado)
+        );
+
+        await EsperarAsync(async () => (await LeerAsync(c)).Estado == EstadoConversacion.Cerrada);
+        (await LeerAsync(c)).PasoCita.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Con_MS10_caido_en_DERIVADA_avisa_una_vez_y_al_repetir_confirma_una_vez()
+    {
+        var (c, mensaje) = await SembrarConMensajeAsync();
+        await ConRepositorioAsync(async r =>
+        {
+            var leida = (await r.ObtenerAsync(c.IdConversacion, Cancelacion))!;
+            leida.Traspasar(Guid.NewGuid());
+            leida.EsperarConfirmacion(Guid.NewGuid());
+            (await r.GuardarAsync(Cancelacion)).Should().BeTrue();
+        });
+        var confirmar = mensaje with { Contenido = "Confirmo" };
+        _http.Caida = "/confirmacion";
+
+        await PublicarEventoAsync(confirmar);
+        var aviso = await SalidaAsync();
+        await EsperarAsync(async () => await RecibirAsync("fallidos") is not null);
+        await PublicarEventoAsync(confirmar);
+        await EsperarAsync(async () => await RecibirAsync("fallidos") is not null);
+        (await RecibirAsync("prueba.salida")).Should().BeNull();
+        aviso.Contenido.Should().Be(NoPude);
+        (await LeerAsync(c)).PasoCita.Should().Be(Pasos.CitaPorConfirmar);
+
+        _http.Caida = null;
+        var repetido = confirmar with { IdMensaje = Guid.CreateVersion7(), IdExterno = Guid.NewGuid().ToString("N") };
+        var antes = _http.Peticiones.Count(p => p.Ruta.EndsWith("/confirmacion", StringComparison.Ordinal));
+        await PublicarEventoAsync(repetido);
+
+        (await SalidaAsync()).Contenido.Should().StartWith("Tu asistencia quedó confirmada");
+        await PublicarEventoAsync(repetido);
+        await EsperarAsync(ColaVaciaAsync);
+        _http.Peticiones.Count(p => p.Ruta.EndsWith("/confirmacion", StringComparison.Ordinal)).Should().Be(antes + 1);
+        (await RecibirAsync("prueba.salida")).Should().BeNull();
+        (await LeerAsync(c)).PasoCita.Should().BeNull();
+    }
+
+    [Fact]
     public async Task El_temporizador_de_Quartz_abandona_la_vencida_y_envia_la_retoma()
     {
         await PublicarRetomaAsync();
@@ -1254,7 +1328,11 @@ public sealed class ConversacionIntegracionTests(OracleFixture oracle, RabbitMqF
 
                 if (servicios.Caida is { } caida && ruta.EndsWith(caida, StringComparison.Ordinal))
                 {
-                    return new(HttpStatusCode.Conflict);
+                    // Choque técnico: falla la llamada, no es un rechazo de negocio.
+                    return new(HttpStatusCode.Conflict)
+                    {
+                        Content = JsonContent.Create(new { codigo = "PRUEBA.CAMBIO", title = "caído" }),
+                    };
                 }
 
                 servicios.Capturar(ruta, cuerpo);
@@ -1270,6 +1348,11 @@ public sealed class ConversacionIntegracionTests(OracleFixture oracle, RabbitMqF
                         resumen = $"Cédula: {servicios.Capturado["CEDULA"]}\nTeléfono: {servicios.Capturado["TELEFONO"]}",
                     },
                     "solicitudes" => new { estado = "EN_CAPTURA" },
+                    "confirmacion" when ruta.StartsWith("/v1/citas/", StringComparison.Ordinal) => new
+                    {
+                        agencia = "LOJA",
+                        fechaHora = DateTimeOffset.UtcNow.AddDays(2),
+                    },
                     "MICRO" => new
                     {
                         montoMinimo = 500,

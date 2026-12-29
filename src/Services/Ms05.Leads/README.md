@@ -1,6 +1,6 @@
 # MS-05 · Leads
 
-> **Estado:** **construido** para el flujo 1 y el paso 68 (SCRUM-36) y la lectura y las decisiones del flujo 3 (SCRUM-43) según [PLA-04](../../../Documentacion/Complementarios/planes/prompt-backend-por-epicas.md). La asignación y la aceptación de MS-12, SCRUM-45.
+> **Estado:** **construido** para el flujo 1 y el paso 68 (SCRUM-36) y la lectura y las decisiones del flujo 3 (SCRUM-43) según [PLA-04](../../../Documentacion/Complementarios/planes/prompt-backend-por-epicas.md). La asignación y la aceptación de MS-12, SCRUM-45. El cierre por el asesor, SCRUM-46.
 
 Crea el lead y es el único que cambia su estado (`EstadoLead`). Recibe comandos y eventos de MS-09 (precalificación), MS-11 (prioridad e `idCRM`) y MS-12 (asesor), y publica `LeadPrecalificado`, que activa la entrega en MS-11.
 
@@ -36,6 +36,7 @@ Los espacios de nombres omiten el segmento `Lead` para no chocar con la clase. P
 | `POST /v1/leads` | JWT interno con `azp` = `ms02-conversacion` | `idProspecto`, `idConversacion`, `linea` (≤ 20), `necesidad` (≤ 2000) | `idLead`, `numeroSeguimiento`, `estado`; 400 `MS05.VALIDACION`, 409 `MS05.CONVERSACION_DE_OTRO_PROSPECTO` |
 | `POST /v1/leads/{id}/captura` | `ms02-conversacion` | — | el lead; NUEVO pasa a EN_CAPTURA y repetir no cambia nada; 404, 409 `MS05.LEAD_CAMBIO` |
 | `PUT /v1/leads/{id}/linea` | `ms02-conversacion` | `linea` (≤ 20) | el lead; 404, 409 `MS05.LINEA_NO_VIGENTE`, `MS05.LEAD_NO_EDITABLE` o `MS05.LEAD_CAMBIO`, 503 `MS05.CATALOGO_NO_DISPONIBLE` |
+| `POST /v1/leads/{id}/cierre` | el ASESOR asignado (`sub`) | `estado` DESEMBOLSADO o PERDIDO, `motivo` (≤ 300, obligatorio en PERDIDO) | el lead con `motivoCierre`; solo desde EN_GESTION (409 `MS05.LEAD_NO_CERRABLE`); repetir igual devuelve el lead, otro resultado 409 `MS05.LEAD_CERRADO`; el de otro asesor, 404. Publica `LeadCerrado` sin el motivo |
 
 | `GET /v1/leads/{id}` | ms02, ms11, ms12, `bff-panel`; roles ASESOR (solo los suyos) y JEFE_COMERCIAL | — | datos del lead sin identidad; 404 `MS05.LEAD_NO_ENCONTRADO` |
 | `GET /v1/leads?estado=&asesor=&despuesDe=` | roles ASESOR (solo los suyos) y JEFE_COMERCIAL | — | hasta 100, de lo más nuevo a lo más viejo (`despuesDe` = último `idLead` leído); 400 `MS05.VALIDACION` |
@@ -82,6 +83,7 @@ Clases de prueba: `LeadTests`, `ManejadoresTests` (unitarias), `LeadsIntegracion
 | `Lead.RegistrarPrioridad`, `RegistrarAsesor`, sus manejadores y consumidores | `La_prioridad_y_el_asesor_no_retroceden…`, `Las_decisiones_de_MS11_y_MS12…`, `PrioridadCalculada_y_AsesorAsignado_por_el_broker…`, `MS11_publica_PrioridadCalculada…` | SCRUM-43 |
 | `Lead.AceptarAsignacion`, sus manejadores y `AsignacionAceptadaConsumidor` | `La_aceptacion_deja_el_lead_en_gestion…`, `Tras_reasignar_los_eventos_viejos…`, `La_aceptacion_adelantada_y_la_asignacion_por_el_broker…`, los pactos MS-12 → MS-05 | SCRUM-45 |
 | Lecturas, endpoints y `ListarAsync` | `Las_consultas_limitan_al_asesor…`, `El_jefe_y_los_servicios_leen_todo…`, `Leer_sin_token_es_401…`, `MS05_cumple_el_pacto_con_MS11` | SCRUM-43 |
+| `Lead.ActualizarEstado`, `CerrarLeadManejador`, validador y endpoint | `CierreTests`, `Paso_51_el_asesor_asignado…`, `El_cierre_y_su_motivo…`, `CK_LEAD_MOTIVO`, `ContratosCierreTests` | SCRUM-46 C2 |
 | `Lead.VincularCrm`, su manejador y consumidor | `Paso_11_vincularCRM…`, `El_idCRM_de_MS11…`, `LeadSincronizado_por_el_broker…`, `MS11_publica_LeadSincronizado…` | SCRUM-44 |
 | Orden y cursor de la lista | `La_lista_va_de_lo_mas_nuevo…` | SCRUM-43 |
 | `LeadPrecalificado` con lo que dio MS-09 | `La_precalificacion_pasa_a_LeadPrecalificado…`, `MS05_publica_LeadPrecalificado_como_MS11_lo_espera` | SCRUM-43 |
@@ -102,5 +104,6 @@ Clases de prueba: `LeadTests`, `ManejadoresTests` (unitarias), `LeadsIntegracion
 - Solo están las columnas que usa esta historia; al registrar, `LINEA_CODIGO` no se valida contra el catálogo de MS-08 (al cambiarla, sí).
 - `IniciarCaptura()` no está en CLS-01.
 - `PRIORIDAD_EN` no está en DAT-02: marca de la decisión guardada. La migración `PrioridadYAsesor` tiene un CHECK corregido a mano (comillas simples).
-- `LeadCerrado` está definido en `Shared` pero MS-05 aún no lo publica (SCRUM-46). La migración `AsignacionDelLead` tiene un CHECK corregido a mano; falla si hubiera filas con asesor y sin regla (antes de MS-12 no podía haberlas fuera de pruebas).
+- CU-08 no dice que DESEMBOLSADO exija la solicitud APROBADA: MS-05 no lo impone. `MOTIVO_CIERRE` admite 300 caracteres y va sin cifrar, como en DAT-02.
+- La migración `AsignacionDelLead` tiene un CHECK corregido a mano; falla si hubiera filas con asesor y sin regla (antes de MS-12 no podía haberlas fuera de pruebas).
 - Un ASESOR solo ve sus leads; el diseño solo lo pedía para la lista.

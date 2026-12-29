@@ -37,7 +37,8 @@ public sealed class AvisarFalloManejador(
         }
 
         var conversacion = await BuscarAsync(entrada, cancelacion).ConfigureAwait(false);
-        if (conversacion?.Estado == EstadoConversacion.Derivada)
+        // En DERIVADA contesta el asesor, salvo que July espere respuesta sobre la cita.
+        if (conversacion is { Estado: EstadoConversacion.Derivada, PasoCita: null })
         {
             return false;
         }

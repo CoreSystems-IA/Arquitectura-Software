@@ -35,6 +35,7 @@ public sealed partial class AtenderMensajeManejador(
     IEventPublisher publicador,
     CifradorColumna cifrador,
     FlujoDos flujoDos,
+    FlujoDosCierre cita,
     ILogger<AtenderMensajeManejador> registro
 ) : ICommandHandler<AtenderMensajeComando, bool>
 {
@@ -109,6 +110,25 @@ public sealed partial class AtenderMensajeManejador(
         {
             conversaciones.Agregar(conversacion);
             await AbrirAsync(turno, entrada, cancelacion).ConfigureAwait(false);
+        }
+        else if (await cita.AtenderCitaAsync(this, turno, cancelacion).ConfigureAwait(false))
+        {
+            // Volvió a escribir: deja de estar abandonada.
+            if (conversacion.Estado == EstadoConversacion.Abandonada)
+            {
+                var paso = conversacion.Retomar();
+                await publicador
+                    .PublishAsync(
+                        new ConversacionRetomada(
+                            conversacion.IdConversacion,
+                            conversacion.IdProspecto,
+                            conversacion.Canal,
+                            paso
+                        ),
+                        cancelacion
+                    )
+                    .ConfigureAwait(false);
+            }
         }
         else if (derivada)
         {
@@ -200,6 +220,7 @@ public sealed partial class AtenderMensajeManejador(
             .RegistrarConsentimientoAsync(c.IdProspecto, false, c.VersionAviso!, cancelacion)
             .ConfigureAwait(false);
         c.GuardarAvance(Pasos.Retirado);
+        c.CerrarCita();
         await DecirAsync(
                 turno,
                 "Registré el retiro de tu consentimiento. Ya no te pediré datos personales.",

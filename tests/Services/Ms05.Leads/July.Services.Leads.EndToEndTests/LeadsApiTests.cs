@@ -222,6 +222,46 @@ public sealed class LeadsApiTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Paso_51_el_asesor_asignado_cierra_su_lead()
+    {
+        var asesor = Guid.NewGuid();
+        var lead = Datos.EnEstado(EstadoLead.EnGestion);
+        typeof(Models.Lead).GetProperty(nameof(Models.Lead.IdAsesor))!.SetValue(lead, asesor);
+        _repositorio.Leads.Add(lead);
+        var ruta = $"{Ruta}/{lead.IdLead}/cierre";
+        Task<HttpResponseMessage> CerrarAsync(object cuerpo) =>
+            _api.EnviarAsync(HttpMethod.Post, ruta, cuerpo, Cancelacion);
+
+        _api.Autenticar(null);
+        (await CerrarAsync(new { })).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        _api.Autenticar(TokensPrueba.Para(RolColaborador.JefeComercial, Audiencia));
+        (await CerrarAsync(new { })).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        _api.Autenticar(TokensPrueba.ParaServicio("ms02-conversacion", Audiencia));
+        (await CerrarAsync(new { })).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        _api.Autenticar(TokensPrueba.Para(RolColaborador.Asesor, Audiencia));
+        await (await CerrarAsync(new { estado = "DESEMBOLSADO" })).DebeSerProblemaAsync(
+            HttpStatusCode.NotFound,
+            "MS05.LEAD_NO_ENCONTRADO",
+            Cancelacion
+        );
+        _api.Autenticar(TokensPrueba.Para(RolColaborador.Asesor, Audiencia, sujeto: asesor.ToString()));
+        await (await CerrarAsync(new { estado = "PERDIDO" })).DebeSerProblemaAsync(
+            HttpStatusCode.BadRequest,
+            "MS05.VALIDACION",
+            Cancelacion
+        );
+        var cerrado = await LeerAsync(await CerrarAsync(new { estado = "PERDIDO", motivo = "Sin ingresos" }));
+        await (await CerrarAsync(new { estado = "DESEMBOLSADO" })).DebeSerProblemaAsync(
+            HttpStatusCode.Conflict,
+            "MS05.LEAD_CERRADO",
+            Cancelacion
+        );
+
+        cerrado.GetProperty("estado").GetString().Should().Be("PERDIDO");
+        cerrado.GetProperty("motivoCierre").GetString().Should().Be("Sin ingresos");
+    }
+
+    [Fact]
     public void Los_endpoints_coinciden_con_el_contrato() =>
         _api.Operaciones().Should().BeEquivalentTo(ContratoOpenApi.Operaciones(Audiencia));
 

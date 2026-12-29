@@ -59,6 +59,7 @@ public sealed partial class SincronizarCrmManejador(
         }
 
         string idCrm;
+        LeadCrm enviado;
         try
         {
             var conocido = entrega.IdCrm ?? entrega.IdCrmCompartido;
@@ -77,7 +78,8 @@ public sealed partial class SincronizarCrmManejador(
                 return false;
             }
 
-            idCrm = await crm.SincronizarLeadAsync(LeadCrm.De(ficha), conocido, cancelacion).ConfigureAwait(false);
+            enviado = LeadCrm.De(ficha);
+            idCrm = await crm.SincronizarLeadAsync(enviado, conocido, cancelacion).ConfigureAwait(false);
         }
         catch (DependenciaNoDisponibleException ex)
         {
@@ -94,7 +96,7 @@ public sealed partial class SincronizarCrmManejador(
             return false;
         }
 
-        return await AnotarAsync(comando.IdLead, idCrm, version, cancelacion).ConfigureAwait(false);
+        return await AnotarAsync(comando.IdLead, idCrm, version, enviado.EsCierre, cancelacion).ConfigureAwait(false);
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "El lead {IdLead} no llegó al CRM ({Codigo}).")]
@@ -122,7 +124,13 @@ public sealed partial class SincronizarCrmManejador(
         return false;
     }
 
-    private async Task<bool> AnotarAsync(Guid idLead, string idCrm, int version, CancellationToken cancelacion)
+    private async Task<bool> AnotarAsync(
+        Guid idLead,
+        string idCrm,
+        int version,
+        bool cierre,
+        CancellationToken cancelacion
+    )
     {
         for (var intento = 0; intento < Choques; intento++)
         {
@@ -147,6 +155,20 @@ public sealed partial class SincronizarCrmManejador(
                         cancelacion
                     )
                     .ConfigureAwait(false);
+                if (cierre && ficha.IdAsesor is { } asesor && entrega.AvisarCierre(ahora))
+                {
+                    await publicador
+                        .PublishAsync(
+                            new EnviarAviso
+                            {
+                                OcurridoEn = ahora,
+                                IdColaboradorDestino = asesor,
+                                Contenido = $"El lead {idLead} quedó cerrado y el CRM está actualizado.",
+                            },
+                            cancelacion
+                        )
+                        .ConfigureAwait(false);
+                }
             }
 
             if (await entregas.GuardarAsync(cancelacion).ConfigureAwait(false))

@@ -9,6 +9,7 @@ public sealed class Lead
     public const int LargoLinea = 20;
     public const int LargoNecesidad = 2000;
     public const int LargoNumero = 20;
+    public const int LargoMotivo = 300;
 
     // Sin 0/O ni 1/I/L: el prospecto dicta o copia el número.
     private const string Alfabeto = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
@@ -52,6 +53,9 @@ public sealed class Lead
     public string? IdCrm { get; private set; }
 
     public DateTimeOffset? CrmSincronizadoEn { get; private set; }
+
+    /// <summary>Obligatorio en PERDIDO (PC-15). Nunca sale en eventos ni avisos.</summary>
+    public string? MotivoCierre { get; private set; }
 
     /// <summary>CLS-01 <c>registrar</c>: las referencias a otros servicios son su identificador (DAT-01 7.5).</summary>
     public static Lead Registrar(Guid idProspecto, Guid idConversacion, string linea, string necesidad)
@@ -198,5 +202,29 @@ public sealed class Lead
         return true;
     }
 
-    private bool Cerrado => Estado is EstadoLead.Desembolsado or EstadoLead.Perdido;
+    /// <summary>
+    /// CLS-01 <c>actualizarEstado</c> (paso 51): EN_GESTION termina en DESEMBOLSADO o PERDIDO, este con motivo.
+    /// </summary>
+    public void ActualizarEstado(EstadoLead estado, string? motivo)
+    {
+        if (estado is not (EstadoLead.Desembolsado or EstadoLead.Perdido))
+        {
+            throw new ArgumentOutOfRangeException(nameof(estado), estado, "El lead solo se cierra.");
+        }
+
+        if (Estado != EstadoLead.EnGestion)
+        {
+            throw new InvalidOperationException("Solo se cierra un lead en gestión.");
+        }
+
+        if (estado == EstadoLead.Perdido)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(motivo);
+        }
+
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(motivo?.Length ?? 0, LargoMotivo, nameof(motivo));
+        (Estado, MotivoCierre) = (estado, motivo);
+    }
+
+    public bool Cerrado => Estado is EstadoLead.Desembolsado or EstadoLead.Perdido;
 }

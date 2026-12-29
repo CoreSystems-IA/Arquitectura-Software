@@ -9,7 +9,12 @@ public interface ISolicitudRepositorio
 
     Task<SolicitudCredito?> BuscarPorLeadAsync(Guid idLead, CancellationToken cancelacion);
 
+    /// <summary>El asesor del lead según MS-12; <c>null</c> si no se sabe.</summary>
+    Task<AsesorLead?> AsesorDeAsync(Guid idLead, CancellationToken cancelacion);
+
     void Agregar(SolicitudCredito solicitud);
+
+    void Agregar(AsesorLead asesor);
 
     /// <summary>
     /// Guarda los cambios y los eventos en una transacción. <c>false</c> si otra escritura se adelantó; en ese

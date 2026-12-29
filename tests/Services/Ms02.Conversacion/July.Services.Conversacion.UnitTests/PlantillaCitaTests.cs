@@ -75,6 +75,8 @@ public sealed partial class AtenderMensajeTests
         _e.Leads.Leidos[LeadsDoble.IdLead] = new LeadLeido(Conversacion.IdConversacion, Datos.Micro.Codigo);
     }
 
+    private static readonly Guid IdCita = CitaRecordada;
+
     private async Task<bool> RecordarAsync(TipoPlantilla tipo) =>
         (
             await new EnviarPlantillaCitaManejador(
@@ -88,6 +90,6 @@ public sealed partial class AtenderMensajeTests
                 new Salida(_e.Publicador, _e.Prospectos, Datos.Cifrador, _e.Reloj),
                 _e.Publicador,
                 new RelojDoble { Fijo = AgendaDoble.Diez.AddDays(-1) }
-            ).HandleAsync(new(tipo, LeadsDoble.IdLead, "LOJA", AgendaDoble.Diez), Cancelacion)
+            ).HandleAsync(new(tipo, LeadsDoble.IdLead, "LOJA", AgendaDoble.Diez, IdCita), Cancelacion)
         ).Valor;
 }

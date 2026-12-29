@@ -6,6 +6,7 @@ using July.BuildingBlocks.Security.Jwt;
 using July.Services.Leads.Contracts;
 using July.Services.Leads.Data;
 using July.Services.Leads.Dtos.V1;
+using July.Services.Leads.Features.CerrarLead.V1;
 using July.Services.Leads.Features.ConsultarLeads.V1;
 using July.Services.Leads.Features.ElegirLinea.V1;
 using July.Services.Leads.Features.IniciarCaptura.V1;
@@ -19,6 +20,7 @@ using July.Services.Shared.Seguridad;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 
 namespace July.Services.Leads.Shared.Extensions;
@@ -52,7 +54,9 @@ public static class LeadsExtensions
     /// <summary>Manejadores y validadores, sin infraestructura: las pruebas la sustituyen por dobles.</summary>
     public static IServiceCollection AddLeadsCasosDeUso(this IServiceCollection servicios)
     {
+        servicios.TryAddSingleton(TimeProvider.System);
         servicios.AddScoped<ICommandHandler<RegistrarLeadComando, LeadDto>, RegistrarLeadManejador>();
+        servicios.AddScoped<ICommandHandler<CerrarLeadComando, LeadDetalleDto>, CerrarLeadManejador>();
         servicios.AddScoped<ICommandHandler<PrecalificarLeadComando, bool>, PrecalificarLeadManejador>();
         servicios.AddScoped<ICommandHandler<IniciarCapturaComando, LeadDto>, IniciarCapturaManejador>();
         servicios.AddScoped<ICommandHandler<ElegirLineaComando, LeadDto>, ElegirLineaManejador>();
@@ -64,6 +68,7 @@ public static class LeadsExtensions
         servicios.AddScoped<IQueryHandler<ObtenerLeadConsulta, LeadDetalleDto>, ObtenerLeadManejador>();
         servicios.AddScoped<IQueryHandler<ListarLeadsConsulta, IReadOnlyList<LeadDetalleDto>>, ListarLeadsManejador>();
         servicios.AddSingleton<IValidator<ElegirLineaPeticion>, ElegirLineaValidador>();
+        servicios.AddSingleton<IValidator<CerrarLeadPeticion>, CerrarLeadValidador>();
         servicios.AddSingleton<IValidator<RegistrarLeadComando>, RegistrarLeadValidador>();
         return servicios;
     }
@@ -74,6 +79,7 @@ public static class LeadsExtensions
         rutas.MapRegistrarLead().RequireAuthorization(conversacion);
         rutas.MapIniciarCaptura().RequireAuthorization(conversacion);
         rutas.MapElegirLinea().RequireAuthorization(conversacion);
+        rutas.MapCerrarLead().RequireAuthorization(p => p.RequireRole(RolesPanel.Asesor));
         rutas
             .MapObtenerLead()
             .RequireAuthorization(

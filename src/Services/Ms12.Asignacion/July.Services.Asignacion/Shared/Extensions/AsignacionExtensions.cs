@@ -60,6 +60,8 @@ public static class AsignacionExtensions
         builder.Services.AddHostedService<CitaReservadaConsumidor<AsignacionDbContext>>();
         builder.Services.AddHostedService<CitaReprogramadaConsumidor<AsignacionDbContext>>();
         builder.Services.AddHostedService<LeadCerradoConsumidor<AsignacionDbContext>>();
+        builder.Services.AddHostedService<CitaAtendidaConsumidor<AsignacionDbContext>>();
+        builder.Services.AddHostedService<SolicitudResueltaConsumidor<AsignacionDbContext>>();
         builder.Services.AddJulyJwtInterno(configuracion);
         return builder;
     }

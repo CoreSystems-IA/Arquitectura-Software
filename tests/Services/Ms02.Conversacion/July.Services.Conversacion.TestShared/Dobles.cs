@@ -795,6 +795,46 @@ public sealed class AgendaDoble : IAgenda
         return Task.FromResult(new Contestacion<CitaRespuesta>(cita));
     }
 
+    public List<Guid> Confirmadas { get; } = [];
+
+    /// <summary>Lo que MS-10 respondería en vez de confirmar o reprogramar.</summary>
+    public Rechazo? RechazoCita { get; set; }
+
+    public Task<Contestacion<CitaRespuesta>> ConfirmarAsync(Guid idCita, CancellationToken cancelacion)
+    {
+        if (RechazoCita is { } rechazo)
+        {
+            return Task.FromResult(new Contestacion<CitaRespuesta>(null, rechazo));
+        }
+
+        Confirmadas.Add(idCita);
+        return Task.FromResult(new Contestacion<CitaRespuesta>(Citas[idCita].Cita));
+    }
+
+    public Task<Contestacion<CitaRespuesta>> ReprogramarAsync(
+        Guid idCita,
+        DateTimeOffset fechaHora,
+        CancellationToken cancelacion
+    )
+    {
+        if (RechazoCita is { } rechazo)
+        {
+            return Task.FromResult(new Contestacion<CitaRespuesta>(null, rechazo));
+        }
+
+        var (lead, anterior) = Citas[idCita];
+        if (anterior.FechaHora != fechaHora && !Libres[anterior.Agencia].Remove(fechaHora))
+        {
+            return Task.FromResult(
+                new Contestacion<CitaRespuesta>(null, new("MS10.HORARIO_OCUPADO", "Ese horario ya está reservado."))
+            );
+        }
+
+        var cita = new CitaRespuesta(anterior.Agencia, fechaHora);
+        Citas[idCita] = (lead, cita);
+        return Task.FromResult(new Contestacion<CitaRespuesta>(cita));
+    }
+
     public Task<IReadOnlyList<CitaRespuesta>> CitasAsync(Guid idLead, CancellationToken cancelacion) =>
         Task.FromResult<IReadOnlyList<CitaRespuesta>>([
             .. Citas.Values.Where(c => c.Lead == idLead).Select(c => c.Cita).OrderBy(c => c.FechaHora),

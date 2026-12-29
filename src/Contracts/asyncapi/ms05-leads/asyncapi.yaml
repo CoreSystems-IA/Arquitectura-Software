@@ -68,7 +68,7 @@ channels:
                 fechaAsignacion: { type: string, format: date-time }
   LeadCerrado:
     address: ms05.lead-cerrado
-    description: Paso 51. Aún no se publica (SCRUM-46); MS-12 ya lo consume.
+    description: Paso 51. Sin el motivo de pérdida. Lo consumen MS-02, MS-10, MS-11, MS-12 y MS-14.
     messages:
       LeadCerrado:
         traits:

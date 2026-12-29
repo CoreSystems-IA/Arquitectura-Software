@@ -37,6 +37,11 @@ public static class Pasos
     public const string Horarios = "2·80";
     public const string CitaReservada = "2·86";
 
+    // Flujo 3: van en PasoCita y no tocan el avance, así valen también en DERIVADA.
+    public const string CitaPorConfirmar = "3·31";
+    public const string CitaAgencias = "3·33g";
+    public const string CitaHorarios = "3·34g";
+
     /// <summary>
     /// Donde July espera una respuesta y por eso corre el plazo (A5). Ni 1·26f (espera a un asesor) ni 2·86 (fin).
     /// </summary>
@@ -120,6 +125,12 @@ public sealed class Conversacion
 
     /// <summary>La agencia de la que se ofrecen horarios (2·80).</summary>
     public string? AgenciaPropuesta { get; private set; }
+
+    /// <summary>La cita que el último recordatorio pidió confirmar.</summary>
+    public Guid? IdCitaPorConfirmar { get; private set; }
+
+    /// <summary>Qué espera July sobre esa cita (<c>3·…</c>); <c>null</c>, nada.</summary>
+    public string? PasoCita { get; private set; }
 
     public IReadOnlyList<Mensaje> Historial => _historial;
 
@@ -205,6 +216,37 @@ public sealed class Conversacion
     {
         AgenciaPropuesta = codigo;
         Version++;
+    }
+
+    public void EsperarConfirmacion(Guid idCita)
+    {
+        (IdCitaPorConfirmar, PasoCita) = (idCita, Pasos.CitaPorConfirmar);
+        Version++;
+    }
+
+    /// <summary>A7: eligiendo agencia u horario.</summary>
+    public void CambiarCita(string paso)
+    {
+        PasoCita = paso;
+        Version++;
+    }
+
+    public void CerrarCita()
+    {
+        (IdCitaPorConfirmar, PasoCita) = (null, null);
+        Version++;
+    }
+
+    /// <summary>Paso 51: el lead terminó. Lo siguiente que escriba el prospecto abre otra conversación.</summary>
+    public void Cerrar()
+    {
+        if (Estado == EstadoConversacion.Cerrada)
+        {
+            return;
+        }
+
+        Estado = EstadoConversacion.Cerrada;
+        CerrarCita();
     }
 
     public void RegistrarSeguimiento(string numero)

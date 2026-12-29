@@ -1,18 +1,18 @@
 # MS-06 · Solicitud de crédito
 
-> **Estado:** **construido** para el flujo 2 (SCRUM-37) según [PLA-04](../../../Documentacion/Complementarios/planes/prompt-backend-por-epicas.md). La orquestación que lo usa desde la conversación es de MS-02 (SCRUM-38).
+> **Estado:** **construido** para el flujo 2 (SCRUM-37) según [PLA-04](../../../Documentacion/Complementarios/planes/prompt-backend-por-epicas.md). La orquestación que lo usa desde la conversación es de MS-02 (SCRUM-38). Los documentos y la resolución del flujo 3, SCRUM-46.
 
-Guarda lo que declara el prospecto (monto, plazo, destino, ingresos y actividad) y lo valida con las reglas de la línea de MS-08. La identidad no se guarda aquí: se lee de MS-04. Guarda también el escenario elegido entre los de MS-07 (SCRUM-39). Guarda también el resultado que MS-09 calcula y publica (SCRUM-41). Los documentos y la resolución (flujo 3) aún no están.
+Guarda lo que declara el prospecto (monto, plazo, destino, ingresos y actividad) y lo valida con las reglas de la línea de MS-08. La identidad no se guarda aquí: se lee de MS-04. Guarda también el escenario elegido entre los de MS-07 (SCRUM-39). Guarda también el resultado que MS-09 calcula y publica (SCRUM-41). En el flujo 3 registra los documentos recibidos y la resolución del Comité.
 
 | Campo | Valor |
 |---|---|
 | Ficha completa | [SAD-03, sección 2](../../../Documentacion/Arquitectura/3-vista-de-desarrollo/microservicios-july.md#2-tabla-resumen-de-microservicios) |
 | Tipo | Núcleo |
 | Capacidad | 2.1 Perfilamiento |
-| Datos propios | `solicitud_credito` y `solicitud_factor` (`solicitud_documento`, en una historia posterior) |
+| Datos propios | `solicitud_credito`, `solicitud_factor`, `solicitud_documento` y la copia `asesor_lead` |
 | Esquema de Oracle | `ms06` |
 | Sistemas externos | — (lee MS-04, MS-07 y MS-08) |
-| Eventos que publica | `SolicitudConfirmada`, `EscenarioElegido` (`DocumentosRecibidos`, en una historia posterior) |
+| Eventos que publica | `SolicitudConfirmada`, `EscenarioElegido`, `SolicitudEnResolucion`, `SolicitudResuelta`; comando `EnviarAviso` al rol COMITE_CREDITO |
 | Desplegable | imagen `ms06-solicitud`, host `July.Services.Solicitud.Api` ([SAD-07, sección 6](../../../Documentacion/Complementarios/planes/plan-organizacion-monorepositorio.md#6-un-desplegable-por-microservicio)) |
 | Responsable | Backend ([SAD-06, sección 11](../../../Documentacion/Arquitectura/3-vista-de-desarrollo/vista-de-desarrollo-july.md#11-reparto-del-trabajo)) |
 
@@ -41,6 +41,13 @@ Los espacios de nombres son `July.Services.Solicitudes.*`, sin el segmento `Soli
 | `POST …/{id}/confirmacion` | MS-02 | La solicitud CONFIRMADA; publica `SolicitudConfirmada` una vez |
 | `PUT …/{id}/linea` {`linea`} | MS-02 | `solicitud` y `motivo` (solo si está confirmada y algo no cabe) |
 | `PUT …/{id}/simulacion-elegida` {`idSimulacion`} | MS-02 | La solicitud; publica `EscenarioElegido` una vez por elección. 409 `MS06.SOLICITUD_SIN_CONFIRMAR`, `MS06.SIMULACION_NO_VALIDA` (no es de la solicitud y su línea); cambiar de línea la borra. Elegir otra o cambiar de línea borra también el resultado |
+| `POST …/{id}/documentos` {`documento`} | El ASESOR del lead (`sub`) | `idSolicitud`, `idLead`, `estado` y `documentos`; solo CONFIRMADA; repetir uno recibido no cambia nada |
+| `POST …/{id}/resolucion/envio` | El ASESOR del lead | EN_RESOLUCION; publica `SolicitudEnResolucion` y avisa al Comité. Solo si es APTO o A_REVISAR (409 `MS06.SIN_PRECALIFICACION`); repetir no |
+| `POST …/{id}/resolucion` {`estado`} | COMITE_CREDITO | APROBADA o NEGADA; publica `SolicitudResuelta`. Otra distinta: 409 `MS06.SOLICITUD_YA_RESUELTA`; sin enviar: 409 `MS06.SOLICITUD_NO_EN_RESOLUCION` |
+
+El estado solo avanza. Desde EN_RESOLUCION no cambian la línea (409 `MS06.SOLICITUD_EN_RESOLUCION`) ni la precalificación. 403 `MS06.NO_ES_SU_LEAD` si el `sub` no es el asesor que asignó MS-12 y 403 `MS06.SIN_COLABORADOR` si el del Comité no identifica a un colaborador. `SolicitudEnResolucion` y `SolicitudResuelta` llevan `idColaborador` para la bitácora.
+
+**Consume** `AsesorAsignado` (un aviso viejo no pisa al nuevo).
 
 **Consume** `PrecalificacionEmitida` (cola `ms06-solicitud.ms09.precalificacion-emitida`): guarda resultado, capacidad, condición, versión de la regla, número de caso y sustituye los factores. Ignora, con un registro, el de una simulación que ya no es la elegida y el que no es posterior al guardado. Solicitud desconocida: a la cola de fallidos.
 
@@ -74,6 +81,7 @@ Clases de prueba: `LecturaValoresTests`, `SolicitudCreditoTests`, `ManejadoresTe
 | `SolicitudCredito.Resumir` | `Paso_28_resume…`, `No_resume_una_captura…` | — |
 | `SolicitudCredito.ActualizarEstado` | `Paso_32_confirma…`, `No_confirma_incompleta…` | C3 |
 | `SolicitudCredito.CambiarLinea` | `A9_en_captura…`, `A9_confirmada…` | C1 |
+| Documentos, envío y resolución: modelo, manejadores, endpoints, repositorio y consumidor de `AsesorAsignado` | `ResolucionTests`, `Pasos_40_a_48…`, `El_flujo_3_exige_el_rol…`, `Los_documentos_y_la_resolucion…`, `El_asesor_que_asigna_MS12…`, `ContratosCierreTests` | SCRUM-46 |
 | `SolicitudCredito.Elegir` | `Elegir_exige_confirmada…` | — |
 | `ElegirSimulacionManejador`, validador y endpoint | `ElegirSimulacionTests`, `Elegir_responde_404_409_y_503`, `El_recorrido_completo…` | SCRUM-39 (paso 50) |
 | `SimulacionesHttp` | `Lee_la_simulacion_de_MS07_o_nada`; `MS07_cumple_el_pacto_con_MS06` | — |
@@ -101,7 +109,8 @@ Clases de prueba: `LecturaValoresTests`, `SolicitudCreditoTests`, `ManejadoresTe
 - `elegir()` es de `Simulacion` en CLS-01; aquí es `SolicitudCredito.Elegir` con `ID_SIMULACION_ELEGIDA` (SAD-06), sin clave foránea a MS-07. `EscenarioElegido` es un contrato propuesto.
 - MS-06 no guarda identidad (DAT-02 la pone en el prospecto): `campoPendiente()` y `resumir()` la leen de MS-04, y `registrarDato()` no admite esos campos.
 - `iniciar(lead)` de CLS-01 recibe aquí los identificadores, y **no pasa el lead a EN_CAPTURA**: lo coordina MS-02 (SCRUM-38).
-- `actualizarEstado()` solo admite CONFIRMADA; los demás estados son del flujo 3.
+- `asesor_lead` no está en DAT-02. CU-08 no pide un mínimo de documentos para enviar a resolución: no se exige. `registrarDocumento()` no publica evento, así que MS-14 no lo ve.
+- El Comité no tiene todavía una consulta para leer la solicitud que resuelve: solo recibe el aviso con los identificadores.
 - El cambio de línea (A9) no está en CLS-01; el dato de monto y plazo no vuelve a validarse al confirmar si el catálogo cambió después.
 - 503 es un tipo de error nuevo (`TipoError.NoDisponible`) en `BuildingBlocks.Core`.
 - `VERSION_REGLAS` y `SIMULACION_ELEGIDA_EN` no están en DAT-02. La primera la pide SCRUM-41 C2; la segunda permite a MS-09 volver a publicar cuando se regresa a un escenario cuyo resultado se había borrado. `id_regla_precalificacion` no tiene clave foránea (es de MS-09).

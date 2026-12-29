@@ -27,7 +27,8 @@ public sealed record LeadDetalleDto(
     DateTimeOffset? FechaAsignacion,
     DateTimeOffset FechaRegistro,
     string? IdCrm,
-    DateTimeOffset? CrmSincronizadoEn
+    DateTimeOffset? CrmSincronizadoEn,
+    string? MotivoCierre
 )
 {
     public static LeadDetalleDto De(Lead lead)
@@ -47,7 +48,8 @@ public sealed record LeadDetalleDto(
             lead.FechaAsignacion,
             lead.FechaRegistro,
             lead.IdCrm,
-            lead.CrmSincronizadoEn
+            lead.CrmSincronizadoEn,
+            lead.MotivoCierre
         );
     }
 }

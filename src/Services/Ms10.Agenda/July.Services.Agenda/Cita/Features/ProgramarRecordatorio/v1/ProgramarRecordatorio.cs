@@ -38,6 +38,11 @@ public sealed class ProgramarRecordatorioManejador(ICitaRepositorio citas, TimeP
                 return Errores.NoEsSuAsesor;
             }
 
+            if (asesor.CerradoEn is not null)
+            {
+                return Errores.RecordatorioNoValido;
+            }
+
             if (!cita.ProgramarRecordatorio(comando.Fecha, reloj.GetUtcNow()))
             {
                 return Errores.RecordatorioNoValido;

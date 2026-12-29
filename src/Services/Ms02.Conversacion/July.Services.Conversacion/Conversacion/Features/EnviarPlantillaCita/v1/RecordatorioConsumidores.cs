@@ -55,7 +55,7 @@ public sealed class RecordatorioVencidoConsumidor<TContexto>(
     protected override EnviarPlantillaCitaComando Comando(RecordatorioVencido evento)
     {
         ArgumentNullException.ThrowIfNull(evento);
-        return new(TipoPlantilla.Recordatorio, evento.IdLead, evento.Agencia, evento.FechaHora);
+        return new(TipoPlantilla.Recordatorio, evento.IdLead, evento.Agencia, evento.FechaHora, evento.IdCita);
     }
 }
 
@@ -72,6 +72,6 @@ public sealed class ReactivacionSolicitadaConsumidor<TContexto>(
     protected override EnviarPlantillaCitaComando Comando(ReactivacionSolicitada evento)
     {
         ArgumentNullException.ThrowIfNull(evento);
-        return new(TipoPlantilla.Reactivacion, evento.IdLead, evento.Agencia, evento.FechaHora);
+        return new(TipoPlantilla.Reactivacion, evento.IdLead, evento.Agencia, evento.FechaHora, evento.IdCita);
     }
 }

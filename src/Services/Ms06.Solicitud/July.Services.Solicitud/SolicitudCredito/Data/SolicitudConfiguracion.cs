@@ -146,6 +146,35 @@ public sealed class SolicitudConfiguracion : IEntityTypeConfiguration<SolicitudC
             hija.HasKey(Id, nameof(SolicitudFactor.Orden));
         });
 
+        builder.Ignore(s => s.Documentos);
+        builder.Ignore(s => s.AdmiteResolucion);
+        builder.Ignore(s => s.Editable);
+        builder.OwnsMany<SolicitudDocumento>("_documentos", hija =>
+        {
+            const string Id = "ID_SOLICITUD";
+            hija.ToTable("SOLICITUD_DOCUMENTO");
+            hija.WithOwner().HasForeignKey(Id);
+            hija.Property(d => d.Documento).HasColumnName("DOCUMENTO").HasMaxLength(SolicitudCredito.LargoDocumento);
+            hija.Property(d => d.RecibidoEn).HasColumnName("RECIBIDO_EN");
+            hija.Property(d => d.RegistradoPor).HasColumnName("REGISTRADO_POR");
+            hija.Property<Guid>(Id).HasColumnName(Id);
+            hija.HasKey(Id, nameof(SolicitudDocumento.Documento));
+        });
+
         builder.HasIndex(s => s.IdLead).IsUnique().HasDatabaseName("UQ_SOLICITUD_LEAD");
+    }
+}
+
+public sealed class AsesorLeadConfiguracion : IEntityTypeConfiguration<AsesorLead>
+{
+    public void Configure(EntityTypeBuilder<AsesorLead> builder)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        builder.ToTable("ASESOR_LEAD");
+        builder.HasKey(a => a.IdLead);
+        builder.Property(a => a.IdLead).HasColumnName("ID_LEAD").ValueGeneratedNever();
+        builder.Property(a => a.IdAsesor).HasColumnName("ID_ASESOR");
+        builder.Property(a => a.AsignadoEn).HasColumnName("ASIGNADO_EN");
+        builder.Property(a => a.Version).HasColumnName("VERSION").IsConcurrencyToken();
     }
 }

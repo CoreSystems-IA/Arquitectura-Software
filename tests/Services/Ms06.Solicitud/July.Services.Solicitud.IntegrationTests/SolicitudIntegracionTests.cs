@@ -1,6 +1,7 @@
 using System.Text.Json;
 using July.BuildingBlocks.Core.Messaging;
 using July.BuildingBlocks.Persistence.Oracle;
+using July.Services.Shared.Asignacion;
 using July.Services.Shared.Enumeraciones;
 using July.Services.Shared.Precalificacion;
 using July.Services.Solicitudes.Contracts;
@@ -316,6 +317,60 @@ public sealed class SolicitudIntegracionTests(OracleFixture oracle, RabbitMqFixt
     }
 
     [Fact]
+    public async Task Los_documentos_y_la_resolucion_van_y_vuelven_de_Oracle()
+    {
+        var solicitud = await Datos.PrecalificadaAsync();
+        await CrearAsync(solicitud);
+        var colaborador = Guid.NewGuid();
+        var cuando = DateTimeOffset.UtcNow;
+
+        await CambiarAsync(s => s.RegistrarDocumento("Cédula", colaborador, cuando));
+        await CambiarAsync(s => s.RegistrarDocumento("Rol de pagos", colaborador, cuando.AddSeconds(1)));
+        await CambiarAsync(s => s.ActualizarEstado(EstadoSolicitud.EnResolucion));
+        await CambiarAsync(s => s.ActualizarEstado(EstadoSolicitud.Negada));
+
+        var leida = await ConRepositorioAsync(r => r.ObtenerAsync(solicitud.IdSolicitud, Cancelacion));
+        (leida!.Estado, leida.Resultado).Should().Be((EstadoSolicitud.Negada, ResultadoPrecalificacion.Apto));
+        leida.Documentos.Should().Equal("Cédula", "Rol de pagos");
+
+        async Task CambiarAsync(Action<SolicitudCredito> cambiar)
+        {
+            await using var alcance = _host.Services.CreateAsyncScope();
+            var repositorio = alcance.ServiceProvider.GetRequiredService<ISolicitudRepositorio>();
+            cambiar((await repositorio.ObtenerAsync(solicitud.IdSolicitud, Cancelacion))!);
+            (await repositorio.GuardarAsync(Cancelacion)).Should().BeTrue();
+        }
+    }
+
+    [Fact]
+    public async Task El_asesor_que_asigna_MS12_llega_por_el_broker()
+    {
+        var (lead, asesor) = (Guid.NewGuid(), Guid.NewGuid());
+        var evento = new AsesorAsignado(lead, asesor, Guid.NewGuid(), DateTimeOffset.UtcNow, DateTimeOffset.UtcNow);
+        var limite = DateTime.UtcNow.AddSeconds(30);
+        while (!await ConsumidorListoAsync($"ms06-solicitud.{AsesorAsignado.Clave}"))
+        {
+            DateTime.UtcNow.Should().BeBefore(limite, "el consumidor debía suscribirse");
+            await Task.Delay(100, Cancelacion);
+        }
+
+        await ConCanalAsync(async canal =>
+            await canal.BasicPublishAsync(
+                "july.eventos",
+                AsesorAsignado.Clave,
+                mandatory: true,
+                new BasicProperties { MessageId = evento.Id.ToString() },
+                JsonSerializer.SerializeToUtf8Bytes(evento, Web),
+                Cancelacion
+            )
+        );
+        await EsperarInboxAsync(evento.Id);
+
+        var leido = await ConRepositorioAsync(r => r.AsesorDeAsync(lead, Cancelacion));
+        leido!.IdAsesor.Should().Be(asesor);
+    }
+
+    [Fact]
     public async Task PrecalificacionEmitida_de_una_solicitud_desconocida_va_a_fallidos()
     {
         var evento = Emitida(Datos.Solicitud(), Guid.NewGuid(), DateTimeOffset.UtcNow, [], null);
@@ -411,15 +466,13 @@ public sealed class SolicitudIntegracionTests(OracleFixture oracle, RabbitMqFixt
         return (solicitud, simulacion);
     }
 
-    private async Task<bool> ConsumidorListoAsync()
+    private async Task<bool> ConsumidorListoAsync(string cola = "ms06-solicitud.ms09.precalificacion-emitida")
     {
         var consumidores = 0u;
         try
         {
             await ConCanalAsync(async canal =>
-                consumidores = (
-                    await canal.QueueDeclarePassiveAsync("ms06-solicitud.ms09.precalificacion-emitida")
-                ).ConsumerCount
+                consumidores = (await canal.QueueDeclarePassiveAsync(cola)).ConsumerCount
             );
         }
         catch (RabbitMQ.Client.Exceptions.OperationInterruptedException)

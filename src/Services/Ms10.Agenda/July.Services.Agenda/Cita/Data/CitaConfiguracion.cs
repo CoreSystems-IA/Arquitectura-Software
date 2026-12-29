@@ -68,6 +68,7 @@ public sealed class AsesorLeadConfiguracion : IEntityTypeConfiguration<AsesorLea
         builder.Property(a => a.IdLead).HasColumnName("ID_LEAD").ValueGeneratedNever();
         builder.Property(a => a.IdAsesor).HasColumnName("ID_ASESOR");
         builder.Property(a => a.AsignadoEn).HasColumnName("ASIGNADO_EN");
+        builder.Property(a => a.CerradoEn).HasColumnName("CERRADO_EN");
         builder.Property(a => a.Version).HasColumnName("VERSION").IsConcurrencyToken();
     }
 }

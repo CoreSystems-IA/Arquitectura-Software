@@ -1,5 +1,6 @@
-# Propuesta para Arquitectura (SCRUM-28). Solo servicio a servicio: el JWT interno lleva azp =
-# ms02-conversacion (el GET de la solicitud admite además ms09-precalificacion y ms11-entrega).
+# Propuesta para Arquitectura (SCRUM-28 y SCRUM-46). Del flujo 2, servicio a servicio: el JWT interno lleva azp =
+# ms02-conversacion (el GET de la solicitud admite además ms09-precalificacion y ms11-entrega). Del flujo 3, el panel:
+# rol ASESOR del lead o COMITE_CREDITO.
 openapi: 3.1.0
 info:
   title: July · MS-06 Solicitud de crédito
@@ -200,6 +201,67 @@ paths:
         '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
         '409': { $ref: '../comun/errores.yaml#/components/responses/Conflicto' }
         '503': { $ref: '../comun/errores.yaml#/components/responses/NoDisponible' }
+  /v1/solicitudes/{id}/documentos:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      summary: registrarDocumento (flujo 3, pasos 40 a 42). Solo el asesor del lead (rol ASESOR).
+      description: >-
+        Solo una solicitud CONFIRMADA. Repetir un documento ya recibido no cambia nada. 403 MS06.NO_ES_SU_LEAD.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [documento]
+              properties:
+                documento: { type: string, maxLength: 150, description: Nombre del documento, no su contenido. }
+      responses:
+        '200': { $ref: '#/components/responses/Resolucion' }
+        '400': { $ref: '../comun/errores.yaml#/components/responses/Validacion' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+        '409': { $ref: '../comun/errores.yaml#/components/responses/Conflicto' }
+  /v1/solicitudes/{id}/resolucion/envio:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      summary: actualizarEstado(EN_RESOLUCION) (pasos 43 a 45). Solo el asesor del lead (rol ASESOR).
+      description: >-
+        Publica SolicitudEnResolucion y avisa al Comité; repetir no. 409 MS06.SIN_PRECALIFICACION si no es APTO ni
+        A_REVISAR, o MS06.SOLICITUD_SIN_CONFIRMAR.
+      responses:
+        '200': { $ref: '#/components/responses/Resolucion' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+        '409': { $ref: '../comun/errores.yaml#/components/responses/Conflicto' }
+  /v1/solicitudes/{id}/resolucion:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      summary: actualizarEstado(APROBADA o NEGADA) (pasos 46 a 48). Rol COMITE_CREDITO.
+      description: >-
+        Publica SolicitudResuelta. Repetir la misma resolución no cambia nada; otra es 409
+        MS06.SOLICITUD_YA_RESUELTA, y fuera de resolución, 409 MS06.SOLICITUD_NO_EN_RESOLUCION.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [estado]
+              properties:
+                estado: { type: string, enum: [APROBADA, NEGADA] }
+      responses:
+        '200': { $ref: '#/components/responses/Resolucion' }
+        '400': { $ref: '../comun/errores.yaml#/components/responses/Validacion' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+        '409': { $ref: '../comun/errores.yaml#/components/responses/Conflicto' }
 components:
   securitySchemes:
     jwtInterno:
@@ -213,6 +275,18 @@ components:
       required: true
       schema: { type: string, format: uuid }
   responses:
+    Resolucion:
+      description: Estado y documentos, sin datos del prospecto.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [idSolicitud, idLead, estado, documentos]
+            properties:
+              idSolicitud: { type: string, format: uuid }
+              idLead: { type: string, format: uuid }
+              estado: { type: string, enum: [CONFIRMADA, EN_RESOLUCION, APROBADA, NEGADA] }
+              documentos: { type: array, items: { type: string } }
     Solicitud:
       description: La solicitud.
       content:

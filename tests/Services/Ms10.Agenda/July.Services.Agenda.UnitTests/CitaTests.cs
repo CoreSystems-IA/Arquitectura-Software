@@ -54,7 +54,7 @@ public class CitaTests
     }
 
     [Theory]
-    [InlineData(EstadoCita.Atendida)]
+    [InlineData(EstadoCita.Reprogramada)]
     [InlineData(EstadoCita.Reservada)]
     public void Aqui_solo_se_confirma(EstadoCita estado)
     {

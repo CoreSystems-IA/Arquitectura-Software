@@ -43,6 +43,7 @@ public sealed class ContratosFlujoDosTests
     private static readonly Guid Ausente = new("66666666-6666-6666-6666-666666666665");
     private static readonly Guid Cita = new("66666666-6666-6666-6666-666666666666");
     private static readonly Guid Lead = new("66666666-6666-6666-6666-666666666667");
+    private static readonly Guid Recordada = new("66666666-6666-6666-6666-666666666668");
 
     private static CancellationToken Cancelacion => TestContext.Current.CancellationToken;
 
@@ -164,6 +165,17 @@ public sealed class ContratosFlujoDosTests
                 Lead,
                 Agenda.Datos.Agencia,
                 Agenda.Datos.Horario(7),
+                Agenda.Datos.Ahora
+            )
+        );
+
+        agenda.Citas.Add(
+            Recordada,
+            July.Services.Agenda.Models.Cita.Reservar(
+                Recordada,
+                Guid.NewGuid(),
+                Agenda.Datos.Agencia,
+                Agenda.Datos.Horario(9),
                 Agenda.Datos.Ahora
             )
         );
@@ -497,6 +509,19 @@ public sealed class ContratosFlujoDosTests
             .WillRespond()
             .WithStatus(HttpStatusCode.OK)
             .WithJsonBody(Match.MinType(CitaLeida(), 1));
+        pacto
+            .UponReceiving("el cambio de una cita")
+            .WithRequest(HttpMethod.Post, $"/v1/citas/{Recordada}/reprogramacion")
+            .WithJsonBody(new { fechaHora = "2027-01-06T10:00:00-05:00" })
+            .WillRespond()
+            .WithStatus(HttpStatusCode.OK)
+            .WithJsonBody(CitaLeida());
+        pacto
+            .UponReceiving("la confirmación de una cita")
+            .WithRequest(HttpMethod.Post, $"/v1/citas/{Recordada}/confirmacion")
+            .WillRespond()
+            .WithStatus(HttpStatusCode.OK)
+            .WithJsonBody(CitaLeida());
 
         await pacto.VerifyAsync(async servidor =>
         {
@@ -512,6 +537,8 @@ public sealed class ContratosFlujoDosTests
                 .Rechazo!.Codigo.Should()
                 .Be("MS10.HORARIO_NO_PUBLICADO");
             await cliente.CitasAsync(Lead, Cancelacion);
+            (await cliente.ReprogramarAsync(Recordada, diez.AddDays(1), Cancelacion)).Valor.Should().NotBeNull();
+            (await cliente.ConfirmarAsync(Recordada, Cancelacion)).Valor.Should().NotBeNull();
         });
         return Pactos.Archivo(config, Ms02, Ms10);
     }

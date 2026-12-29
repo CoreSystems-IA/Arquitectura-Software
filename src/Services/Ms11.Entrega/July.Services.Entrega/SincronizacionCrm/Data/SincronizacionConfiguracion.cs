@@ -35,6 +35,7 @@ public sealed class SincronizacionConfiguracion : IEntityTypeConfiguration<Sincr
         builder.Property(s => s.EnVueloHasta).HasColumnName("EN_VUELO_HASTA");
         builder.Property(s => s.SincronizadoEn).HasColumnName("SINCRONIZADO_EN");
         builder.Property(s => s.ActualizadoEn).HasColumnName("ACTUALIZADO_EN");
+        builder.Property(s => s.CierreAvisadoEn).HasColumnName("CIERRE_AVISADO_EN");
 
         builder.HasIndex(s => s.IdCrm).IsUnique().HasDatabaseName("UQ_SINCRONIZACION_ID_CRM").HasFilter(null);
         builder.HasIndex(s => new { s.Estado, s.ProximoIntento }).HasDatabaseName("IX_SINCRONIZACION_PENDIENTE");

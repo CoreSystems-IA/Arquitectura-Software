@@ -88,7 +88,30 @@ channels:
                 idLead: { type: string, format: uuid }
                 agencia: { type: string, maxLength: 10 }
                 fechaHora: { type: string, format: date-time }
+  CitaAtendida:
+    address: ms10.cita-atendida
+    description: La agencia atendió al prospecto (paso 37). Lo consumen MS-12 y MS-14.
+    messages:
+      CitaAtendida:
+        traits:
+          - $ref: '../comun/evento.yaml#/components/messageTraits/EventoJuly'
+        payload:
+          allOf:
+            - $ref: '../comun/evento.yaml#/components/schemas/EventoBase'
+            - type: object
+              required: [idCita, idLead, agencia, fechaHora, idColaborador]
+              properties:
+                idCita: { type: string, format: uuid }
+                idLead: { type: string, format: uuid }
+                agencia: { type: string, maxLength: 10 }
+                fechaHora: { type: string, format: date-time }
+                idColaborador: { type: string, format: uuid }
 operations:
+  publicarCitaAtendida:
+    action: send
+    channel: { $ref: '#/channels/CitaAtendida' }
+    traits:
+      - $ref: '../comun/evento.yaml#/components/operationTraits/ExchangeJuly'
   publicarCitaReservada:
     action: send
     channel: { $ref: '#/channels/CitaReservada' }

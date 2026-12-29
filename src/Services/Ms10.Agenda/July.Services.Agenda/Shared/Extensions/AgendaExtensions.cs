@@ -6,6 +6,7 @@ using July.BuildingBlocks.Security.Jwt;
 using July.Services.Agenda.Contracts;
 using July.Services.Agenda.Data;
 using July.Services.Agenda.Dtos.V1;
+using July.Services.Agenda.Features.CerrarLead.V1;
 using July.Services.Agenda.Features.ConfirmarCita.V1;
 using July.Services.Agenda.Features.ConsultarAgenda.V1;
 using July.Services.Agenda.Features.ConsultarCita.V1;
@@ -13,6 +14,7 @@ using July.Services.Agenda.Features.ProgramarRecordatorio.V1;
 using July.Services.Agenda.Features.PublicarAgencia.V1;
 using July.Services.Agenda.Features.PublicarHorarios.V1;
 using July.Services.Agenda.Features.RegistrarAsesor.V1;
+using July.Services.Agenda.Features.RegistrarAtencion.V1;
 using July.Services.Agenda.Features.ReprogramarCita.V1;
 using July.Services.Agenda.Features.ReservarCita.V1;
 using July.Services.Agenda.Features.VencerRecordatorio.V1;
@@ -41,6 +43,7 @@ public static class AgendaExtensions
         builder.Services.AddScoped<ICitaRepositorio, CitaRepositorio>();
         builder.Services.AddJulyMensajeria<AgendaDbContext>(configuracion);
         builder.Services.AddHostedService<AsesorAsignadoConsumidor<AgendaDbContext>>();
+        builder.Services.AddHostedService<LeadCerradoConsumidor<AgendaDbContext>>();
         builder.Services.Configure<OpcionesAgenda>(configuracion.GetSection(OpcionesAgenda.Seccion));
         builder.Services.AddJulyJwtInterno(configuracion);
         return builder;
@@ -78,6 +81,12 @@ public static class AgendaExtensions
         servicios.AddScoped<ICommandHandler<ProgramarRecordatorioComando, CitaDto>, ProgramarRecordatorioManejador>();
         servicios.AddScoped<ICommandHandler<VencerRecordatorioComando, bool>, VencerRecordatorioManejador>();
         servicios.AddScoped<ICommandHandler<RegistrarAsesorComando, bool>, RegistrarAsesorManejador>();
+        servicios.AddScoped<ICommandHandler<RegistrarAtencionComando, CitaDto>, RegistrarAtencionManejador>();
+        servicios.AddScoped<ICommandHandler<CerrarLeadComando, bool>, CerrarLeadManejador>();
+        servicios.AddScoped<
+            IQueryHandler<ListarCitasDeAgenciaConsulta, IReadOnlyList<CitaDto>>,
+            ListarCitasDeAgenciaManejador
+        >();
         servicios.AddSingleton<IValidator<ProgramarRecordatorioPeticion>, ProgramarRecordatorioValidador>();
         servicios.AddSingleton<IValidator<PublicarAgenciaPeticion>, PublicarAgenciaValidador>();
         servicios.AddSingleton<IValidator<PublicarHorariosPeticion>, PublicarHorariosValidador>();
@@ -106,7 +115,16 @@ public static class AgendaExtensions
         grupo.MapReprogramarCita().RequireAuthorization(conversacion);
         grupo.MapConfirmarCita().RequireAuthorization(conversacion);
         grupo.MapConsultarCita().RequireAuthorization(conversacion);
-        grupo.MapListarCitas().RequireAuthorization(conversacion);
+        grupo
+            .MapListarCitas()
+            .RequireAuthorization(
+                PoliticasJuly.ServiciosORol(
+                    [NombresRecursos.Servicios.Ms02Conversacion],
+                    RolesPanel.Asesor,
+                    RolesPanel.Agencia
+                )
+            );
+        grupo.MapRegistrarAtencion().RequireAuthorization(p => p.RequireRole(RolesPanel.Agencia));
         grupo.MapProgramarRecordatorio().RequireAuthorization(q => q.RequireRole(RolesPanel.Asesor));
         return rutas;
     }

@@ -54,6 +54,9 @@ public sealed class SincronizacionCrm
 
     public DateTimeOffset ActualizadoEn { get; private set; }
 
+    /// <summary>Cuándo se le confirmó el cierre al asesor (paso 55): una sola vez.</summary>
+    public DateTimeOffset? CierreAvisadoEn { get; private set; }
+
     public static SincronizacionCrm Nueva(Guid idLead) => new() { IdLead = idLead };
 
     public bool Toca(DateTimeOffset ahora) =>
@@ -71,6 +74,19 @@ public sealed class SincronizacionCrm
         Huella = huella;
         Version++;
         Pendiente(ahora);
+    }
+
+    /// <summary><c>false</c> si ya se había avisado.</summary>
+    public bool AvisarCierre(DateTimeOffset ahora)
+    {
+        if (CierreAvisadoEn is not null)
+        {
+            return false;
+        }
+
+        CierreAvisadoEn = ahora;
+        Cambiar(ahora);
+        return true;
     }
 
     public void Reclamar(DateTimeOffset hasta)

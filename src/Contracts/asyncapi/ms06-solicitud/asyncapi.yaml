@@ -1,4 +1,5 @@
-# Propuesta para Arquitectura (SCRUM-28). Eventos de MS-06. Consume PrecalificacionEmitida (asyncapi/ms09-precalificacion).
+# Propuesta para Arquitectura (SCRUM-28 y SCRUM-46). Eventos de MS-06. Consume PrecalificacionEmitida
+# (asyncapi/ms09-precalificacion) y AsesorAsignado (asyncapi/ms12-asignacion). El aviso al Comité es ms13.enviar-aviso.
 asyncapi: 3.0.0
 info:
   title: July · eventos de MS-06 Solicitud de crédito
@@ -38,7 +39,50 @@ channels:
                 idSolicitud: { type: string, format: uuid }
                 idLead: { type: string, format: uuid }
                 idSimulacion: { type: string, format: uuid }
+  SolicitudEnResolucion:
+    address: ms06.solicitud-en-resolucion
+    description: El asesor la envió al Comité (paso 43). Lo consume MS-14.
+    messages:
+      SolicitudEnResolucion:
+        traits:
+          - $ref: '../comun/evento.yaml#/components/messageTraits/EventoJuly'
+        payload:
+          allOf:
+            - $ref: '../comun/evento.yaml#/components/schemas/EventoBase'
+            - type: object
+              required: [idSolicitud, idLead, idColaborador]
+              properties:
+                idSolicitud: { type: string, format: uuid }
+                idLead: { type: string, format: uuid }
+                idColaborador: { type: string, format: uuid }
+  SolicitudResuelta:
+    address: ms06.solicitud-resuelta
+    description: El Comité resolvió (paso 47). Lo consumen MS-12 y MS-14.
+    messages:
+      SolicitudResuelta:
+        traits:
+          - $ref: '../comun/evento.yaml#/components/messageTraits/EventoJuly'
+        payload:
+          allOf:
+            - $ref: '../comun/evento.yaml#/components/schemas/EventoBase'
+            - type: object
+              required: [idSolicitud, idLead, estado, idColaborador]
+              properties:
+                idSolicitud: { type: string, format: uuid }
+                idLead: { type: string, format: uuid }
+                estado: { type: string, enum: [APROBADA, NEGADA] }
+                idColaborador: { type: string, format: uuid }
 operations:
+  publicarSolicitudEnResolucion:
+    action: send
+    channel: { $ref: '#/channels/SolicitudEnResolucion' }
+    traits:
+      - $ref: '../comun/evento.yaml#/components/operationTraits/ExchangeJuly'
+  publicarSolicitudResuelta:
+    action: send
+    channel: { $ref: '#/channels/SolicitudResuelta' }
+    traits:
+      - $ref: '../comun/evento.yaml#/components/operationTraits/ExchangeJuly'
   publicarEscenarioElegido:
     action: send
     channel: { $ref: '#/channels/EscenarioElegido' }

@@ -17,6 +17,7 @@ using July.Services.Agenda.TestShared;
 using July.Services.Shared.Agenda;
 using July.Services.Shared.Asignacion;
 using July.Services.Shared.Enumeraciones;
+using July.Services.Shared.Leads;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -143,7 +144,7 @@ public sealed class AgendaIntegracionTests(OracleFixture oracle, RabbitMqFixture
 
         var recibidos = new List<string>();
         var limite = DateTime.UtcNow.AddSeconds(30);
-        while (recibidos.Count < 5 && DateTime.UtcNow < limite)
+        while (recibidos.Count < 6 && DateTime.UtcNow < limite)
         {
             await Task.Delay(500, Cancelacion);
             await ConCanalAsync(async canal =>
@@ -159,7 +160,8 @@ public sealed class AgendaIntegracionTests(OracleFixture oracle, RabbitMqFixture
             });
         }
 
-        recibidos.Should().BeEquivalentTo([.. Claves, Claves[3]]);
+        // Aviso a la agencia al reservar, confirmar y reprogramar.
+        recibidos.Should().BeEquivalentTo([.. Claves, Claves[3], Claves[3]]);
     }
 
     [Fact]
@@ -239,7 +241,7 @@ public sealed class AgendaIntegracionTests(OracleFixture oracle, RabbitMqFixture
 
         reprogramadas.Concat(confirmadas).Should().OnlyContain(r => r.Exito);
         // Reservada y reprogramada con su aviso, y confirmada.
-        await EventosAsync(5);
+        await EventosAsync(6);
     }
 
     [Fact]
@@ -296,6 +298,73 @@ public sealed class AgendaIntegracionTests(OracleFixture oracle, RabbitMqFixture
                 .Contain("CK_CITA_RECORDATORIO");
             return true;
         });
+    }
+
+    [Fact]
+    public async Task El_lead_cerrado_llega_por_el_broker_y_su_cita_deja_de_recordarse()
+    {
+        await PublicarAsync(Datos.Horario(8));
+        var id = Guid.NewGuid();
+        var lead = (await ReservarAsync(id, Datos.Horario(8))).Valor.IdLead;
+        await EnAlcanceAsync(async s =>
+        {
+            var citas = s.GetRequiredService<ICitaRepositorio>();
+            var cita = await citas.ObtenerAsync(id, Cancelacion);
+            cita!.ProgramarRecordatorio(Datos.Ahora.AddHours(1), Datos.Ahora);
+            return await citas.GuardarAsync(Cancelacion);
+        });
+        var evento = new LeadCerrado(lead, Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), EstadoLead.Perdido)
+        {
+            OcurridoEn = Datos.Ahora,
+        };
+        await ConCanalAsync(async canal =>
+        {
+            for (var i = 0; i < 100; i++)
+            {
+                try
+                {
+                    var cola = await canal.QueueDeclarePassiveAsync($"ms10-agenda.{LeadCerrado.Clave}");
+                    if (cola.ConsumerCount > 0)
+                    {
+                        break;
+                    }
+                }
+                catch (RabbitMQ.Client.Exceptions.OperationInterruptedException) { }
+
+                await Task.Delay(200, Cancelacion);
+            }
+        });
+        await ConCanalAsync(async canal =>
+            await canal.BasicPublishAsync(
+                "july.eventos",
+                evento.ClaveEnrutamiento,
+                mandatory: true,
+                new BasicProperties { MessageId = evento.Id.ToString() },
+                JsonSerializer.SerializeToUtf8Bytes(evento, Json),
+                Cancelacion
+            )
+        );
+
+        DateTimeOffset? cerrado = null;
+        for (var i = 0; i < 150 && cerrado is null; i++)
+        {
+            cerrado = await EnAlcanceAsync(async s =>
+                (await s.GetRequiredService<ICitaRepositorio>().AsesorDeAsync(lead, Cancelacion))?.CerradoEn
+            );
+            await Task.Delay(200, Cancelacion);
+        }
+
+        cerrado.Should().Be(Datos.Ahora);
+        var (pendiente, deAgencia) = await EnAlcanceAsync(async s =>
+        {
+            var citas = s.GetRequiredService<ICitaRepositorio>();
+            return (
+                (await citas.ObtenerAsync(id, Cancelacion))!.ProximoAvisoEn,
+                await citas.DeAgenciaAsync(_agencia, Datos.Ahora, Datos.Horario(9), 10, Cancelacion)
+            );
+        });
+        pendiente.Should().BeNull();
+        deAgencia.Should().Contain(c => c.IdCita == id);
     }
 
     [Fact]
@@ -434,6 +503,7 @@ public sealed class AgendaIntegracionTests(OracleFixture oracle, RabbitMqFixture
         EnAlcanceAsync(s =>
             new ConfirmarCitaManejador(
                 Citas(s, ambas, alLeer: true),
+                s.GetRequiredService<IAgenciaRepositorio>(),
                 s.GetRequiredService<IEventPublisher>(),
                 Reloj
             ).HandleAsync(new(id), Cancelacion)
@@ -508,6 +578,14 @@ public sealed class AgendaIntegracionTests(OracleFixture oracle, RabbitMqFixture
             int maximo,
             CancellationToken cancelacion
         ) => agencias!.LibresAsync(agencia, desde, hasta, maximo, cancelacion);
+
+        public Task<IReadOnlyList<Cita>> DeAgenciaAsync(
+            string agencia,
+            DateTimeOffset desde,
+            DateTimeOffset hasta,
+            int maximo,
+            CancellationToken cancelacion
+        ) => citas!.DeAgenciaAsync(agencia, desde, hasta, maximo, cancelacion);
 
         public Task<IReadOnlyList<Cita>> DeLeadAsync(Guid idLead, CancellationToken cancelacion) =>
             citas!.DeLeadAsync(idLead, cancelacion);

@@ -7,7 +7,11 @@ namespace July.Services.Agenda.Features.ConsultarCita.V1;
 
 public sealed record ObtenerCitaConsulta(Guid IdCita) : IQuery<CitaDto>;
 
-public sealed record ListarCitasConsulta(Guid IdLead) : IQuery<IReadOnlyList<CitaDto>>;
+/// <summary><c>SoloAsesor</c> con valor: quien pregunta es un asesor y solo ve las de sus leads.</summary>
+public sealed record ListarCitasConsulta(Guid IdLead, Guid? SoloAsesor = null) : IQuery<IReadOnlyList<CitaDto>>;
+
+public sealed record ListarCitasDeAgenciaConsulta(string Agencia, DateTimeOffset Desde, DateTimeOffset Hasta)
+    : IQuery<IReadOnlyList<CitaDto>>;
 
 /// <summary>Con esto July recuerda la cita (CU-08 flujo 2, paso 86).</summary>
 public sealed class ListarCitasManejador(ICitaRepositorio citas)
@@ -19,7 +23,34 @@ public sealed class ListarCitasManejador(ICitaRepositorio citas)
     )
     {
         ArgumentNullException.ThrowIfNull(consulta);
+        if (
+            consulta.SoloAsesor is { } asesor
+            && (await citas.AsesorDeAsync(consulta.IdLead, cancelacion).ConfigureAwait(false))?.IdAsesor != asesor
+        )
+        {
+            return Errores.SinAcceso;
+        }
+
         var todas = await citas.DeLeadAsync(consulta.IdLead, cancelacion).ConfigureAwait(false);
+        return Result.Ok<IReadOnlyList<CitaDto>>([.. todas.Select(CitaDto.De)]);
+    }
+}
+
+/// <summary>La agenda del Personal de agencia.</summary>
+public sealed class ListarCitasDeAgenciaManejador(ICitaRepositorio citas)
+    : IQueryHandler<ListarCitasDeAgenciaConsulta, IReadOnlyList<CitaDto>>
+{
+    public const int Maximo = 200;
+
+    public async Task<Result<IReadOnlyList<CitaDto>>> HandleAsync(
+        ListarCitasDeAgenciaConsulta consulta,
+        CancellationToken cancelacion
+    )
+    {
+        ArgumentNullException.ThrowIfNull(consulta);
+        var todas = await citas
+            .DeAgenciaAsync(consulta.Agencia, consulta.Desde, consulta.Hasta, Maximo, cancelacion)
+            .ConfigureAwait(false);
         return Result.Ok<IReadOnlyList<CitaDto>>([.. todas.Select(CitaDto.De)]);
     }
 }

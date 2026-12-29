@@ -144,6 +144,11 @@ public sealed class FichaLead
 
     public Guid? IdReglaPrioridad { get; private set; }
 
+    /// <summary>Cuándo se cerró el lead (paso 51). El estado final y el motivo se leen de MS-05.</summary>
+    public DateTimeOffset? CerradoEn { get; private set; }
+
+    public string? MotivoCierre { get; private set; }
+
     public Guid? IdAsesor { get; private set; }
 
     public DateTimeOffset? FechaAsignacion { get; private set; }
@@ -236,7 +241,7 @@ public sealed class FichaLead
     /// <summary>No rehace la ficha: solo dice quién puede leerla.</summary>
     public bool RegistrarAsesor(Guid idAsesor, DateTimeOffset fechaAsignacion)
     {
-        if (fechaAsignacion <= FechaAsignacion)
+        if (CerradoEn is not null || fechaAsignacion <= FechaAsignacion)
         {
             return false;
         }
@@ -244,6 +249,18 @@ public sealed class FichaLead
         (IdAsesor, FechaAsignacion) = (idAsesor, fechaAsignacion);
         Revision++;
         return true;
+    }
+
+    /// <summary>Paso 53: hay que rehacer la ficha y llevar el estado final al CRM. Quien cierra es el asesor.</summary>
+    public bool Cerrar(Guid idAsesor, DateTimeOffset en, DateTimeOffset ahora)
+    {
+        if (CerradoEn is not null)
+        {
+            return false;
+        }
+
+        (CerradoEn, IdAsesor) = (en, idAsesor);
+        return Cambio(true, ahora);
     }
 
     public bool Pendiente(DateTimeOffset ahora) => ProximoIntento <= ahora;
@@ -256,11 +273,13 @@ public sealed class FichaLead
         DatosProspecto prospecto,
         DatosSolicitud? solicitud,
         DatosSimulacion? simulacion,
-        DateTimeOffset ahora
+        DateTimeOffset ahora,
+        string? motivoCierre = null
     )
     {
         ArgumentNullException.ThrowIfNull(prospecto);
         (NumeroSeguimiento, Necesidad, EstadoLead) = (numeroSeguimiento, necesidad, estado);
+        MotivoCierre = motivoCierre;
         (Nombres, Cedula, Telefono, Correo) = (
             prospecto.Nombres,
             prospecto.Cedula,
@@ -313,6 +332,7 @@ public sealed class FichaLead
     public void Descartar()
     {
         (Nombres, Cedula, Telefono, Correo, Necesidad) = (null, null, null, null, null);
+        MotivoCierre = null;
         (CondicionSocio, Edad, ActividadRegistrada) = (null, null, null);
         (Monto, Plazo, Destino, ActividadEconomica, ActividadOrigen) = (null, null, null, null, null);
         (IngresosMensuales, IngresosOrigen, CapacidadPago, FactoresJson) = (null, null, null, null);

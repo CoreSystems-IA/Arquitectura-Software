@@ -11,6 +11,7 @@ using July.Services.Conversaciones.Features;
 using July.Services.Conversaciones.Features.AceptarDerivacion.V1;
 using July.Services.Conversaciones.Features.AprobarCambio.V1;
 using July.Services.Conversaciones.Features.AtenderMensaje.V1;
+using July.Services.Conversaciones.Features.CerrarConversacion.V1;
 using July.Services.Conversaciones.Features.ConsultarParametro.V1;
 using July.Services.Conversaciones.Features.EnviarMensajeAsesor.V1;
 using July.Services.Conversaciones.Features.EnviarPlantillaCita.V1;
@@ -78,6 +79,7 @@ public static class ConversacionExtensions
         builder.Services.AddJulyMensajeria<ConversacionDbContext>(configuracion);
         builder.Services.AddHostedService<MensajeRecibidoConsumidor<ConversacionDbContext>>();
         builder.Services.AddHostedService<AsignacionAceptadaConsumidor<ConversacionDbContext>>();
+        builder.Services.AddHostedService<LeadCerradoConsumidor<ConversacionDbContext>>();
         builder.Services.AddHostedService<RecordatorioVencidoConsumidor<ConversacionDbContext>>();
         builder.Services.AddHostedService<ReactivacionSolicitadaConsumidor<ConversacionDbContext>>();
         builder.Services.AddJulyJwtInterno(configuracion);
@@ -123,6 +125,7 @@ public static class ConversacionExtensions
         servicios.AddScoped<ICommandHandler<AvisarFalloComando, bool>, AvisarFalloManejador>();
         servicios.AddScoped<ICommandHandler<AbandonarConversacionComando, bool>, AbandonarConversacionManejador>();
         servicios.AddScoped<ICommandHandler<TraspasarLeadComando, bool>, TraspasarLeadManejador>();
+        servicios.AddScoped<ICommandHandler<CerrarConversacionComando, bool>, CerrarConversacionManejador>();
         servicios.AddScoped<ICommandHandler<EnviarPlantillaCitaComando, bool>, EnviarPlantillaCitaManejador>();
         servicios.AddScoped<ICommandHandler<AceptarDerivacionComando, ConversacionDto>, AceptarDerivacionManejador>();
         servicios.AddScoped<ICommandHandler<EnviarMensajeAsesorComando, MensajeDto>, EnviarMensajeAsesorManejador>();

@@ -6,6 +6,7 @@ using July.Services.Shared.Agenda;
 using July.Services.Shared.Asignacion;
 using July.Services.Shared.Entrega;
 using July.Services.Shared.Enumeraciones;
+using July.Services.Shared.Solicitudes;
 using Microsoft.Extensions.Options;
 
 namespace July.Services.Asignacion.UnitTests;
@@ -82,6 +83,42 @@ public class ReactivacionTests
         _datos.Eventos.Should().BeEmpty();
     }
 
+    [Fact]
+    public async Task Pasos_39_y_49_el_asesor_se_entera_y_la_atencion_corta_lo_pendiente()
+    {
+        await ActivarAsync();
+        await RecibirAsync(SinRespuesta());
+        var fila = _datos.Filas.Single();
+        var asesor = Guid.NewGuid();
+        fila.Asignar(Datos.Regla(), asesor, _reloj.Ahora);
+        _reloj.Ahora += TimeSpan.FromSeconds(1);
+
+        await RecibirAsync(
+            new CitaAtendida(_cita, _lead, "LOJA", Inicio.AddDays(5), asesor) { OcurridoEn = _reloj.Ahora }
+        );
+        await RecibirAsync(new SolicitudResuelta(Guid.NewGuid(), _lead, EstadoSolicitud.Negada, asesor));
+        // Como el consumidor: el aviso sale al guardar.
+        await _datos.GuardarAsync(Cancelacion);
+
+        (await ReactivarAsync()).Should().BeFalse();
+        _datos.Avisos.Should().HaveCount(2).And.OnlyContain(a => a.IdColaboradorDestino == asesor);
+        _datos.Avisos.Last().Contenido.Should().Contain("NEGADA").And.Contain(_lead.ToString());
+    }
+
+    [Fact]
+    public async Task Sin_asesor_no_se_avisa()
+    {
+        await ActivarAsync();
+
+        await RecibirAsync(
+            new CitaAtendida(_cita, _lead, "LOJA", Inicio, Guid.NewGuid()) { OcurridoEn = _reloj.Ahora }
+        );
+        await RecibirAsync(new SolicitudResuelta(Guid.NewGuid(), _lead, EstadoSolicitud.Aprobada, Guid.NewGuid()));
+        await _datos.GuardarAsync(Cancelacion);
+
+        _datos.Eventos.Should().BeEmpty();
+    }
+
     private RecordatorioSinRespuesta SinRespuesta()
     {
         _reloj.Ahora += TimeSpan.FromHours(1);
@@ -94,7 +131,7 @@ public class ReactivacionTests
     private Task<July.BuildingBlocks.Core.Results.Result<bool>> RecibirAsync(
         July.BuildingBlocks.Core.Messaging.IntegrationEvent evento
     ) =>
-        new RecibirEventoManejador(_datos, _reloj, Options.Create(new OpcionesAsignacion())).HandleAsync(
+        new RecibirEventoManejador(_datos, _datos, _reloj, Options.Create(new OpcionesAsignacion())).HandleAsync(
             new(evento),
             Cancelacion
         );

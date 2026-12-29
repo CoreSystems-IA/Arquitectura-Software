@@ -138,6 +138,10 @@ namespace July.Services.Conversaciones.Shared.Data.Migrations
                         .HasColumnType("RAW(16)")
                         .HasColumnName("ID_ASESOR_ASIGNADO");
 
+                    b.Property<Guid?>("IdCitaPorConfirmar")
+                        .HasColumnType("RAW(16)")
+                        .HasColumnName("ID_CITA_POR_CONFIRMAR");
+
                     b.Property<Guid>("IdProspecto")
                         .HasColumnType("RAW(16)")
                         .HasColumnName("ID_PROSPECTO");
@@ -155,6 +159,11 @@ namespace July.Services.Conversaciones.Shared.Data.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("NVARCHAR2(20)")
                         .HasColumnName("NUMERO_SEGUIMIENTO");
+
+                    b.Property<string>("PasoCita")
+                        .HasMaxLength(12)
+                        .HasColumnType("NVARCHAR2(12)")
+                        .HasColumnName("PASO_CITA");
 
                     b.Property<byte[]>("TokenSesionHash")
                         .HasMaxLength(32)

@@ -149,6 +149,11 @@ namespace July.Services.Leads.Shared.Data.Migrations
                         .HasColumnType("NVARCHAR2(20)")
                         .HasColumnName("LINEA_CODIGO");
 
+                    b.Property<string>("MotivoCierre")
+                        .HasMaxLength(300)
+                        .HasColumnType("NVARCHAR2(300)")
+                        .HasColumnName("MOTIVO_CIERRE");
+
                     b.Property<string>("Necesidad")
                         .IsRequired()
                         .HasColumnType("NCLOB")
@@ -206,6 +211,8 @@ namespace July.Services.Leads.Shared.Data.Migrations
                             t.HasCheckConstraint("CK_LEAD_ESTADO_ASESOR", "ESTADO NOT IN (''ASIGNADO'', ''EN_GESTION'') OR ID_ASESOR IS NOT NULL");
 
                             t.HasCheckConstraint("CK_LEAD_INTENTOS", "INTENTOS_REACTIVACION >= 0");
+
+                            t.HasCheckConstraint("CK_LEAD_MOTIVO", "ESTADO <> 'PERDIDO' OR MOTIVO_CIERRE IS NOT NULL");
 
                             t.HasCheckConstraint("CK_LEAD_PRIORIDAD", "(PRIORIDAD IS NULL AND ID_REGLA_PRIORIDAD IS NULL) OR (PRIORIDAD IS NOT NULL AND ID_REGLA_PRIORIDAD IS NOT NULL)");
 

@@ -14,7 +14,8 @@ public sealed record EnviarPlantillaCitaComando(
     TipoPlantilla Tipo,
     Guid IdLead,
     string Agencia,
-    DateTimeOffset FechaHora
+    DateTimeOffset FechaHora,
+    Guid IdCita
 ) : ICommand<bool>;
 
 /// <summary>
@@ -49,6 +50,8 @@ public sealed class EnviarPlantillaCitaManejador(
         // Una cita que ya pasó no se recuerda.
         if (
             c.Estado == EstadoConversacion.Cerrada
+            // El cierre puede no haber llegado todavía aquí.
+            || lead.Estado is EstadoLead.Desembolsado or EstadoLead.Perdido
             || c.UltimoPaso == Pasos.Retirado
             || comando.FechaHora <= reloj.GetUtcNow()
         )
@@ -112,6 +115,7 @@ public sealed class EnviarPlantillaCitaManejador(
                 tipo: TipoMensaje.Plantilla
             )
             .ConfigureAwait(false);
+        c.EsperarConfirmacion(comando.IdCita);
         return true;
     }
 

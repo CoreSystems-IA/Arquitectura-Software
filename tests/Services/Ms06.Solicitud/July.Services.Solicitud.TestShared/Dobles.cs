@@ -2,6 +2,7 @@ using System.Reflection;
 using July.BuildingBlocks.Core.Messaging;
 using July.BuildingBlocks.Core.Results;
 using July.Services.Shared.Enumeraciones;
+using July.Services.Shared.Precalificacion;
 using July.Services.Solicitudes.Contracts;
 using July.Services.Solicitudes.Models;
 
@@ -50,6 +51,27 @@ public static class Datos
 
         return solicitud;
     }
+
+    /// <summary>Confirmada, con escenario elegido y el resultado de MS-09.</summary>
+    public static async Task<SolicitudCredito> PrecalificadaAsync(
+        ResultadoPrecalificacion resultado = ResultadoPrecalificacion.Apto
+    )
+    {
+        var solicitud = await CompletaAsync();
+        solicitud.ActualizarEstado(EstadoSolicitud.Confirmada);
+        var simulacion = Guid.NewGuid();
+        solicitud.Elegir(simulacion, DateTimeOffset.UtcNow);
+        solicitud.RegistrarPrecalificacion(
+            new PrecalificacionEmitida(solicitud.IdLead, solicitud.IdSolicitud, resultado, "v1")
+            {
+                IdSimulacion = simulacion,
+                IdRegla = Guid.NewGuid(),
+                CapacidadPago = 210m,
+                Factores = [],
+            }
+        );
+        return solicitud;
+    }
 }
 
 public sealed class PublicadorEnMemoria : IEventPublisher
@@ -93,7 +115,14 @@ public sealed class RepositorioEnMemoria(PublicadorEnMemoria publicador) : ISoli
     public Task<SolicitudCredito?> BuscarPorLeadAsync(Guid idLead, CancellationToken cancelacion) =>
         Task.FromResult(Leer(Filas.Values.SingleOrDefault(s => s.IdLead == idLead)));
 
+    public Dictionary<Guid, AsesorLead> Asesores { get; } = [];
+
+    public Task<AsesorLead?> AsesorDeAsync(Guid idLead, CancellationToken cancelacion) =>
+        Task.FromResult(Asesores.GetValueOrDefault(idLead));
+
     public void Agregar(SolicitudCredito solicitud) => _leidas.Add(solicitud);
+
+    public void Agregar(AsesorLead asesor) => Asesores[asesor.IdLead] = asesor;
 
     public Task<bool> GuardarAsync(CancellationToken cancelacion)
     {
@@ -110,7 +139,17 @@ public sealed class RepositorioEnMemoria(PublicadorEnMemoria publicador) : ISoli
         return Task.FromResult(guarda);
     }
 
-    private static SolicitudCredito Copia(SolicitudCredito s) => (SolicitudCredito)Clonar.Invoke(s, null)!;
+    private static readonly FieldInfo Documentos = typeof(SolicitudCredito).GetField(
+        "_documentos",
+        BindingFlags.Instance | BindingFlags.NonPublic
+    )!;
+
+    private static SolicitudCredito Copia(SolicitudCredito s)
+    {
+        var copia = (SolicitudCredito)Clonar.Invoke(s, null)!;
+        Documentos.SetValue(copia, new List<SolicitudDocumento>((List<SolicitudDocumento>)Documentos.GetValue(s)!));
+        return copia;
+    }
 
     private SolicitudCredito? Leer(SolicitudCredito? fila)
     {

@@ -16,7 +16,12 @@ public sealed class SolicitudRepositorio(SolicitudDbContext contexto) : ISolicit
     public Task<SolicitudCredito?> BuscarPorLeadAsync(Guid idLead, CancellationToken cancelacion) =>
         contexto.Solicitudes.SingleOrDefaultAsync(s => s.IdLead == idLead, cancelacion);
 
+    public Task<AsesorLead?> AsesorDeAsync(Guid idLead, CancellationToken cancelacion) =>
+        contexto.Asesores.SingleOrDefaultAsync(a => a.IdLead == idLead, cancelacion);
+
     public void Agregar(SolicitudCredito solicitud) => contexto.Solicitudes.Add(solicitud);
+
+    public void Agregar(AsesorLead asesor) => contexto.Asesores.Add(asesor);
 
     public async Task<bool> GuardarAsync(CancellationToken cancelacion)
     {
@@ -27,7 +32,11 @@ public sealed class SolicitudRepositorio(SolicitudDbContext contexto) : ISolicit
         }
         catch (DbUpdateException ex)
             when (ex is DbUpdateConcurrencyException
-                || ex.InnerException is OracleException { Number: RestriccionUnica }
+                // Con varias filas a la vez llega como ORA-24381, con el ORA-00001 dentro.
+                || (
+                    ex.InnerException is OracleException oracle
+                    && oracle.Errors.Cast<OracleError>().Any(e => e.Number == RestriccionUnica)
+                )
             )
         {
             contexto.ChangeTracker.Clear();

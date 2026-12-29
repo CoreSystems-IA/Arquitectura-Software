@@ -10,9 +10,13 @@ namespace July.Services.Agenda.Features.ConfirmarCita.V1;
 
 public sealed record ConfirmarCitaComando(Guid IdCita) : ICommand<CitaDto>;
 
-/// <summary>CU-08 flujo 3, paso 33: <c>Cita.actualizarEstado(CONFIRMADA)</c>.</summary>
-public sealed class ConfirmarCitaManejador(ICitaRepositorio citas, IEventPublisher publicador, TimeProvider reloj)
-    : ICommandHandler<ConfirmarCitaComando, CitaDto>
+/// <summary>CU-08 flujo 3, pasos 33 a 35: <c>Cita.actualizarEstado(CONFIRMADA)</c>.</summary>
+public sealed class ConfirmarCitaManejador(
+    ICitaRepositorio citas,
+    IAgenciaRepositorio agencias,
+    IEventPublisher publicador,
+    TimeProvider reloj
+) : ICommandHandler<ConfirmarCitaComando, CitaDto>
 {
     public async Task<Result<CitaDto>> HandleAsync(ConfirmarCitaComando comando, CancellationToken cancelacion)
     {
@@ -30,6 +34,11 @@ public sealed class ConfirmarCitaManejador(ICitaRepositorio citas, IEventPublish
                 return CitaDto.De(cita);
             }
 
+            if (cita.Estado == EstadoCita.Atendida)
+            {
+                return Errores.CitaAtendida;
+            }
+
             cita.ActualizarEstado(EstadoCita.Confirmada);
             await publicador
                 .PublishAsync(
@@ -39,6 +48,11 @@ public sealed class ConfirmarCitaManejador(ICitaRepositorio citas, IEventPublish
                     },
                     cancelacion
                 )
+                .ConfigureAwait(false);
+            // Paso 35. Aunque la agencia se haya desactivado, la cita sigue siendo suya.
+            var agencia = await agencias.ObtenerAsync(cita.Agencia, cancelacion).ConfigureAwait(false);
+            await publicador
+                .AvisarAsync("confirmada", agencia!, cita.FechaHora, reloj.GetUtcNow(), cancelacion)
                 .ConfigureAwait(false);
             if (await citas.GuardarAsync(cancelacion).ConfigureAwait(false))
             {

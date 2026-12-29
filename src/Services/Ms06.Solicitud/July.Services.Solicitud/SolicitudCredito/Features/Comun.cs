@@ -37,6 +37,36 @@ internal static class Errores
         "La simulación no es de esta solicitud y su línea actual."
     );
 
+    public static readonly Error EnResolucion = Error.Conflicto(
+        "MS06.SOLICITUD_EN_RESOLUCION",
+        "La solicitud ya pasó al Comité de crédito."
+    );
+
+    public static readonly Error NoEsSuAsesor = Error.Prohibido(
+        "MS06.NO_ES_SU_LEAD",
+        "Solo el asesor del lead puede hacerlo."
+    );
+
+    public static readonly Error SinColaborador = Error.Prohibido(
+        "MS06.SIN_COLABORADOR",
+        "El token no identifica a un colaborador."
+    );
+
+    public static readonly Error SinPrecalificacion = Error.Conflicto(
+        "MS06.SIN_PRECALIFICACION",
+        "La solicitud no está precalificada como apta o a revisar."
+    );
+
+    public static readonly Error SinResolucion = Error.Conflicto(
+        "MS06.SOLICITUD_NO_EN_RESOLUCION",
+        "La solicitud no está en resolución."
+    );
+
+    public static readonly Error YaResuelta = Error.Conflicto(
+        "MS06.SOLICITUD_YA_RESUELTA",
+        "La solicitud ya tiene otra resolución."
+    );
+
     public static Error Incompleta(CampoSolicitud campo) =>
         Error.Conflicto("MS06.CAPTURA_INCOMPLETA", $"Falta el dato {ValorCls.De(campo)}.");
 }

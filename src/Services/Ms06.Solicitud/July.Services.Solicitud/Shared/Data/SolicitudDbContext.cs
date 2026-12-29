@@ -12,9 +12,12 @@ public sealed class SolicitudDbContext(DbContextOptions<SolicitudDbContext> opci
 {
     public DbSet<SolicitudCredito> Solicitudes => Set<SolicitudCredito>();
 
+    public DbSet<AsesorLead> Asesores => Set<AsesorLead>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
         modelBuilder.ApplyConfiguration(new SolicitudConfiguracion());
+        modelBuilder.ApplyConfiguration(new AsesorLeadConfiguracion());
     }
 }

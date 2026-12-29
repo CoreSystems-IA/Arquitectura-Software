@@ -370,6 +370,26 @@ public static class Traduccion
                 "3.2.2.2"
             )
         ),
+        [CitaAtendida.Clave] = De<CitaAtendida>(e =>
+            DeCita(
+                e.IdCita,
+                e.IdLead,
+                e.Agencia,
+                e.FechaHora,
+                EstadoCita.Atendida,
+                "Cita.actualizarEstado",
+                "3·37",
+                "3.2.2.2",
+                TipoAgente.Colaborador,
+                e.IdColaborador
+            )
+        ),
+        [SolicitudEnResolucion.Clave] = De<SolicitudEnResolucion>(e =>
+            DeResolucion(e.IdSolicitud, e.IdLead, EstadoSolicitud.EnResolucion, "3·43", e.IdColaborador)
+        ),
+        [SolicitudResuelta.Clave] = De<SolicitudResuelta>(e =>
+            DeResolucion(e.IdSolicitud, e.IdLead, e.Estado, "3·47", e.IdColaborador)
+        ),
         [RecordatorioVencido.Clave] = De<RecordatorioVencido>(e =>
             DeRecordatorio(e.IdCita, e.IdLead, "recordatorio", "VENCIDO", "3·28")
         ),
@@ -591,16 +611,42 @@ public static class Traduccion
         EstadoCita estado,
         string metodo,
         string paso,
-        string capacidad
+        string capacidad,
+        TipoAgente agente = TipoAgente.Prospecto,
+        Guid? colaborador = null
     )
     {
         Anotacion Fila(string atributo, string valor) =>
-            new(Cita, cita, atributo, valor, metodo, paso, capacidad, TipoAgente.Prospecto);
+            new(Cita, cita, atributo, valor, metodo, paso, capacidad, agente, colaborador);
         return new(
             [Fila("estado", ValorCls.De(estado)), Fila("agencia", agencia), Fila("fechaHora", Fecha(fechaHora))],
             DeLead(lead, (Cita, cita))
         );
     }
+
+    private static Resultado DeResolucion(
+        Guid solicitud,
+        Guid lead,
+        EstadoSolicitud estado,
+        string paso,
+        Guid colaborador
+    ) =>
+        new(
+            [
+                new(
+                    Solicitud,
+                    solicitud,
+                    "estado",
+                    ValorCls.De(estado),
+                    "SolicitudCredito.actualizarEstado",
+                    paso,
+                    "3.2.2.3",
+                    TipoAgente.Colaborador,
+                    colaborador
+                ),
+            ],
+            DeLead(lead, (Solicitud, solicitud))
+        );
 
     private static Resultado DeRecordatorio(Guid cita, Guid lead, string atributo, string valor, string paso) =>
         new(

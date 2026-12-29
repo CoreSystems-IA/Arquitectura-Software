@@ -333,7 +333,7 @@ public sealed class ContratosAsignacionTests
             new(id, Guid.NewGuid(), Agenda.Datos.Agencia, Agenda.Datos.Horario()),
             Cancelacion
         );
-        await new ConfirmarCitaManejador(agenda, agenda, reloj).HandleAsync(new(id), Cancelacion);
+        await new ConfirmarCitaManejador(agenda, agenda, agenda, reloj).HandleAsync(new(id), Cancelacion);
 
         await CumplirAsync<CitaConfirmada>(
             consumidor,
@@ -431,6 +431,7 @@ public sealed class ContratosAsignacionTests
         var (memoria, lead) = await AsignarAsync();
         await new RecibirEventoManejador(
             memoria,
+            memoria,
             TimeProvider.System,
             Options.Create(new OpcionesAsignacion())
         ).HandleAsync(
@@ -475,6 +476,7 @@ public sealed class ContratosAsignacionTests
         var memoria = new Asignaciones.AsignacionesEnMemoria();
         await new RecibirEventoManejador(
             memoria,
+            memoria,
             TimeProvider.System,
             Options.Create(new OpcionesAsignacion())
         ).HandleAsync(new(evento), Cancelacion);
@@ -488,6 +490,7 @@ public sealed class ContratosAsignacionTests
         memoria.Colaboradores.Add(Asignaciones.Datos.Asesor());
         var sincronizado = Asignaciones.Datos.Sincronizado();
         var recibir = new RecibirEventoManejador(
+            memoria,
             memoria,
             TimeProvider.System,
             Options.Create(new OpcionesAsignacion { EsperaCita = TimeSpan.Zero })

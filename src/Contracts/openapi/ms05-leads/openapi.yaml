@@ -106,6 +106,36 @@ paths:
         '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
         '409': { $ref: '../comun/errores.yaml#/components/responses/Conflicto' }
         '503': { $ref: '../comun/errores.yaml#/components/responses/NoDisponible' }
+  /v1/leads/{id}/cierre:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      summary: actualizarEstado (flujo 3, pasos 50 a 52). Solo el asesor asignado (rol ASESOR).
+      description: >-
+        EN_GESTION termina en DESEMBOLSADO o PERDIDO, este con motivo. Repetir el mismo cierre devuelve el lead;
+        otro resultado es 409 MS05.LEAD_CERRADO y un lead que no está en gestión, 409 MS05.LEAD_NO_CERRABLE. El de
+        otro asesor es 404. Publica LeadCerrado, sin el motivo.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [estado]
+              properties:
+                estado: { type: string, enum: [DESEMBOLSADO, PERDIDO] }
+                motivo: { type: [string, 'null'], maxLength: 300 }
+      responses:
+        '200':
+          description: El lead.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LeadDetalle' }
+        '400': { $ref: '../comun/errores.yaml#/components/responses/Validacion' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+        '409': { $ref: '../comun/errores.yaml#/components/responses/Conflicto' }
 components:
   parameters:
     Id:
@@ -146,6 +176,7 @@ components:
         fechaRegistro: { type: string, format: date-time }
         idCrm: { type: [string, 'null'] }
         crmSincronizadoEn: { type: [string, 'null'], format: date-time }
+        motivoCierre: { type: [string, 'null'], maxLength: 300 }
     EstadoLead:
       type: string
       enum: [NUEVO, EN_CAPTURA, PRECALIFICADO, ASIGNADO, EN_GESTION, DESEMBOLSADO, PERDIDO]

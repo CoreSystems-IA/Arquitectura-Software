@@ -44,6 +44,7 @@ public sealed class RecibirEventoManejador(IFichaRepositorio fichas, TimeProvide
             AsesorAsignado e => (e.IdLead, f => f.RegistrarAsesor(e.IdAsesor, e.FechaAsignacion)),
             CitaConfirmada e => (e.IdLead, f => f.ConfirmarCita(e.OcurridoEn, ahora)),
             ReactivacionesAgotadas e => (e.IdLead, f => f.AgotarReactivaciones(e.OcurridoEn, ahora)),
+            LeadCerrado e => (e.IdLead, f => f.Cerrar(e.IdAsesor, e.OcurridoEn, ahora)),
             _ => throw new InvalidOperationException("Evento no esperado."),
         };
 

@@ -202,11 +202,12 @@ public sealed class AgendaApiTests : IAsyncLifetime
     [InlineData("POST", Horarios, "AGENCIA")]
     [InlineData("GET", Horarios, "ms02-conversacion")]
     [InlineData("POST", Citas, "ms02-conversacion")]
-    [InlineData("GET", Citas, "ms02-conversacion")]
+    [InlineData("GET", Citas, "ms02-conversacion ASESOR AGENCIA")]
     [InlineData("GET", Citas + "/11111111-1111-1111-1111-111111111111", "ms02-conversacion")]
     [InlineData("POST", Citas + "/11111111-1111-1111-1111-111111111111/reprogramacion", "ms02-conversacion")]
     [InlineData("POST", Citas + "/11111111-1111-1111-1111-111111111111/confirmacion", "ms02-conversacion")]
     [InlineData("PUT", Citas + "/11111111-1111-1111-1111-111111111111/recordatorio", "ASESOR")]
+    [InlineData("POST", Citas + "/11111111-1111-1111-1111-111111111111/atencion", "AGENCIA")]
     public async Task Sin_token_es_401_y_otro_servicio_o_rol_es_403(string metodo, string ruta, string admitidos)
     {
         var tokens = new Dictionary<string, string>
@@ -257,6 +258,43 @@ public sealed class AgendaApiTests : IAsyncLifetime
         await tarde.DebeSerProblemaAsync(HttpStatusCode.Conflict, "MS10.RECORDATORIO_NO_VALIDO", Cancelacion);
         bien.GetProperty("idCita").GetGuid().Should().Be(id);
         _agenda.Citas[id].FechaRecordatorio.Should().Be(new DateTimeOffset(2027, 1, 4, 18, 0, 0, TimeSpan.Zero));
+    }
+
+    [Fact]
+    public async Task Pasos_36_a_38_la_agencia_atiende_y_consulta_solo_sus_citas()
+    {
+        var (id, lead, asesor) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        _agenda.Citas[id] = Models.Cita.Reservar(
+            id,
+            lead,
+            Datos.Agencia,
+            Datos.Ahora.AddMinutes(-5),
+            Datos.Ahora.AddDays(-1)
+        );
+        _agenda.Asesores[lead] = Models.AsesorLead.Nuevo(lead, asesor, Datos.Ahora);
+        var rango = "desde=2027-01-04T00:00:00Z&hasta=2027-01-05T00:00:00Z";
+
+        _api.Autenticar(TokensPrueba.Para(RolColaborador.Agencia, Audiencia, "OTRA"));
+        var ajena = await EnviarAsync(HttpMethod.Post, $"{Citas}/{id}/atencion");
+        var agendaAjena = await EnviarAsync(HttpMethod.Get, $"{Citas}?agencia=LOJA&{rango}");
+        var porLead = await EnviarAsync(HttpMethod.Get, $"{Citas}?lead={lead}");
+        _api.Autenticar(TokensPrueba.Para(RolColaborador.Agencia, Audiencia, Datos.Agencia));
+        var atendida = await LeerAsync(await EnviarAsync(HttpMethod.Post, $"{Citas}/{id}/atencion"));
+        var agenda = await LeerAsync(await EnviarAsync(HttpMethod.Get, $"{Citas}?agencia=LOJA&{rango}"));
+        var sinRango = await EnviarAsync(HttpMethod.Get, $"{Citas}?agencia=LOJA");
+        _api.Autenticar(TokensPrueba.Para(RolColaborador.Asesor, Audiencia));
+        var otroAsesor = await EnviarAsync(HttpMethod.Get, $"{Citas}?lead={lead}");
+        _api.Autenticar(TokensPrueba.Para(RolColaborador.Asesor, Audiencia, sujeto: asesor.ToString()));
+        var suyas = await LeerAsync(await EnviarAsync(HttpMethod.Get, $"{Citas}?lead={lead}"));
+
+        await ajena.DebeSerProblemaAsync(HttpStatusCode.Forbidden, "MS10.OTRA_AGENCIA", Cancelacion);
+        await agendaAjena.DebeSerProblemaAsync(HttpStatusCode.Forbidden, "MS10.OTRA_AGENCIA", Cancelacion);
+        porLead.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        atendida.GetProperty("estado").GetString().Should().Be("ATENDIDA");
+        agenda.GetArrayLength().Should().Be(1);
+        await sinRango.DebeSerProblemaAsync(HttpStatusCode.BadRequest, "MS10.VALIDACION", Cancelacion);
+        await otroAsesor.DebeSerProblemaAsync(HttpStatusCode.Forbidden, "MS10.NO_ES_SU_LEAD", Cancelacion);
+        suyas.GetArrayLength().Should().Be(1);
     }
 
     [Fact]

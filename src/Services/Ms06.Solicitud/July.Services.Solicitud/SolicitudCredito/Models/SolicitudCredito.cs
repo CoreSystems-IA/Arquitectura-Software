@@ -19,7 +19,17 @@ public sealed class SolicitudFactor(int orden, string descripcion)
     public string Descripcion { get; private set; } = descripcion;
 }
 
-/// <summary>CLS-01 <c>SolicitudCredito</c>, con lo que necesita el flujo 2 de CU-08.</summary>
+/// <summary>Una fila de <c>solicitud_documento</c>: el nombre del documento, no su contenido.</summary>
+public sealed class SolicitudDocumento(string documento, DateTimeOffset recibidoEn, Guid registradoPor)
+{
+    public string Documento { get; private set; } = documento;
+
+    public DateTimeOffset RecibidoEn { get; private set; } = recibidoEn;
+
+    public Guid RegistradoPor { get; private set; } = registradoPor;
+}
+
+/// <summary>CLS-01 <c>SolicitudCredito</c>, con lo que necesitan los flujos 2 y 3 de CU-08.</summary>
 public sealed class SolicitudCredito
 {
     public const int LargoLinea = 20;
@@ -28,6 +38,7 @@ public sealed class SolicitudCredito
     public const int LargoFactor = 300;
     public const int LargoVersionReglas = 20;
     public const int LargoCaso = 20;
+    public const int LargoDocumento = 150;
     private const int LargoMinimo = 3;
 
     private static readonly NumberFormatInfo FormatoDinero = new()
@@ -36,6 +47,7 @@ public sealed class SolicitudCredito
         NumberDecimalSeparator = ",",
     };
 
+    private readonly List<SolicitudDocumento> _documentos = [];
     private List<SolicitudFactor> _factores = [];
 
     private SolicitudCredito() { }
@@ -87,6 +99,39 @@ public sealed class SolicitudCredito
         _factores.Count == 0 ? [] : [.. _factores.OrderBy(f => f.Orden).Select(f => f.Descripcion)];
 
     public DateTimeOffset CreadaEn { get; private set; }
+
+    /// <summary><c>documentosRecibidos</c>, en el orden en que llegaron.</summary>
+    public IReadOnlyList<string> Documentos =>
+        [
+            .. _documentos
+                .OrderBy(d => d.RecibidoEn)
+                .ThenBy(d => d.Documento, StringComparer.Ordinal)
+                .Select(d => d.Documento),
+        ];
+
+    public bool Recibido(string documento) => _documentos.Exists(d => d.Documento == documento);
+
+    /// <summary>CLS-01 <c>registrarDocumento</c> (paso 41). <c>false</c> si ya estaba.</summary>
+    public bool RegistrarDocumento(string documento, Guid colaborador, DateTimeOffset ahora)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(documento);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(documento.Length, LargoDocumento, nameof(documento));
+        if (Recibido(documento))
+        {
+            return false;
+        }
+
+        if (Estado != EstadoSolicitud.Confirmada)
+        {
+            throw new InvalidOperationException("La solicitud no admite documentos.");
+        }
+
+        _documentos.Add(new(documento, ahora, colaborador));
+        return true;
+    }
+
+    /// <summary>Al Comité solo llega lo que se precalificó como APTO o A_REVISAR.</summary>
+    public bool AdmiteResolucion => Resultado is ResultadoPrecalificacion.Apto or ResultadoPrecalificacion.ARevisar;
 
     public static SolicitudCredito Iniciar(
         Guid idSolicitud,
@@ -221,15 +266,29 @@ public sealed class SolicitudCredito
         );
     }
 
-    /// <summary>En esta historia solo confirma; la resolución del Comité es del flujo 3.</summary>
+    /// <summary>
+    /// CLS-01 <c>actualizarEstado</c>, solo hacia adelante: CONFIRMADA (paso 32), EN_RESOLUCION (43) y APROBADA o
+    /// NEGADA (47).
+    /// </summary>
     public void ActualizarEstado(EstadoSolicitud estado)
     {
-        if (estado != EstadoSolicitud.Confirmada)
+        var anterior = estado switch
         {
-            throw new InvalidOperationException("Solo se puede confirmar.");
+            EstadoSolicitud.Confirmada => EstadoSolicitud.EnCaptura,
+            EstadoSolicitud.EnResolucion => EstadoSolicitud.Confirmada,
+            EstadoSolicitud.Aprobada or EstadoSolicitud.Negada => EstadoSolicitud.EnResolucion,
+            _ => throw new InvalidOperationException("No se vuelve a la captura."),
+        };
+        if (Estado != anterior)
+        {
+            throw new InvalidOperationException("La solicitud no admite ese cambio de estado.");
         }
 
-        ExigirEnCaptura();
+        if (estado == EstadoSolicitud.EnResolucion && !AdmiteResolucion)
+        {
+            throw new InvalidOperationException("La solicitud no está precalificada.");
+        }
+
         if (
             Monto is null
             || Plazo is null
@@ -244,9 +303,17 @@ public sealed class SolicitudCredito
         Estado = estado;
     }
 
+    /// <summary>Desde que está en el Comité, línea y precalificación ya no cambian.</summary>
+    public bool Editable => Estado is EstadoSolicitud.EnCaptura or EstadoSolicitud.Confirmada;
+
     /// <summary>A9: en captura se vuelve a pedir lo que no cabe; confirmada, se conserva.</summary>
     public void CambiarLinea(string linea, bool montoVale, bool plazoVale)
     {
+        if (!Editable)
+        {
+            throw new InvalidOperationException("La solicitud ya está en resolución.");
+        }
+
         // La elegida se calculó con la línea anterior, y el resultado con ella.
         if (linea != LineaCodigo)
         {
@@ -278,14 +345,15 @@ public sealed class SolicitudCredito
     }
 
     /// <summary>
-    /// Guarda lo que decidió MS-09 (SAD-06). <c>false</c>, sin cambiar nada, si no es de la simulación elegida o
-    /// no es posterior a lo guardado.
+    /// Guarda lo que decidió MS-09 (SAD-06). <c>false</c>, sin cambiar nada, si no es de la simulación elegida, no
+    /// es posterior a lo guardado o la solicitud ya está en resolución.
     /// </summary>
     public bool RegistrarPrecalificacion(PrecalificacionEmitida emitida)
     {
         ArgumentNullException.ThrowIfNull(emitida);
         if (
-            emitida is not { IdSimulacion: { } simulacion, IdRegla: { } regla, CapacidadPago: { } capacidad }
+            !Editable
+            || emitida is not { IdSimulacion: { } simulacion, IdRegla: { } regla, CapacidadPago: { } capacidad }
             || simulacion != IdSimulacionElegida
             || emitida.OcurridoEn <= PrecalificadoEn
         )

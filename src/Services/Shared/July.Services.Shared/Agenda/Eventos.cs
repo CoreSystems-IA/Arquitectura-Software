@@ -21,6 +21,20 @@ public sealed record CitaConfirmada(Guid IdCita, Guid IdLead, string Agencia, Da
     public override string ClaveEnrutamiento => "ms10.cita-confirmada";
 }
 
+/// <summary>El Personal de agencia registró la atención (paso 37).</summary>
+public sealed record CitaAtendida(
+    Guid IdCita,
+    Guid IdLead,
+    string Agencia,
+    DateTimeOffset FechaHora,
+    Guid IdColaborador
+) : IntegrationEvent
+{
+    public const string Clave = "ms10.cita-atendida";
+
+    public override string ClaveEnrutamiento => Clave;
+}
+
 /// <summary>Llegó la fecha del recordatorio que programó el asesor (paso 28).</summary>
 public sealed record RecordatorioVencido(Guid IdCita, Guid IdLead, string Agencia, DateTimeOffset FechaHora)
     : IntegrationEvent

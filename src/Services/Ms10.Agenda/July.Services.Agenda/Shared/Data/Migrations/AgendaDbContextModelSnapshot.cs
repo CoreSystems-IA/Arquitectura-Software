@@ -117,6 +117,10 @@ namespace July.Services.Agenda.Shared.Data.Migrations
                         .HasColumnType("TIMESTAMP(7) WITH TIME ZONE")
                         .HasColumnName("ASIGNADO_EN");
 
+                    b.Property<DateTimeOffset?>("CerradoEn")
+                        .HasColumnType("TIMESTAMP(7) WITH TIME ZONE")
+                        .HasColumnName("CERRADO_EN");
+
                     b.Property<Guid>("IdAsesor")
                         .HasColumnType("RAW(16)")
                         .HasColumnName("ID_ASESOR");

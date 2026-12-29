@@ -745,6 +745,7 @@ public sealed partial class AtenderMensajeTests
                 Publicador,
                 Datos.Cifrador,
                 FlujoDos(),
+                Cierre(),
                 Registro
             );
             return (await manejador.HandleAsync(new(mensaje), Cancelacion)).Valor;
@@ -776,19 +777,22 @@ public sealed partial class AtenderMensajeTests
             }
         }
 
-        private FlujoDos FlujoDos()
-        {
-            var simulacion = new FlujoDosSimulacion(Solicitudes, Simulaciones, Leads, Prospectos, Catalogo);
-            var cierre = new FlujoDosCierre(
+        private FlujoDosCierre Cierre() =>
+            new(
                 Solicitudes,
                 Simulaciones,
                 Precalificaciones,
                 Agenda,
                 Prospectos,
-                simulacion,
+                new FlujoDosSimulacion(Solicitudes, Simulaciones, Leads, Prospectos, Catalogo),
                 Reloj,
                 NullLogger<FlujoDosCierre>.Instance
             );
+
+        private FlujoDos FlujoDos()
+        {
+            var simulacion = new FlujoDosSimulacion(Solicitudes, Simulaciones, Leads, Prospectos, Catalogo);
+            var cierre = Cierre();
             return new FlujoDos(
                 Solicitudes,
                 Prospectos,

@@ -56,7 +56,7 @@ public sealed record LeadAsignado(
     public override string ClaveEnrutamiento => Clave;
 }
 
-/// <summary>El lead terminó como DESEMBOLSADO o PERDIDO (paso 51). Lo publicará MS-05 en SCRUM-46.</summary>
+/// <summary>El lead terminó como DESEMBOLSADO o PERDIDO (paso 51). Lo publica MS-05; nunca lleva el motivo.</summary>
 public sealed record LeadCerrado(Guid IdLead, Guid IdConversacion, Guid IdProspecto, Guid IdAsesor, EstadoLead Estado)
     : IntegrationEvent
 {

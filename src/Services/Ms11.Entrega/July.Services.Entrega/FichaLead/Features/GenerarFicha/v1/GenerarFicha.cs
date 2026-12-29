@@ -142,7 +142,8 @@ public sealed partial class GenerarFichaManejador(
             ),
             datosSolicitud,
             datosSimulacion,
-            ahora
+            ahora,
+            lead.MotivoCierre
         );
         var cambioPrioridad = ficha.Priorizar(criterios);
 

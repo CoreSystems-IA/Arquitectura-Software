@@ -21,9 +21,14 @@ public sealed record LeadCrm(
     Prioridad? Prioridad,
     EstadoLead? Estado,
     string? Agencia,
-    DateTimeOffset? FechaCita
+    DateTimeOffset? FechaCita,
+    string? MotivoCierre,
+    DateTimeOffset? CerradoEn
 )
 {
+    /// <summary>Lleva el estado final de un lead cerrado (paso 53).</summary>
+    public bool EsCierre => CerradoEn is not null && Estado is EstadoLead.Desembolsado or EstadoLead.Perdido;
+
     public static LeadCrm De(FichaLead f)
     {
         ArgumentNullException.ThrowIfNull(f);
@@ -44,7 +49,9 @@ public sealed record LeadCrm(
             f.Prioridad,
             f.EstadoLead,
             f.Agencia,
-            f.FechaCita
+            f.FechaCita,
+            f.MotivoCierre,
+            f.CerradoEn
         );
     }
 

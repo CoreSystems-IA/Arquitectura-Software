@@ -804,13 +804,21 @@ public sealed class ContratosHttpTests
             .WithRequest(HttpMethod.Get, $"/v1/leads/{LeadSembrado}")
             .WillRespond()
             .WithStatus(HttpStatusCode.OK)
-            .WithJsonBody(new { idConversacion = Match.Type(Conversacion), linea = Match.Type("MICRO") });
+            .WithJsonBody(
+                new
+                {
+                    idConversacion = Match.Type(Conversacion),
+                    linea = Match.Type("MICRO"),
+                    estado = Match.Type("NUEVO"),
+                }
+            );
 
         await pacto.VerifyAsync(async servidor =>
         {
             using var http = new HttpClient { BaseAddress = servidor.MockServerUri };
             var cliente = new LeadsHttp(http);
-            (await cliente.ObtenerAsync(LeadSembrado, Cancelacion)).Linea.Should().Be("MICRO");
+            var leido = await cliente.ObtenerAsync(LeadSembrado, Cancelacion);
+            (leido.Linea, leido.Estado).Should().Be(("MICRO", July.Services.Shared.Enumeraciones.EstadoLead.Nuevo));
             (await cliente.RegistrarAsync(Sembrado, Conversacion, "MICRO", Necesidad, Cancelacion))
                 .Should()
                 .Be(new LeadRespuesta(LeadSembrado, Numero));

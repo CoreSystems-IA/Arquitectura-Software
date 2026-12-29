@@ -103,7 +103,7 @@ public class ManejadoresTests
         recorrido
             .Count(e => e.Entidad == "Cita")
             .Should()
-            .Be(11, "solo lo de este lead: tres citas con tres atributos y los dos avisos del recordatorio");
+            .Be(14, "solo lo de este lead: cuatro citas con tres atributos y los dos avisos del recordatorio");
     }
 
     [Fact]

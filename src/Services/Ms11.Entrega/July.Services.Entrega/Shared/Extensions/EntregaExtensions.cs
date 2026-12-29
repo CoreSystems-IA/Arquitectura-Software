@@ -63,6 +63,7 @@ public static class EntregaExtensions
         builder.Services.AddHostedService<CitaConfirmadaConsumidor<EntregaDbContext>>();
         builder.Services.AddHostedService<ReactivacionesAgotadasConsumidor<EntregaDbContext>>();
         builder.Services.AddHostedService<ConsentimientoRetiradoConsumidor<EntregaDbContext>>();
+        builder.Services.AddHostedService<LeadCerradoConsumidor<EntregaDbContext>>();
         builder.Services.AddJulyJwtInterno(configuracion);
         return builder;
     }

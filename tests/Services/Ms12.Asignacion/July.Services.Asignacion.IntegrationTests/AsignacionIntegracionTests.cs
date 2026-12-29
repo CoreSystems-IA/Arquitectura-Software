@@ -16,6 +16,7 @@ using July.Services.Asignacion.TestShared;
 using July.Services.Shared.Agenda;
 using July.Services.Shared.Asignacion;
 using July.Services.Shared.Enumeraciones;
+using July.Services.Shared.Solicitudes;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -277,6 +278,29 @@ public sealed class AsignacionIntegracionTests(OracleFixture oracle, RabbitMqFix
         var fila = await FilaAsync(lead);
         (fila.Intentos, fila.ReactivarEn).Should().Be((1, null));
         (await EventosAsync(ReactivacionSolicitada.Clave, [lead])).Should().Be(1);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task La_atencion_y_la_resolucion_llegan_por_el_broker_y_avisan_al_asesor(bool atencion)
+    {
+        await AsesorDisponibleAsync();
+        var lead = await ListoAsync();
+        await ProcesarAsync(lead, _host);
+        await using var escucha = new HostAsincrono(Componer(trabajos: false));
+        await escucha.Host.StartAsync(Cancelacion);
+        IntegrationEvent evento = atencion
+            ? new CitaAtendida(Guid.NewGuid(), lead, Datos.Agencia, DateTimeOffset.UtcNow, Guid.NewGuid())
+            : new SolicitudResuelta(Guid.NewGuid(), lead, EstadoSolicitud.Aprobada, Guid.NewGuid());
+        await EsperarAsync(() => ConsumidorListoAsync($"ms12-asignacion.{evento.ClaveEnrutamiento}"));
+        var antes = await EventosAsync("ms13.enviar-aviso", [lead]);
+
+        await PublicarEventoAsync(evento);
+        await PublicarEventoAsync(evento);
+
+        await EsperarAsync(async () => await EventosAsync("ms13.enviar-aviso", [lead]) > antes);
+        (await EventosAsync("ms13.enviar-aviso", [lead])).Should().Be(antes + 1);
     }
 
     private static async Task<T> ConAsync<T>(IHost host, Func<IServiceProvider, Task<T>> accion)

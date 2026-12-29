@@ -41,7 +41,12 @@ public sealed record ProspectoLeido(
     [property: JsonRequired] bool ConsentimientoAceptado
 );
 
-public sealed record LeadLeido(string NumeroSeguimiento, string Necesidad, EstadoLead Estado);
+public sealed record LeadLeido(
+    string NumeroSeguimiento,
+    string Necesidad,
+    EstadoLead Estado,
+    string? MotivoCierre = null
+);
 
 public sealed record SolicitudLeida(
     decimal? Monto,

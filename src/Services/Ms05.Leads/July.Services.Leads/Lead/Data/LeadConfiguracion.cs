@@ -32,11 +32,15 @@ public sealed class LeadConfiguracion : IEntityTypeConfiguration<Lead>
                 "ESTADO NOT IN (''ASIGNADO'', ''EN_GESTION'') OR ID_ASESOR IS NOT NULL"
             );
             t.HasCheckConstraint("CK_LEAD_INTENTOS", "INTENTOS_REACTIVACION >= 0");
+            // Se añade con ALTER TABLE, que no va en EXECUTE IMMEDIATE: comillas sencillas.
+            t.HasCheckConstraint("CK_LEAD_MOTIVO", "ESTADO <> 'PERDIDO' OR MOTIVO_CIERRE IS NOT NULL");
             t.HasCheckConstraint("CK_LEAD_CRM", "CRM_SINCRONIZADO_EN IS NULL OR ID_CRM IS NOT NULL");
         });
 
         builder.HasKey(l => l.IdLead);
         builder.Ignore(l => l.AdmiteLinea);
+        builder.Ignore(l => l.Cerrado);
+        builder.Property(l => l.MotivoCierre).HasColumnName("MOTIVO_CIERRE").HasMaxLength(Lead.LargoMotivo);
         builder.Property(l => l.IdLead).HasColumnName("ID_LEAD").ValueGeneratedNever();
         builder
             .Property(l => l.NumeroSeguimiento)

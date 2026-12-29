@@ -267,6 +267,11 @@ public sealed class FuentesFalsas : IProspectos, ILeads, ISolicitudes, ISimulaci
 
     public Guid? SimulacionElegida { get; set; }
 
+    /// <summary>Lo que MS-05 dice del lead.</summary>
+    public EstadoLead EstadoDelLead { get; set; } = EstadoLead.Precalificado;
+
+    public string? MotivoCierre { get; set; }
+
     public List<Guid> SimulacionesLeidas { get; } = [];
 
     Task<ProspectoLeido?> IProspectos.ObtenerAsync(Guid idProspecto, CancellationToken cancelacion) =>
@@ -285,7 +290,7 @@ public sealed class FuentesFalsas : IProspectos, ILeads, ISolicitudes, ISimulaci
         );
 
     Task<LeadLeido?> ILeads.ObtenerAsync(Guid idLead, CancellationToken cancelacion) =>
-        Responder("MS05", new LeadLeido("PJL-ABCDEFGH", Datos.Necesidad, EstadoLead.Precalificado));
+        Responder("MS05", new LeadLeido("PJL-ABCDEFGH", Datos.Necesidad, EstadoDelLead, MotivoCierre));
 
     Task<SolicitudLeida?> ISolicitudes.ObtenerAsync(Guid idSolicitud, CancellationToken cancelacion) =>
         Responder(

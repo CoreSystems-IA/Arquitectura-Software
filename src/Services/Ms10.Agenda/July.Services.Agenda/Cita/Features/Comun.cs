@@ -50,6 +50,23 @@ internal static class Errores
         "La fecha debe ser futura y anterior a la cita, que no puede estar confirmada ni atendida."
     );
 
+    public static readonly Error CitaAtendida = Error.Conflicto("MS10.CITA_ATENDIDA", "La cita ya se atendió.");
+
+    public static readonly Error AunNoEsLaHora = Error.Conflicto(
+        "MS10.CITA_NO_ATENDIBLE",
+        "La atención se registra desde la hora de la cita."
+    );
+
+    public static readonly Error OtraAgencia = Error.Prohibido(
+        "MS10.OTRA_AGENCIA",
+        "Solo puede trabajar con las citas de su agencia."
+    );
+
+    public static readonly Error SinAcceso = Error.Prohibido(
+        "MS10.NO_ES_SU_LEAD",
+        "Solo el asesor del lead ve sus citas."
+    );
+
     public static readonly Error Cambio = Error.Conflicto(
         "MS10.CAMBIO",
         "La agenda cambió mientras se guardaba; vuelva a intentarlo."

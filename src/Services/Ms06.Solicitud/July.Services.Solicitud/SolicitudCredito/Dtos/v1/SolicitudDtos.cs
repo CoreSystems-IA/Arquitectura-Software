@@ -58,6 +58,21 @@ public sealed record SolicitudDto(
     }
 }
 
+/// <summary>Lo que ven el asesor y el Comité al avanzar la solicitud: sin datos del prospecto.</summary>
+public sealed record ResolucionDto(
+    Guid IdSolicitud,
+    Guid IdLead,
+    EstadoSolicitud Estado,
+    IReadOnlyList<string> Documentos
+)
+{
+    public static ResolucionDto De(SolicitudCredito s)
+    {
+        ArgumentNullException.ThrowIfNull(s);
+        return new(s.IdSolicitud, s.IdLead, s.Estado, s.Documentos);
+    }
+}
+
 public sealed record CampoPendienteDto(CampoSolicitud? CampoPendiente);
 
 public sealed record ErrorCampo(CampoSolicitud Campo, string Motivo);

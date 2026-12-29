@@ -110,3 +110,14 @@ public sealed class ReactivacionesAgotadasConsumidor<TContexto>(
 {
     protected override string ClaveEnrutamiento => ReactivacionesAgotadas.Clave;
 }
+
+public sealed class LeadCerradoConsumidor<TContexto>(
+    IServiceScopeFactory alcances,
+    ConexionRabbitMq conexion,
+    IOptions<OpcionesRabbitMq> opciones,
+    ILogger<LeadCerradoConsumidor<TContexto>> registro
+) : ConsumidorFicha<LeadCerrado, TContexto>(alcances, conexion, opciones, registro)
+    where TContexto : JulyDbContext
+{
+    protected override string ClaveEnrutamiento => LeadCerrado.Clave;
+}

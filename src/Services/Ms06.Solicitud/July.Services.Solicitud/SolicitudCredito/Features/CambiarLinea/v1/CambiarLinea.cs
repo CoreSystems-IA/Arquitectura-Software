@@ -41,6 +41,11 @@ public sealed class CambiarLineaManejador(ISolicitudRepositorio solicitudes, ICa
                 return new CambioLineaDto(SolicitudDto.De(solicitud), null);
             }
 
+            if (!misma && !solicitud.Editable)
+            {
+                return Errores.EnResolucion;
+            }
+
             var linea = await lineas.ObtenerAsync(codigo, cancelacion).ConfigureAwait(false);
             if (linea is null)
             {

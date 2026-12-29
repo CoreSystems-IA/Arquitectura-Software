@@ -5,6 +5,7 @@ using July.BuildingBlocks.Persistence.Oracle;
 using July.Services.Shared.Agenda;
 using July.Services.Shared.Entrega;
 using July.Services.Shared.Leads;
+using July.Services.Shared.Solicitudes;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -108,4 +109,26 @@ public sealed class RecordatorioSinRespuestaConsumidor<TContexto>(
     where TContexto : JulyDbContext
 {
     protected override string ClaveEnrutamiento => RecordatorioSinRespuesta.Clave;
+}
+
+public sealed class CitaAtendidaConsumidor<TContexto>(
+    IServiceScopeFactory alcances,
+    ConexionRabbitMq conexion,
+    IOptions<OpcionesRabbitMq> opciones,
+    ILogger<CitaAtendidaConsumidor<TContexto>> registro
+) : ConsumidorAsignacion<CitaAtendida, TContexto>(alcances, conexion, opciones, registro)
+    where TContexto : JulyDbContext
+{
+    protected override string ClaveEnrutamiento => CitaAtendida.Clave;
+}
+
+public sealed class SolicitudResueltaConsumidor<TContexto>(
+    IServiceScopeFactory alcances,
+    ConexionRabbitMq conexion,
+    IOptions<OpcionesRabbitMq> opciones,
+    ILogger<SolicitudResueltaConsumidor<TContexto>> registro
+) : ConsumidorAsignacion<SolicitudResuelta, TContexto>(alcances, conexion, opciones, registro)
+    where TContexto : JulyDbContext
+{
+    protected override string ClaveEnrutamiento => SolicitudResuelta.Clave;
 }

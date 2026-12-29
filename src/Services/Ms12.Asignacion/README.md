@@ -43,7 +43,7 @@ Pruebas en `tests/Services/Ms12.Asignacion/`; contratos en `src/Contracts/openap
 | `POST /v1/asignaciones/{idLead}/aceptacion` | el ASESOR asignado | 404, 409 `MS12.ASIGNACION_NO_ACEPTABLE` |
 | `POST /v1/asignaciones/{idLead}/reasignacion` | JEFE_COMERCIAL, con `idAsesorActual` | 404, 409 `MS12.ASIGNACION_NO_REASIGNABLE`, `MS12.SIN_REGLA`, `MS12.SIN_CANDIDATO` |
 
-- Consume `LeadSincronizado`, `SincronizacionFallida`, `CitaReservada`, `CitaReprogramada`, `CitaConfirmada`, `RecordatorioSinRespuesta` y `LeadCerrado`, en cualquier orden.
+- Consume `LeadSincronizado`, `SincronizacionFallida`, `CitaReservada`, `CitaReprogramada`, `CitaConfirmada`, `RecordatorioSinRespuesta`, `CitaAtendida`, `SolicitudResuelta` y `LeadCerrado`, en cualquier orden. `CitaAtendida` avisa al asesor (paso 39) y corta la reactivación pendiente; `SolicitudResuelta` le avisa el resultado (paso 49). Sin asesor no hay aviso.
 - Publica `AsesorAsignado`, `AsignacionAceptada`, `PlazoAtencionVencido`, `ReactivacionSolicitada`, `ReactivacionesAgotadas` y el comando `EnviarAviso`, por outbox. Los avisos nombran el lead por su id.
 
 ## Cómo asigna
@@ -83,6 +83,7 @@ Clases de prueba: `AsignacionTests`, `ManejadoresTests`, `ReactivacionTests` (un
 | Reasignación y lecturas | `El_jefe_reasigna…`, `Reasignar_rechaza…`, `El_asesor_ve_sus_leads…`, `Los_pendientes…`, `El_recorrido_por_la_API…` | |
 | Perfiles, disponibilidad y regla | `El_perfil_…`, `La_disponibilidad…`, `La_lista_de_colaboradores…`, `La_regla_de_enrutamiento…`, `Publicar_la_regla…` | |
 | Reactivaciones | `ReactivacionTests`, `Dos_replicas_cuentan_un_recordatorio…`, `MS11_cumple_el_pacto_con_MS12` | |
+| Avisos de atención y resolución | `Pasos_39_y_49…`, `Sin_asesor_no_se_avisa`, `La_atencion_y_la_resolucion_llegan…`, `ContratosCierreTests` | SCRUM-46 |
 | Permisos y contrato | `Sin_token_es_401…`, `Los_endpoints_coinciden_con_el_contrato` | |
 
 `Program.cs` y `AsignacionJob` fuera de la composición del trabajo no tienen prueba propia.

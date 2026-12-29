@@ -383,7 +383,7 @@ public sealed class ManejadoresTests
     }
 
     private Task<Result<bool>> RecibirAsync(July.BuildingBlocks.Core.Messaging.IntegrationEvent evento) =>
-        new RecibirEventoManejador(_e, _reloj, Options.Create(new OpcionesAsignacion())).HandleAsync(
+        new RecibirEventoManejador(_e, _e, _reloj, Options.Create(new OpcionesAsignacion())).HandleAsync(
             new(evento),
             Cancelacion
         );

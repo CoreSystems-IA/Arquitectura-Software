@@ -154,6 +154,7 @@ public sealed class LeadsIntegracionTests(OracleFixture oracle, RabbitMqFixture 
     [InlineData("NECESIDAD = NULL", "NECESIDAD")]
     [InlineData("PRIORIDAD = 'CALIENTE'", "CK_LEAD_PRIORIDAD")]
     [InlineData("CRM_SINCRONIZADO_EN = SYSTIMESTAMP", "CK_LEAD_CRM")]
+    [InlineData("ESTADO = 'PERDIDO'", "CK_LEAD_MOTIVO")]
     public async Task Las_restricciones_de_DAT_02_se_aplican(string cambio, string restriccion)
     {
         var lead = Datos.Lead();
@@ -162,6 +163,25 @@ public sealed class LeadsIntegracionTests(OracleFixture oracle, RabbitMqFixture 
         var actualizar = () => ActualizarAsync(lead.IdLead, cambio);
 
         (await actualizar.Should().ThrowAsync<OracleException>()).Which.Message.Should().Contain(restriccion);
+    }
+
+    [Fact]
+    public async Task El_cierre_y_su_motivo_van_y_vuelven_de_Oracle()
+    {
+        var lead = Datos.Lead();
+        var asesor = Guid.NewGuid();
+        lead.RegistrarAsesor(asesor, Guid.NewGuid(), DateTimeOffset.UtcNow);
+        lead.AceptarAsignacion(asesor, null);
+        await GuardarAsync(lead);
+
+        await using var alcance = _host.Services.CreateAsyncScope();
+        var repositorio = alcance.ServiceProvider.GetRequiredService<ILeadRepositorio>();
+        var cargado = (await repositorio.ObtenerAsync(lead.IdLead, Cancelacion))!;
+        cargado.ActualizarEstado(EstadoLead.Perdido, "Eligió otra entidad");
+        (await repositorio.GuardarAsync(Cancelacion)).Should().BeTrue();
+
+        var leido = await LeerAsync(lead.IdLead);
+        (leido.Estado, leido.MotivoCierre).Should().Be((EstadoLead.Perdido, "Eligió otra entidad"));
     }
 
     [Fact]
@@ -281,7 +301,7 @@ public sealed class LeadsIntegracionTests(OracleFixture oracle, RabbitMqFixture 
         // PERDIDO exige asesor (CHECK de DAT-02): por el dominio, no con SQL.
         lead.RegistrarAsesor(Guid.NewGuid(), Guid.NewGuid(), DateTimeOffset.UtcNow);
         await GuardarAsync(lead);
-        await ActualizarAsync(lead.IdLead, "ESTADO = 'PERDIDO'");
+        await ActualizarAsync(lead.IdLead, "ESTADO = 'PERDIDO', MOTIVO_CIERRE = 'Sin interés'");
         var evento = Precalificacion(lead.IdLead);
 
         await PublicarAsync(evento);

@@ -19,6 +19,20 @@ public sealed class CitaRepositorio(AgendaDbContext contexto) : ICitaRepositorio
             .ToListAsync(cancelacion)
             .ConfigureAwait(false);
 
+    public async Task<IReadOnlyList<Models.Cita>> DeAgenciaAsync(
+        string agencia,
+        DateTimeOffset desde,
+        DateTimeOffset hasta,
+        int maximo,
+        CancellationToken cancelacion
+    ) =>
+        await contexto
+            .Citas.Where(c => c.Agencia == agencia && c.FechaHora >= desde && c.FechaHora <= hasta)
+            .OrderBy(c => c.FechaHora)
+            .Take(maximo)
+            .ToListAsync(cancelacion)
+            .ConfigureAwait(false);
+
     public async Task<IReadOnlyList<Guid>> ConAvisoAsync(
         DateTimeOffset ahora,
         int maximo,

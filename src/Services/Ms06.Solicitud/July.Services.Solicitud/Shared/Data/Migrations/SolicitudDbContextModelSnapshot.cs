@@ -84,6 +84,30 @@ namespace July.Services.Solicitudes.Shared.Data.Migrations
                     b.ToTable("OUTBOX", "MS06");
                 });
 
+            modelBuilder.Entity("July.Services.Solicitudes.Models.AsesorLead", b =>
+                {
+                    b.Property<Guid>("IdLead")
+                        .HasColumnType("RAW(16)")
+                        .HasColumnName("ID_LEAD");
+
+                    b.Property<DateTimeOffset>("AsignadoEn")
+                        .HasColumnType("TIMESTAMP(7) WITH TIME ZONE")
+                        .HasColumnName("ASIGNADO_EN");
+
+                    b.Property<Guid>("IdAsesor")
+                        .HasColumnType("RAW(16)")
+                        .HasColumnName("ID_ASESOR");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("NUMBER(10)")
+                        .HasColumnName("VERSION");
+
+                    b.HasKey("IdLead");
+
+                    b.ToTable("ASESOR_LEAD", "MS06");
+                });
+
             modelBuilder.Entity("July.Services.Solicitudes.Models.SolicitudCredito", b =>
                 {
                     b.Property<Guid>("IdSolicitud")
@@ -239,6 +263,33 @@ namespace July.Services.Solicitudes.Shared.Data.Migrations
 
             modelBuilder.Entity("July.Services.Solicitudes.Models.SolicitudCredito", b =>
                 {
+                    b.OwnsMany("July.Services.Solicitudes.Models.SolicitudDocumento", "_documentos", b1 =>
+                        {
+                            b1.Property<Guid>("ID_SOLICITUD")
+                                .HasColumnType("RAW(16)")
+                                .HasColumnName("ID_SOLICITUD");
+
+                            b1.Property<string>("Documento")
+                                .HasMaxLength(150)
+                                .HasColumnType("NVARCHAR2(150)")
+                                .HasColumnName("DOCUMENTO");
+
+                            b1.Property<DateTimeOffset>("RecibidoEn")
+                                .HasColumnType("TIMESTAMP(7) WITH TIME ZONE")
+                                .HasColumnName("RECIBIDO_EN");
+
+                            b1.Property<Guid>("RegistradoPor")
+                                .HasColumnType("RAW(16)")
+                                .HasColumnName("REGISTRADO_POR");
+
+                            b1.HasKey("ID_SOLICITUD", "Documento");
+
+                            b1.ToTable("SOLICITUD_DOCUMENTO", "MS06");
+
+                            b1.WithOwner()
+                                .HasForeignKey("ID_SOLICITUD");
+                        });
+
                     b.OwnsMany("July.Services.Solicitudes.Models.SolicitudFactor", "_factores", b1 =>
                         {
                             b1.Property<Guid>("ID_SOLICITUD")
@@ -266,6 +317,8 @@ namespace July.Services.Solicitudes.Shared.Data.Migrations
                             b1.WithOwner()
                                 .HasForeignKey("ID_SOLICITUD");
                         });
+
+                    b.Navigation("_documentos");
 
                     b.Navigation("_factores");
                 });

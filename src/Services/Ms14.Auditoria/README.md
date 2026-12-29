@@ -64,8 +64,8 @@ Clases de prueba: `EventoBitacoraTests`, `TraduccionTests`, `ManejadoresTests` (
 ## Pendiente para Arquitectura
 
 - Fuera de DAT-02: la tabla `VINCULO`; `capacidad` admite nulo (catálogo y parámetros); los valores son `NVARCHAR2(500)`; `id_colaborador` no tiene clave foránea; la huella la calcula la aplicación con la tabla bloqueada, no un trigger (una sola escritura a la vez). `tipo_agente` no está en CLS-01.
-- `COLABORADOR` exige `id_colaborador`: `CatalogoPublicado` no lo trae y se anota como `JULY`. Las citas se anotan como `PROSPECTO`, porque el evento no dice quién las pidió. En `AsignacionAceptada`, `idAsesor` se toma como id del colaborador.
+- `COLABORADOR` exige `id_colaborador`: `CatalogoPublicado` no lo trae y se anota como `JULY`. Las citas se anotan como `PROSPECTO`, porque el evento no dice quién las pidió; `CitaAtendida`, `SolicitudEnResolucion` y `SolicitudResuelta` traen `idColaborador` y se anotan como `COLABORADOR`. En `AsignacionAceptada`, `idAsesor` se toma como id del colaborador.
 - Los mensajes no se vinculan a un lead: sus filas no salen en el recorrido.
-- El embudo se calcula sobre `EVENTO`, sin proyección aparte. Asignados, desembolsados y perdidos dependen de eventos del flujo 3 que aún no existen.
+- El embudo se calcula sobre `EVENTO`, sin proyección aparte.
 - La verificación no detecta que se quiten las últimas filas: haría falta guardar fuera la última huella. Quien pueda desactivar triggers puede reescribir la cadena entera.
 - La API es un contrato propuesto.

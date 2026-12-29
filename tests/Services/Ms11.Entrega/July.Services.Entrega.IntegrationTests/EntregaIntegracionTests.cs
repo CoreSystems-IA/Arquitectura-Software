@@ -14,6 +14,7 @@ using July.Services.Entrega.TestShared;
 using July.Services.Shared.Agenda;
 using July.Services.Shared.Asignacion;
 using July.Services.Shared.Enumeraciones;
+using July.Services.Shared.Leads;
 using July.Services.Shared.Prospectos;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -276,6 +277,37 @@ public sealed class EntregaIntegracionTests(OracleFixture oracle, RabbitMqFixtur
             var ficha = await contexto.Fichas.AsNoTracking().SingleOrDefaultAsync(f => f.IdLead == lead, Cancelacion);
             return ficha is { CitaConfirmadaEn: not null, ReactivacionesAgotadasEn: not null };
         });
+    }
+
+    [Fact]
+    public async Task El_cierre_llega_por_el_broker_y_el_motivo_va_cifrado()
+    {
+        var evento = Datos.Precalificado();
+        await RecibirAsync(evento);
+        _fuentes.EstadoDelLead = EstadoLead.Perdido;
+        _fuentes.MotivoCierre = "Eligió otra entidad";
+        await _host.StartAsync(Cancelacion);
+        await EsperarAsync(() => ConsumidorListoAsync($"ms11-entrega.{LeadCerrado.Clave}"));
+        await PublicarEventoAsync(
+            new LeadCerrado(evento.IdLead, Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), EstadoLead.Perdido)
+        );
+        await using var alcance = _host.Services.CreateAsyncScope();
+        var contexto = alcance.ServiceProvider.GetRequiredService<EntregaDbContext>();
+        await EsperarAsync(async () =>
+            await contexto.Fichas.AsNoTracking().AnyAsync(f => f.IdLead == evento.IdLead && f.CerradoEn != null)
+        );
+
+        (await GenerarAsync(evento.IdLead)).Should().BeTrue();
+
+        var ficha = await contexto.Fichas.AsNoTracking().SingleAsync(f => f.IdLead == evento.IdLead, Cancelacion);
+        var guardado = await contexto
+            .Database.SqlQueryRaw<byte[]>(
+                "SELECT MOTIVO_CIERRE_CIFRADO AS \"Value\" FROM MS11.FICHA_LEAD WHERE ID_LEAD = {0}",
+                evento.IdLead.ToByteArray()
+            )
+            .ToListAsync(Cancelacion);
+        ficha.MotivoCierre.Should().Be("Eligió otra entidad");
+        Encoding.UTF8.GetString(guardado.Single()).Should().NotContain("entidad");
     }
 
     private static async Task EsperarAsync(Func<Task<bool>> condicion)

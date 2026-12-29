@@ -2,7 +2,7 @@ using July.Services.Shared.Enumeraciones;
 
 namespace July.Services.Agenda.Models;
 
-/// <summary>CLS-01 <c>Cita</c>. ATENDIDA es de SCRUM-46.</summary>
+/// <summary>CLS-01 <c>Cita</c>.</summary>
 public sealed class Cita
 {
     private Cita() { }
@@ -49,7 +49,7 @@ public sealed class Cita
         };
     }
 
-    /// <summary>El mismo horario no cambia nada.</summary>
+    /// <summary>El mismo horario no cambia nada. Una cita atendida ya no se mueve.</summary>
     public void Reprogramar(DateTimeOffset fechaHora)
     {
         if (fechaHora == FechaHora)
@@ -57,17 +57,21 @@ public sealed class Cita
             return;
         }
 
+        ExigirPorAtender();
+
         (FechaHora, Estado) = (fechaHora.ToUniversalTime(), EstadoCita.Reprogramada);
         (FechaRecordatorio, RecordatorioEnviadoEn, ProximoAvisoEn) = (null, null, null);
         Version++;
     }
 
-    /// <summary>Solo CONFIRMADA por ahora; repetir no cambia nada.</summary>
+    /// <summary>
+    /// CONFIRMADA (paso 33) o ATENDIDA (paso 37), solo hacia adelante; repetir no cambia nada.
+    /// </summary>
     public void ActualizarEstado(EstadoCita estado)
     {
-        if (estado != EstadoCita.Confirmada)
+        if (estado is not (EstadoCita.Confirmada or EstadoCita.Atendida))
         {
-            throw new ArgumentOutOfRangeException(nameof(estado), estado, "Aquí la cita solo se confirma.");
+            throw new ArgumentOutOfRangeException(nameof(estado), estado, "La cita solo se confirma o se atiende.");
         }
 
         if (Estado == estado)
@@ -75,7 +79,15 @@ public sealed class Cita
             return;
         }
 
+        ExigirPorAtender();
         Estado = estado;
+        ProximoAvisoEn = null;
+        Version++;
+    }
+
+    /// <summary>El lead se cerró: no se recuerda más. Cambia la versión para ganar a un recordatorio en curso.</summary>
+    public void DejarDeRecordar()
+    {
         ProximoAvisoEn = null;
         Version++;
     }
@@ -123,5 +135,13 @@ public sealed class Cita
         RecordatorioEnviadoEn ??= ahora;
         ProximoAvisoEn = ahora + plazo < FechaHora ? ahora + plazo : null;
         return sinRespuesta;
+    }
+
+    private void ExigirPorAtender()
+    {
+        if (Estado == EstadoCita.Atendida)
+        {
+            throw new InvalidOperationException("La cita ya se atendió.");
+        }
     }
 }

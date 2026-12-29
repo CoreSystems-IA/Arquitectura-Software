@@ -1,6 +1,6 @@
 # MS-11 · Entrega de oportunidades
 
-> **Estado:** **construidos** la ficha del lead y la prioridad (SCRUM-43) y la sincronización con el CRM, simulado (SCRUM-44), según [PLA-04](../../../Documentacion/Complementarios/planes/prompt-backend-por-epicas.md). No hay todavía adaptador del CRM real.
+> **Estado:** **construidos** la ficha del lead y la prioridad (SCRUM-43) la sincronización con el CRM, simulado (SCRUM-44) y el estado final al cerrar (SCRUM-46), según [PLA-04](../../../Documentacion/Complementarios/planes/prompt-backend-por-epicas.md). No hay todavía adaptador del CRM real.
 
 Se activa con `LeadPrecalificado`: arma la ficha del lead, calcula su prioridad con la regla del jefe comercial publica `FichaGenerada` y `PrioridadCalculada` y lleva el lead al CRM sin duplicados.
 
@@ -43,11 +43,13 @@ Pruebas en `tests/Services/Ms11.Entrega/`; contratos en `src/Contracts/openapi/m
 
 Parámetros de la regla: `caliente` y `tibio` son listas por comas de `APTO`, `NO_APTO` o `A_REVISAR`, cada una con `+CITA` opcional; `maxReactivaciones` de 0 a 10. Se evalúa caliente, luego tibio; el resto es FRIO.
 
-Consume `LeadPrecalificado`, `CitaReservada`, `CitaReprogramada`, `CitaConfirmada`, `AsesorAsignado`, `ReactivacionesAgotadas` y `ConsentimientoRetirado`. Sin reactivaciones el lead queda FRIO (nueva prioridad y sincronización) hasta que el prospecto confirme la cita. Los consumidores solo anotan y dejan la ficha pendiente; `FichaJob` (cada 5 s) la arma leyendo MS-04, MS-05, MS-06 y MS-07. Un NO_APTO no se entrega; sin consentimiento no hay ficha y se borran identidad y necesidad; si un servicio no responde, reintenta (30 s que se duplican hasta 1 h).
+Consume `LeadPrecalificado`, `CitaReservada`, `CitaReprogramada`, `CitaConfirmada`, `AsesorAsignado`, `ReactivacionesAgotadas`, `LeadCerrado` y `ConsentimientoRetirado`. Sin reactivaciones el lead queda FRIO (nueva prioridad y sincronización) hasta que el prospecto confirme la cita. Los consumidores solo anotan y dejan la ficha pendiente; `FichaJob` (cada 5 s) la arma leyendo MS-04, MS-05, MS-06 y MS-07. Un NO_APTO no se entrega; sin consentimiento no hay ficha y se borran identidad y necesidad; si un servicio no responde, reintenta (30 s que se duplican hasta 1 h).
 
 ## CRM (pasos 7 a 12, 8b y 10c a 12c)
 
 Al armar la ficha, si cambió algo que el CRM guarda (se compara un HMAC), la fila de `SINCRONIZACION_CRM` queda pendiente. El mismo `FichaJob` reclama la fila (2 min, así dos réplicas no envían dos veces), comprueba el consentimiento en MS-04 antes de cada llamada, busca por cédula y teléfono si no hay `idCRM` y envía. Si el CRM falla, espera y duplica; agotados los intentos, `SincronizacionFallida` y aviso. Si MS-04 no responde, se pospone sin gastar intento. Lo que cambie con el envío en vuelo se envía después.
+
+Al llegar `LeadCerrado` (paso 53) la ficha se rehace leyendo de MS-05 el estado final y el motivo (cifrado en `MOTIVO_CIERRE_CIFRADO`) y se envía con los mismos reintentos; confirmado el CRM, avisa al asesor una sola vez (paso 55).
 
 ## Configuración
 
@@ -76,6 +78,7 @@ Clases de prueba: `FichaLeadTests` (con `ReglaNegocioTests`), `ManejadoresTests`
 | Endpoints, permisos y errores | `EntregaApiTests` | C1, C2 |
 | Cifrado, regla vigente única, restricciones, dos réplicas, broker | `EntregaIntegracionTests` | C1, C2, C3 |
 | `SincronizacionCrm`, envío, reintento, lista, consentimiento y CRM simulado | `CrmTests`, `El_jefe_lista_los_envios…`, `Dos_replicas_no_envian_dos_veces…` | SCRUM-44 C1 a C4 |
+| Cierre: estado final al CRM y aviso | `El_estado_final_llega_al_CRM…`, `El_cierre_llega_por_el_broker…`, `ContratosCierreTests` | SCRUM-46 C3 |
 | Eventos con otros servicios | `MS05_publica_LeadPrecalificado_como_MS11…`, `MS10_publica_CitaReservada_como_MS11…`, `MS11_publica_PrioridadCalculada_como_MS05…` | C1, C3 |
 
 `Program.cs` y `FichaJob` se prueban solo al componer el servicio en `EntregaIntegracionTests`.
@@ -85,7 +88,7 @@ Clases de prueba: `FichaLeadTests` (con `ReglaNegocioTests`), `ManejadoresTests`
 - **Para el Delegado de protección de datos:** al retirar el consentimiento se borran los datos de la ficha y se cancela el envío pendiente, pero lo que ya está en el CRM no se borra.
 - Adaptador del CRM real: el puerto `ICrmCooperativa` no tiene más que el simulado, en memoria.
 - Dos leads del mismo prospecto comparten registro en el CRM. `idCRM` es único (DAT-02): solo lo lleva el primero; el segundo publica `LeadSincronizado` sin `idCrm` y MS-05 no le anota `CRM_SINCRONIZADO_EN`. El registro queda con los datos del último enviado.
-- El estado final del lead (paso 53, `LeadCerrado`) todavía no se envía al CRM.
+- `CERRADO_EN`, `MOTIVO_CIERRE_CIFRADO` y `CIERRE_AVISADO_EN` no están en DAT-02. Al retirar el consentimiento el motivo se borra de la ficha y el cierre ya no llega al CRM.
 - `GET /v1/entregas` no pagina.
 - El historial de la conversación es de MS-02: la ficha guarda `idConversacion`.
 - Publicar una regla no recalcula los leads ya priorizados.

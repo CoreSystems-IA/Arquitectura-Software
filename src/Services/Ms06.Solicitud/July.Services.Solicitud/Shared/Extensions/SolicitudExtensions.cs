@@ -4,6 +4,7 @@ using July.BuildingBlocks.Messaging.RabbitMQ;
 using July.BuildingBlocks.Persistence.Oracle;
 using July.BuildingBlocks.Security.Jwt;
 using July.Services.Shared.Recursos;
+using July.Services.Shared.Seguridad;
 using July.Services.Solicitudes.Contracts;
 using July.Services.Solicitudes.Data;
 using July.Services.Solicitudes.Dtos.V1;
@@ -12,8 +13,11 @@ using July.Services.Solicitudes.Features.ConfirmarSolicitud.V1;
 using July.Services.Solicitudes.Features.ConsultarSolicitud.V1;
 using July.Services.Solicitudes.Features.ElegirSimulacion.V1;
 using July.Services.Solicitudes.Features.IniciarSolicitud.V1;
+using July.Services.Solicitudes.Features.RegistrarAsesor.V1;
 using July.Services.Solicitudes.Features.RegistrarDatos.V1;
+using July.Services.Solicitudes.Features.RegistrarDocumento.V1;
 using July.Services.Solicitudes.Features.RegistrarPrecalificacion.V1;
+using July.Services.Solicitudes.Features.ResolverSolicitud.V1;
 using July.Services.Solicitudes.Shared.Clients;
 using July.Services.Solicitudes.Shared.Data;
 using Microsoft.AspNetCore.Builder;
@@ -46,6 +50,7 @@ public static class SolicitudExtensions
         );
         builder.Services.AddJulyMensajeria<SolicitudDbContext>(configuracion);
         builder.Services.AddHostedService<PrecalificacionEmitidaConsumidor<SolicitudDbContext>>();
+        builder.Services.AddHostedService<AsesorAsignadoConsumidor<SolicitudDbContext>>();
         builder.Services.AddJulyJwtInterno(configuracion);
         return builder;
     }
@@ -69,6 +74,12 @@ public static class SolicitudExtensions
             ICommandHandler<RegistrarPrecalificacionComando, bool>,
             RegistrarPrecalificacionManejador
         >();
+        servicios.AddScoped<ICommandHandler<RegistrarAsesorComando, bool>, RegistrarAsesorManejador>();
+        servicios.AddScoped<ICommandHandler<RegistrarDocumentoComando, ResolucionDto>, RegistrarDocumentoManejador>();
+        servicios.AddScoped<ICommandHandler<EnviarAResolucionComando, ResolucionDto>, EnviarAResolucionManejador>();
+        servicios.AddScoped<ICommandHandler<ResolverSolicitudComando, ResolucionDto>, ResolverSolicitudManejador>();
+        servicios.AddSingleton<IValidator<RegistrarDocumentoPeticion>, RegistrarDocumentoValidador>();
+        servicios.AddSingleton<IValidator<ResolverSolicitudPeticion>, ResolverSolicitudValidador>();
         servicios.AddSingleton<IValidator<ElegirSimulacionPeticion>, ElegirSimulacionValidador>();
         servicios.AddSingleton<IValidator<IniciarSolicitudComando>, IniciarSolicitudValidador>();
         servicios.AddSingleton<IValidator<RegistrarDatosPeticion>, RegistrarDatosValidador>();
@@ -109,6 +120,9 @@ public static class SolicitudExtensions
                     NombresRecursos.Servicios.Ms11Entrega
                 )
             );
+        grupo.MapRegistrarDocumento().RequireAuthorization(p => p.RequireRole(RolesPanel.Asesor));
+        grupo.MapEnviarAResolucion().RequireAuthorization(p => p.RequireRole(RolesPanel.Asesor));
+        grupo.MapResolverSolicitud().RequireAuthorization(p => p.RequireRole(RolesPanel.ComiteCredito));
         return rutas;
     }
 

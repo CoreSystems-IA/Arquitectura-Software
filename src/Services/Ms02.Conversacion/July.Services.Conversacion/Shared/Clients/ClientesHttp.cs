@@ -449,6 +449,26 @@ public sealed class AgendaHttp(HttpClient cliente) : IAgenda
             : await respuesta.ContestarAsync<CitaRespuesta>(cancelacion).ConfigureAwait(false);
     }
 
+    public async Task<Contestacion<CitaRespuesta>> ConfirmarAsync(Guid idCita, CancellationToken cancelacion)
+    {
+        using var respuesta = await cliente
+            .PostAsync(Respuestas.Ruta($"v1/citas/{idCita}/confirmacion"), null, cancelacion)
+            .ConfigureAwait(false);
+        return await respuesta.ContestarAsync<CitaRespuesta>(cancelacion).ConfigureAwait(false);
+    }
+
+    public async Task<Contestacion<CitaRespuesta>> ReprogramarAsync(
+        Guid idCita,
+        DateTimeOffset fechaHora,
+        CancellationToken cancelacion
+    )
+    {
+        using var respuesta = await cliente
+            .PostAsJsonAsync(Respuestas.Ruta($"v1/citas/{idCita}/reprogramacion"), new { fechaHora }, cancelacion)
+            .ConfigureAwait(false);
+        return await respuesta.ContestarAsync<CitaRespuesta>(cancelacion).ConfigureAwait(false);
+    }
+
     public async Task<IReadOnlyList<CitaRespuesta>> CitasAsync(Guid idLead, CancellationToken cancelacion)
     {
         using var respuesta = await cliente

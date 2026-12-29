@@ -62,6 +62,8 @@ public sealed class ConversacionConfiguracion : IEntityTypeConfiguration<Convers
             .HasMaxLength(20)
             .IsUnicode(false);
 
+        builder.Property(c => c.IdCitaPorConfirmar).HasColumnName("ID_CITA_POR_CONFIRMAR");
+        builder.Property(c => c.PasoCita).HasColumnName("PASO_CITA").HasMaxLength(12);
         builder.Property(c => c.AgenciaPropuesta).HasColumnName("AGENCIA_PROPUESTA").HasMaxLength(10).IsUnicode(false);
 
         builder.HasMany(c => c.Historial).WithOne().HasForeignKey(m => m.IdConversacion);

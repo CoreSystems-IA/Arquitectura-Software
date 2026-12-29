@@ -13,6 +13,9 @@ public sealed class AsesorLead
 
     public DateTimeOffset AsignadoEn { get; private set; }
 
+    /// <summary>Cuándo se cerró el lead; desde entonces no se le programan recordatorios.</summary>
+    public DateTimeOffset? CerradoEn { get; private set; }
+
     /// <summary>Token de concurrencia.</summary>
     public int Version { get; private set; }
 
@@ -23,6 +26,15 @@ public sealed class AsesorLead
             IdAsesor = idAsesor,
             AsignadoEn = asignadoEn,
         };
+
+    public void Cerrar(DateTimeOffset en)
+    {
+        if (CerradoEn is null)
+        {
+            CerradoEn = en;
+            Version++;
+        }
+    }
 
     /// <summary>Un aviso viejo no pisa al nuevo.</summary>
     public void Cambiar(Guid idAsesor, DateTimeOffset asignadoEn)

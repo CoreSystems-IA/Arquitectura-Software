@@ -101,7 +101,8 @@ public sealed class ContratosEntregaTests
     {
         var publicador = new Leads.PublicadorEnMemoria();
         var repositorio = new Leads.RepositorioEnMemoria(publicador);
-        var lead = Leads.Datos.Lead();
+        var lead = Leads.Datos.EnEstado(EstadoLead.EnGestion);
+        lead.ActualizarEstado(EstadoLead.Perdido, "Sin ingresos");
         repositorio.Leads.Add(lead);
         var pacto = await PactoAsync(
             Ms05,
@@ -110,12 +111,14 @@ public sealed class ContratosEntregaTests
             {
                 numeroSeguimiento = Match.Type("PJL-ABCDEFGH"),
                 necesidad = Match.Type("Capital"),
-                estado = Match.Type("PRECALIFICADO"),
+                estado = Match.Type("PERDIDO"),
+                motivoCierre = Match.Type("Sin ingresos"),
             },
             async http =>
-                (await new LeadsHttp(http).ObtenerAsync(lead.IdLead, Cancelacion))!
-                    .NumeroSeguimiento.Should()
-                    .Be("PJL-ABCDEFGH")
+            {
+                var leido = (await new LeadsHttp(http).ObtenerAsync(lead.IdLead, Cancelacion))!;
+                (leido.NumeroSeguimiento, leido.MotivoCierre).Should().Be(("PJL-ABCDEFGH", "Sin ingresos"));
+            }
         );
 
         await ContratosHttpTests.VerificarAsync(

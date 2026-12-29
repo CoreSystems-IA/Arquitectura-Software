@@ -335,7 +335,7 @@ public class ManejadoresTests
         new ReprogramarCitaManejador(_agenda, _agenda, _agenda, _reloj).HandleAsync(new(Id, fecha), Cancelacion);
 
     private Task<Result<CitaDto>> ConfirmarAsync() =>
-        new ConfirmarCitaManejador(_agenda, _agenda, _reloj).HandleAsync(new(Id), Cancelacion);
+        new ConfirmarCitaManejador(_agenda, _agenda, _agenda, _reloj).HandleAsync(new(Id), Cancelacion);
 
     private Task<Result<CitaDto>> ObtenerAsync(Guid id) =>
         new ObtenerCitaManejador(_agenda).HandleAsync(new(id), Cancelacion);

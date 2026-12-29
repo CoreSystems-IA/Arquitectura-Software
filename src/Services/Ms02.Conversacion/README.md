@@ -27,6 +27,7 @@ Contratos: [OpenAPI](../../Contracts/openapi/ms02-conversacion/openapi.yaml) y [
 | `ms01.mensaje-recibido` | MS-01 |
 | `ms12.asignacion-aceptada` ([propuesta](../../Contracts/asyncapi/ms12-asignacion/asyncapi.yaml)) | MS-12 |
 | `ms10.recordatorio-vencido`, `ms12.reactivacion-solicitada` | MS-10, MS-12 |
+| `ms05.lead-cerrado` | MS-05 |
 | `POST /v1/plantillas`, `GET /v1/plantillas/vigentes` | rol ADMINISTRADOR |
 | `GET /v1/parametros/{clave}` | rol ADMINISTRADOR o PRODUCTOS_CREDITO |
 | `POST /v1/parametros` | rol ADMINISTRADOR |
@@ -35,9 +36,13 @@ Contratos: [OpenAPI](../../Contracts/openapi/ms02-conversacion/openapi.yaml) y [
 
 Publica `ConversacionIniciada`, `ConversacionDerivada`, `ConversacionAbandonada`, `ConversacionRetomada` y `ValorPublicado`, y los comandos `ms01.enviar-mensaje` y `ms13.enviar-aviso`, todo por outbox.
 
-**Recordatorio y reactivación (flujo 3):** envía la plantilla `RECORDATORIO` o `REACTIVACION` publicada (variables `nombre`, `fechaCita`, `agencia`, `documentos`) como PLANTILLA, sin cambiar DERIVADA; la conversación la da el `GET /v1/leads/{id}` de MS-05. Sin consentimiento, con la conversación CERRADA o la cita pasada no envía nada; sin plantilla avisa al ADMINISTRADOR. Las respuestas «confirmo» o «cambiar la cita» son de SCRUM-46: hoy van al asesor.
+**Recordatorio y reactivación (flujo 3):** envía la plantilla `RECORDATORIO` o `REACTIVACION` publicada (variables `nombre`, `fechaCita`, `agencia`, `documentos`) como PLANTILLA, sin cambiar DERIVADA; la conversación la da el `GET /v1/leads/{id}` de MS-05. Sin consentimiento, con la conversación CERRADA o la cita pasada no envía nada; sin plantilla avisa al ADMINISTRADOR. 
 
-**Mensaje que no se pudo atender:** si `ms01.mensaje-recibido` agota los intentos (un servicio no responde), July responde «No pude completar tu pedido. Escríbeme de nuevo tu último mensaje en unos minutos.» con las opciones que ya ofrecía, una vez por mensaje, sin cambiar paso ni estado y sin registrar el mensaje; este va igual a fallidos. Nada si la conversación está DERIVADA. Sin conversación abierta, o sin MS-04 para saber cuál es (WhatsApp), responde sin crearla ni guardar nada más: en ese último caso también puede llegar a una conversación DERIVADA.
+**Respuesta al recordatorio (pasos 32 a 37g, SCRUM-46):** la conversación recuerda que espera respuesta (`ID_CITA_POR_CONFIRMAR`, `PASO_CITA`) sin dejar DERIVADA. Un «confirmo» claro (sin «no» ni preguntas; un «sí» solo no basta) confirma en MS-10; «Cambiar la cita» ofrece agencias y horarios, reprograma y vuelve a pedir confirmación. Cualquier otro texto sigue al asesor, y el retiro del consentimiento manda. Un recordatorio de un lead cerrado no sale.
+
+**Cierre (paso 51):** con `LeadCerrado` la conversación pasa a CERRADA; el siguiente mensaje del prospecto abre otra.
+
+**Mensaje que no se pudo atender:** si `ms01.mensaje-recibido` agota los intentos (un servicio no responde), July responde «No pude completar tu pedido. Escríbeme de nuevo tu último mensaje en unos minutos.» con las opciones que ya ofrecía, una vez por mensaje, sin cambiar paso ni estado y sin registrar el mensaje; este va igual a fallidos. Nada si la conversación está DERIVADA, salvo que July espere respuesta sobre la cita (`PASO_CITA`): entonces responde igual, sin cambiarlo, para que el prospecto repita «Confirmo», «Cambiar la cita» o el horario. Sin conversación abierta, o sin MS-04 para saber cuál es (WhatsApp), responde sin crearla ni guardar nada más: en ese último caso también puede llegar a una conversación DERIVADA.
 
 Si MS-08 falla o no publica líneas, July dice que no puede mostrarlas y ofrece el menú vigente (con el asesor), conservando la necesidad. `POST /v1/plantillas` con un token cuyo `sub` no identifica a un colaborador responde 403 `MS02.SIN_COLABORADOR` sin guardar.
 
@@ -153,6 +158,7 @@ Criterios de SCRUM-33: **C1** decide el siguiente paso con cada `MensajeRecibido
 | `EnviarMensajeAsesorManejador` | U `El_asesor_asignado_escribe…`, `Escribir_sin_ser_el_asignado…` | C4 |
 | Repetir con el mismo `idMensaje` | U `Repetir_el_mensaje_del_asesor…`, `El_identificador_de_un_mensaje_de_otra…`, `Si_una_repeticion_simultanea…`; E `Repetir_el_mensaje_responde_200…`; I `Dos_envios_simultaneos…` | C4 |
 | `TraspasarLeadManejador` y su consumidor | U `La_asignacion_aceptada…`; I `La_asignacion_aceptada_traspasa…` | C4 |
+| Confirmar y cambiar la cita, `CerrarConversacionManejador` y su consumidor | U `CitaCierreTests`; I `El_lead_cerrado_llega_por_el_broker…`; pactos con MS-05 y MS-10 | SCRUM-46 C1 |
 | `PublicarPlantillaManejador`, vigentes y validadores | U `Publicar_guarda…`, `Publicar_valida…`, `Publicar_sin_un_colaborador…`; E `Publicar_con_un_sub…`; I `Publicar_deja_una_sola_vigente…`; E `El_Administrador_publica…` | C2 |
 | Modelos (`Conversacion`, `Mensaje`, `PlantillaMensaje`) | U `ModelosYValidadoresTests` | — |
 | Repositorios, migración y restricciones | I `La_migracion…`, `La_conversacion_y_su_historial…`, `No_caben_dos…`, `Las_restricciones…` | — |
@@ -195,7 +201,7 @@ Criterios de SCRUM-38 sobre la retoma: **C2** una conversación sin actividad pa
 
 ## Pendiente para Arquitectura y Base de datos
 
-- Columnas provisionales que DAT-02 no tiene: `LINEA_PROPUESTA`, `NECESIDAD`, `NUMERO_SEGUIMIENTO`, `VERSION_AVISO`, `CAMPO_POR_CORREGIR`, `AGENCIA_PROPUESTA` y `VERSION`. `mensaje.CONTENIDO` y `plantilla_mensaje.CLAVE` admiten nulo porque Oracle trata `''` como nulo.
+- Columnas provisionales que DAT-02 no tiene: `LINEA_PROPUESTA`, `NECESIDAD`, `NUMERO_SEGUIMIENTO`, `VERSION_AVISO`, `CAMPO_POR_CORREGIR`, `AGENCIA_PROPUESTA`, `ID_CITA_POR_CONFIRMAR`, `PASO_CITA` y `VERSION`. `mensaje.CONTENIDO` y `plantilla_mensaje.CLAVE` admiten nulo porque Oracle trata `''` como nulo.
 - El aviso al Delegado del retiro (paso 38k) lo publica MS-04 al registrar el retiro; MS-02 no envía otro para no duplicarlo.
 - La derivación no cambia el estado (DAT-02 exige asesor para DERIVADA): se marca con `ultimo_paso = 1·26f`.
 - La ficha que ve el asesor es solo lo que MS-02 conoce; la completa es de MS-11.
@@ -210,4 +216,5 @@ Criterios de SCRUM-38 sobre la retoma: **C2** una conversación sin actividad pa
 - El primer arranque del temporizador envía la retoma a todas las conversaciones vencidas, sin tope de antigüedad ni de la ventana de 24 horas de WhatsApp: falta definir la regla.
 - `EnviarMensaje` no lleva `plantillaProveedor`: hace falta para enviar la plantilla por la API real de WhatsApp.
 - Tras 15 minutos también vence el menú `1·24` y la confirmación `2·36`; el plazo es único para todos los pasos.
+- Los textos que valen como «confirmo» o «cambiar la cita» son una lista fija: falta acordarla. Mientras espera la confirmación, el paso de la cita no vence.
 - Migración de EF Core provisional (PO-04, SCRUM-52).

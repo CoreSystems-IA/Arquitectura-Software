@@ -83,7 +83,7 @@ public interface IProspectos
 
 public sealed record LeadRespuesta(Guid IdLead, string NumeroSeguimiento);
 
-public sealed record LeadLeido(Guid IdConversacion, string Linea);
+public sealed record LeadLeido(Guid IdConversacion, string Linea, EstadoLead? Estado = null);
 
 /// <summary>MS-05.</summary>
 public interface ILeads
@@ -235,6 +235,14 @@ public interface IAgenda
         Guid idCita,
         Guid idLead,
         string agencia,
+        DateTimeOffset fechaHora,
+        CancellationToken cancelacion
+    );
+
+    Task<Contestacion<CitaRespuesta>> ConfirmarAsync(Guid idCita, CancellationToken cancelacion);
+
+    Task<Contestacion<CitaRespuesta>> ReprogramarAsync(
+        Guid idCita,
         DateTimeOffset fechaHora,
         CancellationToken cancelacion
     );

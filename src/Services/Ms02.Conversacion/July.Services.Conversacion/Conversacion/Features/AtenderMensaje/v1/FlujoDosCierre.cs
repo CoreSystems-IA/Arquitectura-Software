@@ -111,6 +111,103 @@ public sealed partial class FlujoDosCierre(
         }
     }
 
+    private static readonly string[] Afirman =
+    [
+        "confirmo",
+        "confirmado",
+        "confirmada",
+        "confirmar",
+        "asisto",
+        "asistire",
+    ];
+
+    private static readonly string[] Cambian = ["cambiar", "cambio", "cambiarla", "reprogramar", "reagendar"];
+
+    private static readonly string[] Relleno =
+    [
+        "si",
+        "claro",
+        "ok",
+        "listo",
+        "gracias",
+        "por",
+        "favor",
+        "supuesto",
+        "que",
+        "quiero",
+        "deseo",
+        "necesito",
+        "puedo",
+        "la",
+        "el",
+        "mi",
+        "de",
+        "a",
+        "cita",
+        "asistencia",
+        "fecha",
+        "hora",
+        "horario",
+        "ahi",
+        "alli",
+        "estare",
+    ];
+
+    private static readonly string[] ConfirmarCambiar = ["Confirmo", "Cambiar la cita"];
+
+    /// <summary>
+    /// CU-08 flujo 3, pasos 32 a 35 y A7: con un recordatorio pendiente, «confirmo» y «cambiar la cita» los atiende
+    /// July. <c>false</c> si el mensaje no es de eso y sigue su camino (al asesor, o el retiro).
+    /// </summary>
+    internal async Task<bool> AtenderCitaAsync(AtenderMensajeManejador july, Turno turno, CancellationToken cancelacion)
+    {
+        var c = turno.Conversacion;
+        if (
+            c.PasoCita is null
+            || c.UltimoPaso == Pasos.Retirado
+            || turno.Tipo is not (TipoMensaje.Texto or TipoMensaje.Plantilla)
+        )
+        {
+            return false;
+        }
+
+        if (SoloDice(turno.Eleccion, Afirman))
+        {
+            await ConfirmarAsync(july, turno, cancelacion).ConfigureAwait(false);
+            return true;
+        }
+
+        if (
+            SoloDice(turno.Eleccion, Cambian)
+            || (c.PasoCita == Pasos.CitaHorarios && AtenderMensajeManejador.Es(turno.Eleccion, OtraAgencia))
+        )
+        {
+            await OfrecerAgenciasAsync(july, turno, null, cancelacion, cambio: true).ConfigureAwait(false);
+            return true;
+        }
+
+        switch (c.PasoCita)
+        {
+            case Pasos.CitaAgencias:
+                var agencias = await agenda.AgenciasAsync(cancelacion).ConfigureAwait(false);
+                if (
+                    agencias.FirstOrDefault(a => AtenderMensajeManejador.Es(turno.Eleccion, Etiqueta(agencias, a)))
+                    is not { } agencia
+                )
+                {
+                    return false;
+                }
+
+                c.ProponerAgencia(agencia.Codigo);
+                await OfrecerHorariosAsync(july, turno, agencias, cancelacion, cambio: true).ConfigureAwait(false);
+                return true;
+            case Pasos.CitaHorarios:
+                return await ReprogramarAsync(july, turno, cancelacion).ConfigureAwait(false);
+            default:
+                return false;
+        }
+    }
+
     /// <summary>Paso 86 en adelante. <c>false</c> si el lead nunca tuvo cita.</summary>
     internal async Task<bool> RecordarCitaAsync(
         AtenderMensajeManejador july,
@@ -238,6 +335,35 @@ public sealed partial class FlujoDosCierre(
             .ConfigureAwait(false);
     }
 
+    /// <summary>Una afirmación clara: alguna palabra clave y el resto, relleno. «No» o una pregunta no lo son.</summary>
+    private static bool SoloDice(string texto, string[] claves)
+    {
+        var palabras = PlantillaMensaje.Palabras(texto).ToList();
+        return !texto.Contains('?', StringComparison.Ordinal)
+            && palabras.Exists(claves.Contains)
+            && palabras.TrueForAll(p => claves.Contains(p) || Relleno.Contains(p));
+    }
+
+    /// <summary>El horario sale del texto de la opción, con su agencia; <c>null</c> si no lo es.</summary>
+    private static DateTimeOffset? LeerHorario(string eleccion, string agencia)
+    {
+        var texto = eleccion.Split(Separador)[0].Trim();
+        var vale =
+            DateTime.TryParseExact(
+                texto,
+                FormatosFecha,
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.None,
+                out var local
+            )
+            && (
+                AtenderMensajeManejador.Es(eleccion, texto)
+                // Las opciones se recortan a 120.
+                || AtenderMensajeManejador.Es(eleccion, Recortar($"{texto}{Separador}{agencia}"))
+            );
+        return vale ? new DateTimeOffset(local, Ecuador.GetUtcOffset(local)) : null;
+    }
+
     /// <summary>Sin cita por delante se espera en 2·76, que ya sabe agendar.</summary>
     private static Task OfrecerCitaAsync(
         AtenderMensajeManejador july,
@@ -293,6 +419,62 @@ public sealed partial class FlujoDosCierre(
         );
     }
 
+    private async Task ConfirmarAsync(AtenderMensajeManejador july, Turno turno, CancellationToken cancelacion)
+    {
+        var c = turno.Conversacion;
+        var contestacion = await agenda.ConfirmarAsync(c.IdCitaPorConfirmar!.Value, cancelacion).ConfigureAwait(false);
+        c.CerrarCita();
+        var texto = contestacion.Valor is { } confirmada
+            ? $"Tu asistencia quedó confirmada: {Fecha(confirmada.FechaHora)} (hora de Ecuador)."
+            : $"No pude confirmar la cita. {contestacion.Rechazo!.Texto}";
+        await july.DecirAsync(turno, texto, null, cancelacion).ConfigureAwait(false);
+    }
+
+    /// <summary>Pasos 35g a 37g. <c>false</c> si el texto no es un horario.</summary>
+    private async Task<bool> ReprogramarAsync(AtenderMensajeManejador july, Turno turno, CancellationToken cancelacion)
+    {
+        var c = turno.Conversacion;
+        var agencias = await agenda.AgenciasAsync(cancelacion).ConfigureAwait(false);
+        if (LeerHorario(turno.Eleccion, Nombre(agencias, c.AgenciaPropuesta!)) is not { } horario)
+        {
+            return false;
+        }
+
+        var contestacion = await agenda
+            .ReprogramarAsync(c.IdCitaPorConfirmar!.Value, horario, cancelacion)
+            .ConfigureAwait(false);
+        switch (contestacion.Rechazo?.Codigo)
+        {
+            case null:
+                var nueva = contestacion.Valor!;
+                c.EsperarConfirmacion(c.IdCitaPorConfirmar.Value);
+                await july.DecirAsync(
+                        turno,
+                        $"Tu cita quedó reprogramada: {Fecha(nueva.FechaHora)} (hora de Ecuador), agencia {Nombre(agencias, nueva.Agencia)}. ¿Confirmas tu asistencia?",
+                        ConfirmarCambiar,
+                        cancelacion
+                    )
+                    .ConfigureAwait(false);
+                break;
+            case "MS10.HORARIO_OCUPADO" or "MS10.HORARIO_PASADO" or "MS10.HORARIO_NO_PUBLICADO":
+                await july.DecirAsync(turno, contestacion.Rechazo.Texto, null, cancelacion).ConfigureAwait(false);
+                await OfrecerHorariosAsync(july, turno, agencias, cancelacion, cambio: true).ConfigureAwait(false);
+                break;
+            default:
+                c.CerrarCita();
+                await july.DecirAsync(
+                        turno,
+                        $"No pude cambiar la cita. {contestacion.Rechazo.Texto}",
+                        null,
+                        cancelacion
+                    )
+                    .ConfigureAwait(false);
+                break;
+        }
+
+        return true;
+    }
+
     /// <summary>Pasos 73 a 76 y A13.</summary>
     private async Task MostrarDocumentosAsync(AtenderMensajeManejador july, Turno turno, CancellationToken cancelacion)
     {
@@ -332,12 +514,21 @@ public sealed partial class FlujoDosCierre(
         AtenderMensajeManejador july,
         Turno turno,
         string? sinEsta,
-        CancellationToken cancelacion
+        CancellationToken cancelacion,
+        bool cambio = false
     )
     {
         var agencias = await agenda.AgenciasAsync(cancelacion).ConfigureAwait(false);
         string[] opciones = [.. agencias.Where(a => a.Codigo != sinEsta).Take(10).Select(a => Etiqueta(agencias, a))];
-        turno.Conversacion.GuardarAvance(Pasos.Agencias);
+        if (cambio)
+        {
+            turno.Conversacion.CambiarCita(Pasos.CitaAgencias);
+        }
+        else
+        {
+            turno.Conversacion.GuardarAvance(Pasos.Agencias);
+        }
+
         await july.DecirAsync(
                 turno,
                 opciones.Length == 0
@@ -368,7 +559,8 @@ public sealed partial class FlujoDosCierre(
         AtenderMensajeManejador july,
         Turno turno,
         IReadOnlyList<AgenciaRespuesta> agencias,
-        CancellationToken cancelacion
+        CancellationToken cancelacion,
+        bool cambio = false
     )
     {
         var codigo = turno.Conversacion.AgenciaPropuesta!;
@@ -378,11 +570,19 @@ public sealed partial class FlujoDosCierre(
         {
             await july.DecirAsync(turno, $"No hay horarios libres en {nombre}.", null, cancelacion)
                 .ConfigureAwait(false);
-            await OfrecerAgenciasAsync(july, turno, codigo, cancelacion).ConfigureAwait(false);
+            await OfrecerAgenciasAsync(july, turno, codigo, cancelacion, cambio).ConfigureAwait(false);
             return;
         }
 
-        turno.Conversacion.GuardarAvance(Pasos.Horarios);
+        if (cambio)
+        {
+            turno.Conversacion.CambiarCita(Pasos.CitaHorarios);
+        }
+        else
+        {
+            turno.Conversacion.GuardarAvance(Pasos.Horarios);
+        }
+
         // La agencia va en la opción: un horario pulsado tarde, de otra agencia, no se reserva aquí.
         await july.DecirAsync(
                 turno,
@@ -400,23 +600,8 @@ public sealed partial class FlujoDosCierre(
         var agencias = await agenda.AgenciasAsync(cancelacion).ConfigureAwait(false);
         var codigo = c.AgenciaPropuesta!;
         var nombre = Nombre(agencias, codigo);
-        var texto = turno.Eleccion.Split(Separador)[0].Trim();
-
         // El horario sale del texto y no de la lista libre: en un reintento ya no está libre.
-        if (
-            !DateTime.TryParseExact(
-                texto,
-                FormatosFecha,
-                CultureInfo.InvariantCulture,
-                DateTimeStyles.None,
-                out var local
-            )
-            || !(
-                AtenderMensajeManejador.Es(turno.Eleccion, texto)
-                // Las opciones se recortan a 120.
-                || AtenderMensajeManejador.Es(turno.Eleccion, Recortar($"{texto}{Separador}{nombre}"))
-            )
-        )
+        if (LeerHorario(turno.Eleccion, nombre) is not { } horario)
         {
             await OfrecerHorariosAsync(july, turno, agencias, cancelacion).ConfigureAwait(false);
             return;
@@ -428,7 +613,7 @@ public sealed partial class FlujoDosCierre(
                 AtenderMensajeManejador.IdDeterminista($"cita:{turno.IdMensaje}"),
                 solicitud.IdLead,
                 codigo,
-                new DateTimeOffset(local, Ecuador.GetUtcOffset(local)),
+                horario,
                 cancelacion
             )
             .ConfigureAwait(false);

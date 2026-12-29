@@ -120,6 +120,10 @@ namespace July.Services.Entrega.Shared.Data.Migrations
                         .HasColumnType("BLOB")
                         .HasColumnName("CEDULA_CIFRADA");
 
+                    b.Property<DateTimeOffset?>("CerradoEn")
+                        .HasColumnType("TIMESTAMP(7) WITH TIME ZONE")
+                        .HasColumnName("CERRADO_EN");
+
                     b.Property<DateTimeOffset?>("CitaConfirmadaEn")
                         .HasColumnType("TIMESTAMP(7) WITH TIME ZONE")
                         .HasColumnName("CITA_CONFIRMADA_EN");
@@ -230,6 +234,10 @@ namespace July.Services.Entrega.Shared.Data.Migrations
                         .HasPrecision(14, 2)
                         .HasColumnType("DECIMAL(14,2)")
                         .HasColumnName("MONTO");
+
+                    b.Property<byte[]>("MotivoCierre")
+                        .HasColumnType("BLOB")
+                        .HasColumnName("MOTIVO_CIERRE_CIFRADO");
 
                     b.Property<string>("Necesidad")
                         .HasColumnType("NCLOB")
@@ -378,6 +386,10 @@ namespace July.Services.Entrega.Shared.Data.Migrations
                     b.Property<DateTimeOffset>("ActualizadoEn")
                         .HasColumnType("TIMESTAMP(7) WITH TIME ZONE")
                         .HasColumnName("ACTUALIZADO_EN");
+
+                    b.Property<DateTimeOffset?>("CierreAvisadoEn")
+                        .HasColumnType("TIMESTAMP(7) WITH TIME ZONE")
+                        .HasColumnName("CIERRE_AVISADO_EN");
 
                     b.Property<DateTimeOffset?>("EnVueloHasta")
                         .HasColumnType("TIMESTAMP(7) WITH TIME ZONE")

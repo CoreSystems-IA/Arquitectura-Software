@@ -106,6 +106,20 @@ public sealed class AgendaEnMemoria : IAgenciaRepositorio, ICitaRepositorio, IEv
                 .Take(maximo),
         ]);
 
+    public Task<IReadOnlyList<Cita>> DeAgenciaAsync(
+        string agencia,
+        DateTimeOffset desde,
+        DateTimeOffset hasta,
+        int maximo,
+        CancellationToken cancelacion
+    ) =>
+        Task.FromResult<IReadOnlyList<Cita>>([
+            .. Citas
+                .Values.Where(c => c.Agencia == agencia && c.FechaHora >= desde && c.FechaHora <= hasta)
+                .OrderBy(c => c.FechaHora)
+                .Take(maximo),
+        ]);
+
     Task<Cita?> ICitaRepositorio.ObtenerAsync(Guid idCita, CancellationToken cancelacion) =>
         Task.FromResult(Citas.TryGetValue(idCita, out var cita) ? Copia(cita) : null);
 

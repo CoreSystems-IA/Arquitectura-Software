@@ -253,6 +253,61 @@ public sealed class SolicitudApiTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Pasos_40_a_48_el_asesor_registra_y_envia_y_el_Comite_resuelve()
+    {
+        var solicitud = await Datos.PrecalificadaAsync();
+        var asesor = Guid.NewGuid();
+        var ruta = $"{Ruta}/{Sembrar(solicitud)}";
+        _repositorio.Agregar(Models.AsesorLead.Nuevo(solicitud.IdLead, asesor, DateTimeOffset.UtcNow));
+
+        _api.Autenticar(TokensPrueba.Para(RolColaborador.Asesor, Audiencia));
+        var ajeno = await EnviarAsync(HttpMethod.Post, $"{ruta}/documentos", new { documento = "Cédula" });
+        _api.Autenticar(TokensPrueba.Para(RolColaborador.Asesor, Audiencia, sujeto: asesor.ToString()));
+        var vacio = await EnviarAsync(HttpMethod.Post, $"{ruta}/documentos", new { documento = string.Empty });
+        var con = await LeerAsync(
+            await EnviarAsync(HttpMethod.Post, $"{ruta}/documentos", new { documento = "Cédula" })
+        );
+        var enviada = await LeerAsync(await EnviarAsync(HttpMethod.Post, $"{ruta}/resolucion/envio"));
+        _api.Autenticar(TokensPrueba.Para(RolColaborador.ComiteCredito, Audiencia));
+        var mala = await EnviarAsync(HttpMethod.Post, $"{ruta}/resolucion", new { estado = "CONFIRMADA" });
+        var resuelta = await LeerAsync(
+            await EnviarAsync(HttpMethod.Post, $"{ruta}/resolucion", new { estado = "APROBADA" })
+        );
+        var otra = await EnviarAsync(HttpMethod.Post, $"{ruta}/resolucion", new { estado = "NEGADA" });
+
+        await ajeno.DebeSerProblemaAsync(HttpStatusCode.Forbidden, "MS06.NO_ES_SU_LEAD", Cancelacion);
+        await vacio.DebeSerProblemaAsync(HttpStatusCode.BadRequest, "MS06.VALIDACION", Cancelacion);
+        con.GetProperty("documentos")[0].GetString().Should().Be("Cédula");
+        enviada.GetProperty("estado").GetString().Should().Be("EN_RESOLUCION");
+        await mala.DebeSerProblemaAsync(HttpStatusCode.BadRequest, "MS06.VALIDACION", Cancelacion);
+        resuelta.GetProperty("estado").GetString().Should().Be("APROBADA");
+        await otra.DebeSerProblemaAsync(HttpStatusCode.Conflict, "MS06.SOLICITUD_YA_RESUELTA", Cancelacion);
+    }
+
+    [Theory]
+    [InlineData("/documentos", RolColaborador.Asesor)]
+    [InlineData("/resolucion/envio", RolColaborador.Asesor)]
+    [InlineData("/resolucion", RolColaborador.ComiteCredito)]
+    public async Task El_flujo_3_exige_el_rol_del_panel(string resto, RolColaborador rol)
+    {
+        var ruta = $"{Ruta}/{Guid.NewGuid()}{resto}";
+        var otro = rol == RolColaborador.Asesor ? RolColaborador.ComiteCredito : RolColaborador.Asesor;
+        (string?, HttpStatusCode)[] casos =
+        [
+            (null, HttpStatusCode.Unauthorized),
+            (TokensPrueba.Para(rol, "otra"), HttpStatusCode.Unauthorized),
+            (TokensPrueba.ParaServicio("ms02-conversacion", Audiencia), HttpStatusCode.Forbidden),
+            (TokensPrueba.Para(otro, Audiencia), HttpStatusCode.Forbidden),
+        ];
+
+        foreach (var (token, esperado) in casos)
+        {
+            _api.Autenticar(token);
+            (await EnviarAsync(HttpMethod.Post, ruta, new { })).StatusCode.Should().Be(esperado);
+        }
+    }
+
+    [Fact]
     public async Task Elegir_responde_404_409_y_503()
     {
         var confirmada = await Datos.CompletaAsync();

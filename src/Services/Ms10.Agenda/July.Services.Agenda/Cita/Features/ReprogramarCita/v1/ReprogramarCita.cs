@@ -6,6 +6,7 @@ using July.Services.Agenda.Contracts;
 using July.Services.Agenda.Dtos.V1;
 using July.Services.Agenda.Models;
 using July.Services.Shared.Agenda;
+using July.Services.Shared.Enumeraciones;
 
 namespace July.Services.Agenda.Features.ReprogramarCita.V1;
 
@@ -42,6 +43,11 @@ public sealed class ReprogramarCitaManejador(
             if (cita.FechaHora == fecha)
             {
                 return CitaDto.De(cita);
+            }
+
+            if (cita.Estado == EstadoCita.Atendida)
+            {
+                return Errores.CitaAtendida;
             }
 
             var ahora = reloj.GetUtcNow();
