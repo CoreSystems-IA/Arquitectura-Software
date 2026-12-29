@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\src\Services\Ms13.Notificaciones\July.Services.Notificaciones\July.Services.Notificaciones.csproj" />
+    <ProjectReference Include="..\July.Services.Notificaciones.TestShared\July.Services.Notificaciones.TestShared.csproj" />
+  </ItemGroup>
+</Project>

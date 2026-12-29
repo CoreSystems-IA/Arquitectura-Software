@@ -68,6 +68,10 @@
     <Project Path="src/Services/Ms11.Entrega/July.Services.Entrega/July.Services.Entrega.csproj" />
     <Project Path="src/Services/Ms11.Entrega/July.Services.Entrega.Api/July.Services.Entrega.Api.csproj" />
   </Folder>
+  <Folder Name="/src/Services/Ms13.Notificaciones/">
+    <Project Path="src/Services/Ms13.Notificaciones/July.Services.Notificaciones/July.Services.Notificaciones.csproj" />
+    <Project Path="src/Services/Ms13.Notificaciones/July.Services.Notificaciones.Api/July.Services.Notificaciones.Api.csproj" />
+  </Folder>
   <Folder Name="/src/Services/Ms14.Auditoria/">
     <Project Path="src/Services/Ms14.Auditoria/July.Services.Auditoria/July.Services.Auditoria.csproj" />
     <Project Path="src/Services/Ms14.Auditoria/July.Services.Auditoria.Api/July.Services.Auditoria.Api.csproj" />
@@ -159,6 +163,13 @@
     <Project Path="tests/Services/Ms11.Entrega/July.Services.Entrega.IntegrationTests/July.Services.Entrega.IntegrationTests.csproj" />
     <Project Path="tests/Services/Ms11.Entrega/July.Services.Entrega.TestShared/July.Services.Entrega.TestShared.csproj" />
     <Project Path="tests/Services/Ms11.Entrega/July.Services.Entrega.UnitTests/July.Services.Entrega.UnitTests.csproj" />
+  </Folder>
+  <Folder Name="/tests/Services/Ms13.Notificaciones/">
+    <Project Path="tests/Services/Ms13.Notificaciones/July.Services.Notificaciones.DependencyTests/July.Services.Notificaciones.DependencyTests.csproj" />
+    <Project Path="tests/Services/Ms13.Notificaciones/July.Services.Notificaciones.EndToEndTests/July.Services.Notificaciones.EndToEndTests.csproj" />
+    <Project Path="tests/Services/Ms13.Notificaciones/July.Services.Notificaciones.IntegrationTests/July.Services.Notificaciones.IntegrationTests.csproj" />
+    <Project Path="tests/Services/Ms13.Notificaciones/July.Services.Notificaciones.TestShared/July.Services.Notificaciones.TestShared.csproj" />
+    <Project Path="tests/Services/Ms13.Notificaciones/July.Services.Notificaciones.UnitTests/July.Services.Notificaciones.UnitTests.csproj" />
   </Folder>
   <Folder Name="/tests/Services/Ms14.Auditoria/">
     <Project Path="tests/Services/Ms14.Auditoria/July.Services.Auditoria.DependencyTests/July.Services.Auditoria.DependencyTests.csproj" />

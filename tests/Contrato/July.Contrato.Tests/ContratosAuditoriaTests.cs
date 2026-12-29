@@ -5,6 +5,7 @@ using July.Services.Auditoria.Features.RegistrarEvento.V1;
 using July.Services.Catalogo.Features.AplicarTasa.V1;
 using July.Services.Comprension.Features.DetectarIntencion.V1;
 using July.Services.Leads.Features.RegistrarLead.V1;
+using July.Services.Notificaciones.Features.EntregarAviso.V1;
 using July.Services.Prospectos.Features.RegistrarConsentimiento.V1;
 using July.Services.Shared.Agenda;
 using July.Services.Shared.Canales;
@@ -26,6 +27,7 @@ using Agenda = July.Services.Agenda.TestShared;
 using Catalogo = July.Services.Catalogo.TestShared;
 using Comprension = July.Services.Comprension.TestShared;
 using Leads = July.Services.Leads.TestShared;
+using Notificaciones = July.Services.Notificaciones.TestShared;
 using Prospectos = July.Services.Prospectos.TestShared;
 using Simulacion = July.Services.Simulaciones.TestShared;
 using Solicitudes = July.Services.Solicitudes.TestShared;
@@ -291,6 +293,37 @@ public sealed class ContratosAuditoriaTests
     }
 
     /// <summary>MS-14 fija la forma que sabe traducir y el emisor la cumple con lo que publica.</summary>
+    [Fact]
+    public async Task MS13_publica_NotificacionEnviada_como_MS14_la_espera()
+    {
+        var avisos = new Notificaciones.AvisosEnMemoria();
+        var aviso = Notificaciones.Datos.Aviso();
+        avisos.Agregar(aviso);
+        await new EntregarAvisoManejador(
+            avisos,
+            new Notificaciones.ServicioFalso(),
+            avisos,
+            new Notificaciones.RelojFijo(Notificaciones.Datos.Ahora),
+            Options.Create(new July.Services.Notificaciones.Contracts.OpcionesNotificaciones()),
+            NullLogger<EntregarAvisoManejador>.Instance
+        ).HandleAsync(new(aviso.Id), Cancelacion);
+
+        await CumplirAsync(
+            "ms13-notificaciones",
+            avisos.Eventos.Single(),
+            new
+            {
+                id = Id,
+                ocurridoEn = Cuando,
+                idAviso = Id,
+                rolDestino = Match.Type("ASESOR"),
+                idColaboradorDestino = (string?)null,
+                agencia = (string?)null,
+                intentos = Match.Integer(1),
+            }
+        );
+    }
+
     private static async Task CumplirAsync(string proveedor, IntegrationEvent evento, object forma)
     {
         const string Descripcion = "un evento para la bitácora";

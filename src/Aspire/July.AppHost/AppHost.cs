@@ -110,6 +110,13 @@ ms11.WithEnvironment("Cifrado__Llaves__1", llaveCifrado)
     .WithReference(ms06)
     .WithReference(ms07);
 
+// MS-13 recibe los avisos por el broker: no lee de nadie y solo lo llama el panel.
+Servicio(
+    NombresRecursos.Servicios.Ms13Notificaciones,
+    "../../Services/Ms13.Notificaciones/July.Services.Notificaciones.Api",
+    NombresRecursos.Esquemas.Ms13
+);
+
 // MS-14 solo escucha el broker: no lee de nadie y nadie lo llama.
 Servicio(
     NombresRecursos.Servicios.Ms14Auditoria,

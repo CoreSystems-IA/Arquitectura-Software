@@ -92,6 +92,7 @@ internal static class Horarios
             {
                 OcurridoEn = ahora,
                 RolDestino = RolColaborador.Agencia,
+                Agencia = agencia.Codigo,
                 Contenido = string.Create(
                     CultureInfo.InvariantCulture,
                     $"Cita {hecho} en la agencia {agencia.Nombre}: {local:dd/MM/yyyy} a las {local:HH:mm}."

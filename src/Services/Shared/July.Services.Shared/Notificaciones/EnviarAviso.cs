@@ -10,6 +10,9 @@ public sealed record EnviarAviso : IntegrationEvent
 
     public Guid? IdColaboradorDestino { get; init; }
 
+    /// <summary>Solo con el rol AGENCIA: la ve esa agencia. Sin ella, todas.</summary>
+    public string? Agencia { get; init; }
+
     public required string Contenido { get; init; }
 
     public override string ClaveEnrutamiento => "ms13.enviar-aviso";

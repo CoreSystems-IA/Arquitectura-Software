@@ -1,6 +1,6 @@
 # tests/Contrato · pruebas de contrato
 
-> **Estado:** flujos 1 y 2, con todas las llamadas y eventos entre MS-01 y MS-10, y lo que MS-14 lee de cada emisor ([SAD-07, sección 10](../../Documentacion/Complementarios/planes/plan-organizacion-monorepositorio.md#10-plan-de-migración-por-etapas)). Responsable: Arquitectura de software, con Backend.
+> **Estado:** flujos 1 y 2, con todas las llamadas y eventos entre MS-01 y MS-10, lo que MS-14 lee de cada emisor y el aviso que MS-13 recibe ([SAD-07, sección 10](../../Documentacion/Complementarios/planes/plan-organizacion-monorepositorio.md#10-plan-de-migración-por-etapas)). Responsable: Arquitectura de software, con Backend.
 
 `July.Contrato.Tests`: PactNet entre consumidor y proveedor. El consumidor fija el pacto con su cliente o manejador real; el proveedor lo verifica con su API en Kestrel o con el mensaje que su código publica, con la forma del cable (`OutboxMessage.De`). Cada prueba genera su propio pacto en la salida de compilación: no se versionan, no hay Pact Broker y no dependen del orden. La telemetría de Pact queda desactivada desde el propio ejecutable.
 
@@ -40,5 +40,7 @@
 | MS-14 (consume) | MS-08 | `CatalogoPublicado` | `MS08_publica_CatalogoPublicado_como_MS14_lo_espera` |
 | MS-14 (consume) | MS-09 | `PrecalificacionEmitida` | `MS09_publica_PrecalificacionEmitida_como_MS14_la_espera` |
 | MS-14 (consume) | MS-10 | `CitaReservada` | `MS10_publica_CitaReservada_como_MS14_la_espera` |
+| MS-14 (consume) | MS-13 | `NotificacionEnviada` | `MS13_publica_NotificacionEnviada_como_MS14_la_espera` |
+| MS-13 (consume) | MS-02, MS-04, MS-09, MS-10, MS-11 | `EnviarAviso` (MS-10 con su agencia) | `MSnn_publica_EnviarAviso…como_MS13_lo_espera` |
 
-No están las relaciones con servicios que aún no existen: MS-12 (`AsignacionAceptada`), MS-13 (`EnviarAviso`) y los consumidores de los demás eventos; las claves que MS-14 no fija con pacto las cubre su prueba de traducción. Se añaden cuando se construya cada uno.
+No están las relaciones con servicios que aún no existen: MS-12 (`AsignacionAceptada`) y los consumidores de los demás eventos; las claves que MS-14 no fija con pacto las cubre su prueba de traducción. Se añaden cuando se construya cada uno.

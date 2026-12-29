@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Dobles de los puertos de MS-13 y constructores de datos ficticios. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\src\Services\Ms13.Notificaciones\July.Services.Notificaciones\July.Services.Notificaciones.csproj" />
+  </ItemGroup>
+</Project>

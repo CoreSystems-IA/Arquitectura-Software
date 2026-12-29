@@ -36,7 +36,7 @@ public class ManejadoresTests
         _agenda.Eventos.Should().HaveCount(2);
         _agenda.Eventos[0].Should().BeOfType<CitaReservada>().Which.FechaHora.Should().Be(Datos.Horario());
         var aviso = _agenda.Eventos[1].Should().BeOfType<EnviarAviso>().Which;
-        aviso.RolDestino.Should().Be(RolColaborador.Agencia);
+        (aviso.RolDestino, aviso.Agencia).Should().Be((RolColaborador.Agencia, Datos.Agencia));
         aviso.Contenido.Should().Be("Cita reservada en la agencia Matriz Loja: 05/01/2027 a las 10:00.");
     }
 

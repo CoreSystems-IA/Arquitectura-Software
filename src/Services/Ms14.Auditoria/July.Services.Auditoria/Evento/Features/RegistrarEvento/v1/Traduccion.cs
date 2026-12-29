@@ -11,6 +11,7 @@ using July.Services.Shared.Conversaciones;
 using July.Services.Shared.Entrega;
 using July.Services.Shared.Enumeraciones;
 using July.Services.Shared.Leads;
+using July.Services.Shared.Notificaciones;
 using July.Services.Shared.Precalificacion;
 using July.Services.Shared.Prospectos;
 using July.Services.Shared.Simulaciones;
@@ -435,6 +436,8 @@ public static class Traduccion
                 DeLead(e.IdLead, (Conversacion, e.IdConversacion))
             );
         }),
+        [NotificacionEnviada.Clave] = De<NotificacionEnviada>(e => Aviso(e.IdAviso, "ENVIADO")),
+        [NotificacionFallida.Clave] = De<NotificacionFallida>(e => Aviso(e.IdAviso, "FALLIDO")),
     };
 
     /// <summary>Las claves que se saben traducir (o descartar).</summary>
@@ -489,6 +492,10 @@ public static class Traduccion
             );
         return new([Fila("consentimientoAceptado", aceptado ? "true" : "false"), Fila("versionAviso", version)]);
     }
+
+    // Sin vínculos: un aviso no es de un lead.
+    private static Resultado Aviso(Guid idAviso, string estado) =>
+        new([new(Mensaje, idAviso, "estado", estado, "Colaborador.recibir", null, "3.2.1.2", TipoAgente.July)]);
 
     private static Resultado DeCita(
         Guid cita,

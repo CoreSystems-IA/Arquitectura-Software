@@ -7,7 +7,7 @@ El Personal de agencia publica sus horarios; MS-02 los consulta y reserva, repro
 | Campo | Valor |
 |---|---|
 | Esquema de Oracle | `ms10`: `AGENCIA`, `HORARIO_AGENCIA`, `CITA`, `OUTBOX`, `INBOX` |
-| Eventos | `CitaReservada`, `CitaReprogramada`, `CitaConfirmada` (`ms10.cita-…`) y `EnviarAviso` al rol AGENCIA al reservar y reprogramar |
+| Eventos | `CitaReservada`, `CitaReprogramada`, `CitaConfirmada` (`ms10.cita-…`) y `EnviarAviso` al rol AGENCIA, con el código de la agencia, al reservar y reprogramar |
 | Contratos | [openapi](../../Contracts/openapi/ms10-agenda/openapi.yaml), [asyncapi](../../Contracts/asyncapi/ms10-agenda/asyncapi.yaml) |
 | Desplegable | imagen `ms10-agenda`, host `July.Services.Agenda.Api` |
 | Responsable | Backend |

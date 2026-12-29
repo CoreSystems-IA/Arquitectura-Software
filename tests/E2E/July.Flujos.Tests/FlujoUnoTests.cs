@@ -11,6 +11,7 @@ using July.Services.Shared.Asignacion;
 using July.Services.Shared.Enumeraciones;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using StackExchange.Redis;
 using Tests.Shared.Seguridad;
 
 namespace July.Flujos.Tests;
@@ -112,6 +113,33 @@ public sealed partial class FlujoUnoTests(Plataforma plataforma)
         {
             donde.Should().NotContain("987654321").And.NotContain(codificado);
         }
+    }
+
+    [Fact]
+    public async Task Si_MS01_cierra_por_un_fallo_suyo_el_widget_retoma_sin_perder_ni_repetir()
+    {
+        await using var widget = await Widget.AbrirAsync(plataforma, "https://coop.july.prueba");
+        await widget.DecirAsync("Hola", Bienvenida);
+        var redis = plataforma.Canales.Services.GetRequiredService<IConnectionMultiplexer>().GetDatabase();
+        RedisKey salida = "ms01:salida:" + Convert.ToHexStringLower(widget.HuellaSesion);
+        RedisKey aparte = salida.Append(":aparte");
+        var cortes = Cortes();
+        var espera = widget.EsperarAsync(Menu);
+
+        // Con la salida convertida en texto, la lectura de MS-01 falla y cierra con InternalServerError.
+        await redis.KeyRenameAsync(salida, aparte);
+        await redis.StringSetAsync(salida, "rota");
+        await Plataforma.EsperarAsync(() => Cortes() > cortes, "MS-01 no cortó la entrega");
+        await redis.KeyRenameAsync(aparte, salida);
+        await widget.EscribirAsync("Acepto");
+        await espera;
+
+        widget.Reconexiones.Should().BePositive();
+        var guardadas = (await redis.StreamRangeAsync(salida)).Select(e => e.Id.ToString());
+        widget.Entradas.Should().Equal(guardadas.Take(widget.Entradas.Count));
+
+        int Cortes() =>
+            plataforma.Registros.Lineas.Count(l => l.Contains("Se cortó la entrega web", StringComparison.Ordinal));
     }
 
     [Fact]

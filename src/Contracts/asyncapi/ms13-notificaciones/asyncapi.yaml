@@ -1,9 +1,9 @@
-# PROPUESTA para Arquitectura (SCRUM-28): comando que MS-13 (aún sin construir) recibirá de otros servicios.
-# Se indica rolDestino o idColaboradorDestino. contenido nunca lleva datos personales.
+# Propuesta para Arquitectura (SCRUM-28). Comando que MS-13 recibe y eventos que publica.
+# Se indica exactamente uno de rolDestino o idColaboradorDestino. contenido nunca lleva datos personales.
 asyncapi: 3.0.0
 info:
-  title: July · comandos hacia MS-13 Notificaciones
-  version: 1.0.0
+  title: July · MS-13 Notificaciones
+  version: 1.1.0
 defaultContentType: application/json
 channels:
   EnviarAviso:
@@ -20,10 +20,55 @@ channels:
               properties:
                 rolDestino: { type: [string, 'null'], enum: [MARKETING, ADMINISTRADOR, PRODUCTOS_CREDITO, COMITE_CREDITO, JEFE_COMERCIAL, AGENCIA, PROTECCION_DATOS, ASESOR, null] }
                 idColaboradorDestino: { type: [string, 'null'], format: uuid }
+                agencia: { type: [string, 'null'], maxLength: 10, description: Solo con el rol AGENCIA; sin ella lo ven todas }
                 contenido: { type: string }
+  NotificacionEnviada:
+    address: ms13.notificacion-enviada
+    messages:
+      NotificacionEnviada:
+        traits:
+          - $ref: '../comun/evento.yaml#/components/messageTraits/EventoJuly'
+        payload:
+          allOf:
+            - $ref: '../comun/evento.yaml#/components/schemas/EventoBase'
+            - type: object
+              required: [idAviso, intentos]
+              properties:
+                idAviso: { type: string, format: uuid }
+                rolDestino: { type: [string, 'null'] }
+                idColaboradorDestino: { type: [string, 'null'], format: uuid }
+                agencia: { type: [string, 'null'] }
+                intentos: { type: integer, minimum: 1 }
+  NotificacionFallida:
+    address: ms13.notificacion-fallida
+    messages:
+      NotificacionFallida:
+        traits:
+          - $ref: '../comun/evento.yaml#/components/messageTraits/EventoJuly'
+        payload:
+          allOf:
+            - $ref: '../comun/evento.yaml#/components/schemas/EventoBase'
+            - type: object
+              required: [idAviso, intentos]
+              properties:
+                idAviso: { type: string, format: uuid }
+                rolDestino: { type: [string, 'null'] }
+                idColaboradorDestino: { type: [string, 'null'], format: uuid }
+                agencia: { type: [string, 'null'] }
+                intentos: { type: integer, minimum: 1 }
 operations:
   recibirEnviarAviso:
     action: receive
     channel: { $ref: '#/channels/EnviarAviso' }
+    traits:
+      - $ref: '../comun/evento.yaml#/components/operationTraits/ExchangeJuly'
+  publicarNotificacionEnviada:
+    action: send
+    channel: { $ref: '#/channels/NotificacionEnviada' }
+    traits:
+      - $ref: '../comun/evento.yaml#/components/operationTraits/ExchangeJuly'
+  publicarNotificacionFallida:
+    action: send
+    channel: { $ref: '#/channels/NotificacionFallida' }
     traits:
       - $ref: '../comun/evento.yaml#/components/operationTraits/ExchangeJuly'

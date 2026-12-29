@@ -88,6 +88,8 @@ public static class Datos
             new ValorPublicado(Guid.NewGuid(), "tasaMicro", "15.60", "v2", Guid.NewGuid(), Guid.NewGuid()),
             new CatalogoPublicado("MICRO", Guid.NewGuid(), "v2", 0.156m),
             new EnviarAviso { RolDestino = RolColaborador.Asesor, Contenido = Contenido },
+            new NotificacionEnviada(Guid.NewGuid(), RolColaborador.Asesor, null, null, 1),
+            new NotificacionFallida(Guid.NewGuid(), null, asesor, null, 5),
         ];
     }
 
