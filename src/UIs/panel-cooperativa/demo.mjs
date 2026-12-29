@@ -3,13 +3,20 @@ import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 import { names, allowed } from './src/access.ts'
-import { inbox, manage } from './leads.mjs'
+import { inbox, manage, agenda, leads, update } from './leads.mjs'
 const sessions = new Map()
 const origin = 'http://127.0.0.1:4218'
 export function execute(user,page,action,data){
   if(!user || !allowed(user.role,page)) throw Error('Acceso denegado')
   if(page==='Bandeja' && action==='read') return inbox(user)
   if(page==='Bandeja') return manage(user,action,data)
+  if(page==='Agenda'){
+    if(action==='read') return agenda()
+    const lead=leads.find(l=>l.id===data.id && l.stage!=='Cerrado')
+    if(!lead || !['confirm','reschedule'].includes(action)) throw Error('Cita no disponible.')
+    update(lead,action,data)
+    return agenda()
+  }
   if(action==='read') return {}
   throw Error('Operación no disponible')
 }

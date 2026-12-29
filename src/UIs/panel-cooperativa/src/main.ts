@@ -1,11 +1,12 @@
 import { Component, signal, HostListener } from '@angular/core'
 import { bootstrapApplication } from '@angular/platform-browser'
 import { FormsModule } from '@angular/forms'
+import { NgTemplateOutlet } from '@angular/common'
 import { A11yModule } from '@angular/cdk/a11y'
 import { UserManager, InMemoryWebStorage, WebStorageStateStore } from 'oidc-client-ts'
 import { names, sections, allowed } from './access'
 
-@Component({selector:'july-panel',imports:[FormsModule,A11yModule],templateUrl:'./panel.html'})
+@Component({selector:'july-panel',imports:[FormsModule,A11yModule,NgTemplateOutlet],templateUrl:'./panel.html'})
 class Panel {
   names=names
   roles=Object.keys(names)
@@ -81,6 +82,14 @@ class Panel {
   view=signal<any>({})
   selected=''
   drafts:Record<string,string>={}
+  fields:Record<string,string>={}
+  async follow(id:string,action:string){
+    const key=id+action
+    const time=Date.parse(this.fields[key+'date']+'-05:00')
+    if(await this.run(action,{id,time,text:this.fields[key]})){
+      this.fields[key]='';this.fields[key+'date']=''
+    }
+  }
   async reply(id:string){
     if(await this.run('reply',{id,text:this.drafts[id]})) this.drafts[id]=''
   }

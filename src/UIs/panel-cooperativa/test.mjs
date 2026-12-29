@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {sections,allowed} from './src/access.ts'
 import {execute} from './demo.mjs'
+import {crm} from './leads.mjs'
 const advisor={role:'ASESOR',id:'ASESOR-demo'}
 const act=(action,data)=>execute(advisor,'Bandeja',action,data)
 test('historial mixto, asignación exclusiva y silencio de July tras la toma',()=>{
@@ -36,4 +37,20 @@ test('ocho roles y restricciones de lectura del BFF de pruebas',()=>{
   }
   assert.throws(()=>execute(null,'Bandeja','read',{}))
   assert.throws(()=>execute({role:'ASESOR'},'Tablero','read',{}))
+})
+test('seguimiento, cita, recordatorio y cierre con motivo en CRM',()=>{
+  const id='OP-204', time=Date.now()+1000000
+  assert.throws(()=>act('reschedule',{id,time:1}))
+  act('confirm',{id})
+  assert.equal(crm.get(id).confirmed,true)
+  act('reschedule',{id,time})
+  assert.equal(crm.get(id).confirmed,false)
+  assert.equal(crm.get(id).appointment,time)
+  const item=act('remind',{id,time,text:'Llamar'}).leads.find(l=>l.id===id)
+  assert.equal(item.reminders.length,1)
+  assert.throws(()=>act('close',{id,text:'  '}))
+  act('close',{id,text:'Desistimiento'})
+  assert.equal(crm.get(id).stage,'Cerrado')
+  assert.equal(crm.get(id).reason,'Desistimiento')
+  assert.throws(()=>act('take',{id}))
 })

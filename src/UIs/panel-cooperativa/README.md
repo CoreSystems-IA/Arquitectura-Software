@@ -1,5 +1,7 @@
 # July · Panel de la cooperativa
 
+SCRUM-77. Abrir Seguimiento y cita en la ficha del asesor. Los horarios son de Ecuador continental. Agencia solo ve códigos y horarios. El CRM local es una réplica en memoria, sin envíos externos. Se registran recordatorios, sin notificaciones reales.
+
 SCRUM-76. Abrir la vista del prospecto y simular mensajes antes y después de tomar una conversación. La demo emula MS-02 en memoria. Falta el canal de entrega de WhatsApp y del widget por el BFF.
 
 SCRUM-75. Asesor comercial muestra las oportunidades asignadas con prioridad, vencimiento (hora continental de Ecuador), origen de datos, historial y estado CRM. Buscar por nombre, línea o código. El servidor filtra por identidad antes de responder.

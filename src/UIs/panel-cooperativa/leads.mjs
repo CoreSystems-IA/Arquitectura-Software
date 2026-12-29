@@ -10,8 +10,9 @@ export const leads=[
   id:'OP-'+(201+i),owner:i<4?'ASESOR-demo':'otro',name,line,amount,rank,
   priority:['Caliente','Tibio','Frío'][rank],due:now+minutes*60000,crm,
   phone:'09 •••• '+(1200+i),income:1200+i*250,stage:['Asignado','Asignado','Asignado','Contactado','Seguimiento','Cerrado'][i],
-  history:['Solicitud recibida desde July','Asignación comercial realizada']
-  ,human:false,messages:[
+  history:['Solicitud recibida desde July','Asignación comercial realizada'],
+  appointment:now+(24+i)*3600000,confirmed:false,reminders:[],
+  human:false,messages:[
     {channel:'Widget',from:'Prospecto',text:'Quiero conocer los requisitos de '+line+'.'},
     {channel:'Widget',from:'July',text:'Puedo ayudarte con la simulación.'},
     {channel:'WhatsApp',from:'Prospecto',text:'Ya revisé las cuotas. ¿Puedo hablar con un asesor?'}
@@ -19,6 +20,37 @@ export const leads=[
 }))
 export function inbox(user){
   return {leads:leads.filter(l=>l.owner===user.id).sort((a,b)=>a.rank-b.rank||a.due-b.due)}
+}
+export const crm=new Map()
+export function sync(l){
+  crm.set(l.id,{stage:l.stage,reason:l.reason,appointment:l.appointment,confirmed:l.confirmed})
+  l.crm='Sincronizado'
+  l.crmStage=l.stage
+}
+export function agenda(){
+  return {rows:leads.filter(l=>l.stage!=='Cerrado').map(({id,appointment,confirmed})=>({id,appointment,confirmed}))}
+}
+export function update(lead,action,data){
+  const time=Number(data.time)
+  const text=String(data.text??'').trim()
+  if(action==='confirm' && !lead.confirmed && lead.appointment>Date.now()){
+    lead.confirmed=true
+    lead.history.push('Cita confirmada')
+  }else if(action==='reschedule' && Number.isFinite(time) && time>Date.now() && time<8640000000000000){
+    if(leads.some(l=>l.stage!=='Cerrado' && l.appointment===time)) throw Error('Horario ocupado.')
+    lead.appointment=time
+    lead.confirmed=false
+    lead.history.push('Cita reprogramada')
+  }else if(action==='remind' && Number.isFinite(time) && time>Date.now() && time<8640000000000000 && text && text.length<=200){
+    lead.reminders.push({time,text})
+    lead.history.push('Recordatorio añadido')
+  }else if(action==='close' && text && text.length<=200){
+    lead.reason=text
+    lead.stage='Cerrado'
+    lead.history.push('Cierre · '+text)
+  }else throw Error('Revisa el motivo, el estado y la fecha futura.')
+  if(action!=='close') lead.stage='Seguimiento'
+  sync(lead)
 }
 export function manage(user,action,data){
   const lead=leads.find(l=>l.id===data.id && l.owner===user.id)
@@ -28,6 +60,7 @@ export function manage(user,action,data){
   if(action==='take' && !lead.human){
     lead.human=true
     lead.stage='Contactado'
+    sync(lead)
     lead.history.push('Conversación tomada por el asesor comercial')
     post('Sistema','Ahora te atiende una persona del equipo comercial. July está en pausa.')
   }else if(action==='reply' && lead.human && text && text.length<=1000){
@@ -35,6 +68,6 @@ export function manage(user,action,data){
   }else if(action==='incoming' && text && text.length<=1000){
     post('Prospecto',text)
     if(!lead.human) post('July','Recibí tu consulta. Te ayudaré a contactar al equipo.')
-  }else throw Error('Acción no disponible para esta conversación.')
+  }else update(lead,action,data)
   return inbox(user)
 }

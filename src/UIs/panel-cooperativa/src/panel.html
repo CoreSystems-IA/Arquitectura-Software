@@ -19,7 +19,19 @@
   <main><div class="row"><h1>{{page()}}</h1><button class="outline" [disabled]="busy()" (click)="run()">Actualizar</button></div>
     @if(error()){<p role="alert">{{error()}}</p>}
     @if(busy()){<div role="status">Procesando…</div>}
+    <ng-template #appointment let-l>
+      <p>{{date(l.appointment)}} · Ecuador continental</p>
+      <b>{{l.confirmed?'Confirmada':'Pendiente de confirmar'}}</b>
+      @if(!l.confirmed){<button [disabled]="busy()" (click)="follow(l.id,'confirm')">Confirmar cita</button>}
+      <label>Nuevo horario<input type="datetime-local" [(ngModel)]="fields[l.id+'rescheduledate']"></label>
+      <button class="outline" [disabled]="busy() || !fields[l.id+'rescheduledate']" (click)="follow(l.id,'reschedule')">Reprogramar cita</button>
+    </ng-template>
     @switch(page()){
+      @case('Agenda'){
+        <div class="grid">@for(l of view().rows;track l.id){
+          <section><h2>{{l.id}}</h2><ng-container *ngTemplateOutlet="appointment; context:{$implicit:l}"/></section>
+        }</div>
+      }
       @case('Bandeja'){
         <div class="split">
           <section class="inbox">
@@ -44,6 +56,20 @@
               </div>
               <h3>Historial</h3>
               <ol>@for(event of l.history;track $index){<li>{{event}}</li>}</ol>
+              @if(l.crmStage){<small>Estado en CRM · {{l.crmStage}}</small>}
+              @if(l.stage!=='Cerrado'){
+                <details><summary>Seguimiento y cita</summary>
+                  <ng-container *ngTemplateOutlet="appointment; context:{$implicit:l}"/>
+                  <h3>Recordatorios</h3>
+                  @for(r of l.reminders;track $index){<p>{{date(r.time)}} · {{r.text}}</p>}
+                  <label>Fecha y hora de Ecuador<input type="datetime-local" [(ngModel)]="fields[l.id+'reminddate']"></label>
+                  <label>Nota<input maxlength="200" [(ngModel)]="fields[l.id+'remind']"></label>
+                  <button [disabled]="busy() || !fields[l.id+'reminddate'] || !fields[l.id+'remind']?.trim()" (click)="follow(l.id,'remind')">Guardar recordatorio</button>
+                  <h3>Cierre de oportunidad</h3>
+                  <label>Motivo del cierre<input maxlength="200" [(ngModel)]="fields[l.id+'close']"></label>
+                  <button [disabled]="busy() || !fields[l.id+'close']?.trim()" (click)="follow(l.id,'close')">Cerrar oportunidad</button>
+                </details>
+              }
               <div class="row"><h3>Conversación</h3><b class="green">{{l.human?'Asesor activo · July en pausa':'July activa'}}</b></div>
               <div role="log" aria-label="Historial de conversación">
                 @for(m of l.messages;track $index){
