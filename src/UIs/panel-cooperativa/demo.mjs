@@ -3,12 +3,13 @@ import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 import { names, allowed } from './src/access.ts'
-import { inbox } from './leads.mjs'
+import { inbox, manage } from './leads.mjs'
 const sessions = new Map()
 const origin = 'http://127.0.0.1:4218'
 export function execute(user,page,action,data){
   if(!user || !allowed(user.role,page)) throw Error('Acceso denegado')
   if(page==='Bandeja' && action==='read') return inbox(user)
+  if(page==='Bandeja') return manage(user,action,data)
   if(action==='read') return {}
   throw Error('Operación no disponible')
 }

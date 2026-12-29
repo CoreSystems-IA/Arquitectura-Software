@@ -80,6 +80,10 @@ class Panel {
   }
   view=signal<any>({})
   selected=''
+  drafts:Record<string,string>={}
+  async reply(id:string){
+    if(await this.run('reply',{id,text:this.drafts[id]})) this.drafts[id]=''
+  }
   sort='priority'
   filter=''
   get list(){

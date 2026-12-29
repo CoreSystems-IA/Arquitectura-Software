@@ -40,6 +40,12 @@ header button,.outline{background:white;color:#004e86;border-color:#b4cadb}
 .item b{float:right}.item small{display:block;font-weight:400;margin-top:5px}
 .inbox input{margin-bottom:12px}
 ol{padding-left:22px;color:#55677a}
+.bubble{width:fit-content;max-width:85%;margin:8px 0;padding:10px 14px;background:#f0f3f6;border-radius:12px 12px 12px 2px}
+.bubble small{display:block;font-size:13px;margin-bottom:4px}
+.mine{margin-left:auto;background:#e6f3fc;border-radius:12px 12px 2px 12px}
+details{padding:14px 0;margin-top:16px;border-top:1px solid #d5e0e8}
+summary{cursor:pointer;color:#004e86;font-weight:650;margin-bottom:12px}
+textarea{resize:vertical;min-height:88px}
 li{padding-bottom:7px}
 @media(max-width:800px){.split{grid-template-columns:1fr}.inbox{max-height:320px;overflow:auto}}
 b{display:inline-block;font-size:13px;background:#e6eff4;color:#004e86;padding:4px 10px;border-radius:20px}

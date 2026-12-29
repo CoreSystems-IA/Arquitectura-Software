@@ -44,6 +44,29 @@
               </div>
               <h3>Historial</h3>
               <ol>@for(event of l.history;track $index){<li>{{event}}</li>}</ol>
+              <div class="row"><h3>Conversación</h3><b class="green">{{l.human?'Asesor activo · July en pausa':'July activa'}}</b></div>
+              <div role="log" aria-label="Historial de conversación">
+                @for(m of l.messages;track $index){
+                  <div class="bubble" [class.mine]="m.from!=='Prospecto'"><small>{{m.channel}} · {{m.from}}</small>{{m.text}}</div>
+                }
+              </div>
+              @if(l.stage!=='Cerrado'){
+                @if(!l.human){
+                  <button [disabled]="busy()" (click)="run('take',{id:l.id})">Tomar conversación</button>
+                }@else{
+                  <form (ngSubmit)="reply(l.id)">
+                    <label>Respuesta del asesor<textarea name="reply" maxlength="1000" [(ngModel)]="drafts[l.id]"></textarea></label>
+                    <button [disabled]="busy() || !drafts[l.id]?.trim()">Enviar respuesta</button>
+                  </form>
+                }
+                @if(demo()){
+                  <details><summary>Vista del prospecto · Demo</summary>
+                    <strong>{{l.human?'Te atiende un asesor':'Te atiende July'}}</strong>
+                    @for(m of l.messages;track $index){<p>{{m.from}} · {{m.text}}</p>}
+                    <button class="outline" [disabled]="busy()" (click)="run('incoming',{id:l.id,text:'¿Sigues ahí?'})">Simular mensaje entrante</button>
+                  </details>
+                }
+              }
             </section>
           }
         </div>
