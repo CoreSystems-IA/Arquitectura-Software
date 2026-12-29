@@ -43,6 +43,7 @@ public sealed class ConversacionIntegracionTests(OracleFixture oracle, RabbitMqF
 {
     private const string ColaEntrada = "ms02-conversacion.ms01.mensaje-recibido";
     private const string Numero = "PJL-ABCD2345";
+    private const string NoPude = "No pude completar tu pedido. Escríbeme de nuevo tu último mensaje en unos minutos.";
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private static readonly string[] ColasDePrueba = ["fallidos", "prueba.salida", "prueba.eventos"];
     private static string? _cadena;
@@ -491,6 +492,77 @@ public sealed class ConversacionIntegracionTests(OracleFixture oracle, RabbitMqF
     }
 
     [Fact]
+    public async Task Si_MS06_no_responde_al_confirmar_July_lo_dice_y_al_repetir_se_completa()
+    {
+        await PublicarGuionAsync();
+        var entrada = await HastaElResumenAsync();
+        var altas = _http.Peticiones.Count(p => p.Ruta == "/v1/leads");
+        _http.Caida = "/confirmacion";
+        var confirmar = entrada("Todo está correcto");
+
+        await PublicarEventoAsync(confirmar);
+        var aviso = await SalidaAsync();
+        await EsperarAsync(async () => await RecibirAsync("fallidos") is not null);
+        // La misma entrega otra vez: vuelve a fallidos sin otro aviso.
+        await PublicarEventoAsync(confirmar);
+        await EsperarAsync(async () => await RecibirAsync("fallidos") is not null);
+        (await RecibirAsync("prueba.salida")).Should().BeNull();
+        aviso.Contenido.Should().Be(NoPude);
+        aviso.Opciones.Should().Equal("Todo está correcto", "Corregir un dato");
+
+        _http.Caida = null;
+        await PublicarEventoAsync(entrada("Todo está correcto"));
+
+        (await SalidaAsync()).Opciones.Should().Equal("Simular mi crédito");
+        (await RecibirAsync("fallidos")).Should().BeNull();
+        // Repetir no vuelve a registrar el lead ni a iniciar la solicitud.
+        _http.Peticiones.Count(p => p.Ruta == "/v1/leads").Should().Be(altas);
+        _http.Peticiones.Where(p => p.Ruta == "/v1/solicitudes").Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task Si_MS04_no_registra_el_retiro_July_no_lo_da_por_hecho_y_al_repetir_queda()
+    {
+        await PublicarGuionAsync();
+        var telefono = "09" + Random.Shared.Next(10_000_000, 99_999_999);
+        MensajeRecibido Entrada(string texto) =>
+            Datos.Recibido(texto) with
+            {
+                TelefonoCifrado = Datos.TelefonoCifrado(telefono),
+            };
+        await PublicarEventoAsync(Entrada("hola"));
+        await SalidaAsync();
+        await PublicarEventoAsync(Entrada("Acepto"));
+        await SalidaAsync();
+        _http.Caida = "/consentimiento";
+
+        await PublicarEventoAsync(Entrada("quiero retirar mi consentimiento"));
+        var aviso = await SalidaAsync();
+        await EsperarAsync(async () => await RecibirAsync("fallidos") is not null);
+        aviso.Contenido.Should().Be(NoPude);
+
+        _http.Caida = null;
+        await PublicarEventoAsync(Entrada("quiero retirar mi consentimiento"));
+
+        (await SalidaAsync()).Contenido.Should().StartWith("Registré el retiro");
+    }
+
+    [Fact]
+    public async Task Sin_MS04_en_el_primer_mensaje_July_responde_sin_crear_la_conversacion()
+    {
+        await PublicarGuionAsync();
+        var telefono = "09" + Random.Shared.Next(10_000_000, 99_999_999);
+        var saludo = Datos.Recibido("hola") with { TelefonoCifrado = Datos.TelefonoCifrado(telefono) };
+        _http.Caida = "/v1/prospectos";
+
+        await PublicarEventoAsync(saludo);
+
+        (await SalidaAsync()).Contenido.Should().Be(NoPude);
+        await EsperarAsync(async () => await RecibirAsync("fallidos") is not null);
+        (await ExisteAsync(saludo.IdExterno)).Should().BeFalse();
+    }
+
+    [Fact]
     public async Task Dos_aceptaciones_simultaneas_deja_ganar_a_una_sola()
     {
         var c = await SembrarAsync(Pasos.Derivada);
@@ -783,6 +855,42 @@ public sealed class ConversacionIntegracionTests(OracleFixture oracle, RabbitMqF
         (await comando.ExecuteNonQueryAsync(Cancelacion)).Should().Be(1);
     }
 
+    /// <summary>La captura del flujo 2 hasta el resumen; devuelve cómo armar los mensajes siguientes.</summary>
+    private async Task<Func<string, MensajeRecibido>> HastaElResumenAsync()
+    {
+        var telefono = "09" + Random.Shared.Next(10_000_000, 99_999_999);
+        MensajeRecibido Entrada(string texto) =>
+            Datos.Recibido(texto) with
+            {
+                TelefonoCifrado = Datos.TelefonoCifrado(telefono),
+            };
+        foreach (
+            var texto in new[]
+            {
+                "hola",
+                "Acepto",
+                "un préstamo",
+                "Microcrédito",
+                "Iniciar mi solicitud",
+                "5000",
+                "24",
+                "mercadería",
+                "Ana Prueba",
+                "1710034065",
+                "ana@prueba.ec",
+                telefono,
+                "1400",
+                "tienda",
+            }
+        )
+        {
+            await PublicarEventoAsync(Entrada(texto));
+            await SalidaAsync();
+        }
+
+        return Entrada;
+    }
+
     private Task<bool> PublicarRetomaAsync() =>
         PublicarAsync(
             Datos.Plantilla(TipoPlantilla.Retoma, "Sigamos, {nombre}. ¿Seguimos?", opciones: "Sí, continuar")
@@ -1060,6 +1168,9 @@ public sealed class ConversacionIntegracionTests(OracleFixture oracle, RabbitMqF
 
         public int FallosDeResumen { get; set; }
 
+        /// <summary>Sufijo de la ruta que responde 409 mientras esté puesto.</summary>
+        public string? Caida { get; set; }
+
         public HttpMessageHandler Nuevo() => new Manejador(this);
 
         /// <summary>Como MS-04: el mismo teléfono es el mismo prospecto.</summary>
@@ -1138,6 +1249,11 @@ public sealed class ConversacionIntegracionTests(OracleFixture oracle, RabbitMqF
                 {
                     // 409: no lo reintenta la resiliencia HTTP, sino el consumidor.
                     servicios.FallosDeResumen--;
+                    return new(HttpStatusCode.Conflict);
+                }
+
+                if (servicios.Caida is { } caida && ruta.EndsWith(caida, StringComparison.Ordinal))
+                {
                     return new(HttpStatusCode.Conflict);
                 }
 

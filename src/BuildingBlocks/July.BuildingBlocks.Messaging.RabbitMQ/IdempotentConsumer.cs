@@ -42,6 +42,17 @@ public abstract class IdempotentConsumer<TEvento, TContexto>(
     );
 
     /// <summary>
+    /// Se llama al agotar los intentos, en un alcance nuevo y antes de mandar el mensaje a fallidos; la clase base
+    /// guarda lo que deje en el contexto. No marca el inbox del evento: se puede volver a procesar.
+    /// </summary>
+    protected virtual Task AlAgotarAsync(
+        TEvento evento,
+        TContexto contexto,
+        IServiceProvider servicios,
+        CancellationToken cancelacion
+    ) => Task.CompletedTask;
+
+    /// <summary>
     /// Arma el evento desde la entrega; lo que lance manda el mensaje a fallidos sin reintentar. Se sustituye
     /// cuando hace falta la clave o el JSON sin tipo.
     /// </summary>
@@ -164,12 +175,28 @@ public abstract class IdempotentConsumer<TEvento, TContexto>(
                 if (intento == Intentos)
                 {
                     Registros.FalloConsumo(registro, Consumidor, id, ex);
+                    await AgotarAsync(evento, id, cancelacion).ConfigureAwait(false);
                     return false;
                 }
 
                 Registros.ReintentoConsumo(registro, Consumidor, intento, id, ex);
                 await Task.Delay(opciones.Value.EsperaReintento * intento, cancelacion).ConfigureAwait(false);
             }
+        }
+    }
+
+    private async Task AgotarAsync(TEvento evento, string? id, CancellationToken cancelacion)
+    {
+        try
+        {
+            await using var alcance = alcances.CreateAsyncScope();
+            var contexto = alcance.ServiceProvider.GetRequiredService<TContexto>();
+            await AlAgotarAsync(evento, contexto, alcance.ServiceProvider, cancelacion).ConfigureAwait(false);
+            await contexto.SaveChangesAsync(cancelacion).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (!cancelacion.IsCancellationRequested)
+        {
+            Registros.FalloConsumo(registro, Consumidor, id, ex);
         }
     }
 }

@@ -138,6 +138,31 @@ public sealed class MensajeriaTests(OracleFixture oracle, RabbitMqFixture rabbit
     }
 
     [Fact]
+    public async Task Al_agotar_los_intentos_se_avisa_una_vez_y_lo_que_publica_se_guarda()
+    {
+        var evento = new EventoPrueba("falla avisando");
+
+        await PublicarAsync(evento);
+
+        await EsperarFallidoAsync(evento.Id.ToString());
+        await EsperarAsync(() => Task.FromResult(_recibidos.Contains("aviso de falla avisando")));
+        _intentos.Count(t => t == "agotado: falla avisando").Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Si_el_aviso_falla_se_registra_y_el_mensaje_va_igual_a_fallidos()
+    {
+        var evento = new EventoPrueba("falla hasta el aviso");
+
+        await PublicarAsync(evento);
+
+        await EsperarFallidoAsync(evento.Id.ToString());
+        _intentos.Should().Contain("agotado: falla hasta el aviso");
+        // Uno por el consumo y otro por el aviso, además de los dos reintentos.
+        _registro.Count(m => m.Contains(evento.Id.ToString(), StringComparison.Ordinal)).Should().Be(4);
+    }
+
+    [Fact]
     public async Task Un_fallo_pasajero_se_recupera_al_segundo_intento_y_se_procesa_una_vez()
     {
         var evento = new EventoPrueba("pasajero");
@@ -170,6 +195,7 @@ public sealed class MensajeriaTests(OracleFixture oracle, RabbitMqFixture rabbit
         );
 
         await EsperarFallidoAsync(id);
+        // Ni se procesa ni se llama a AlAgotarAsync.
         _intentos.Should().BeEmpty();
         _registro.Count(m => m.Contains(id, StringComparison.Ordinal)).Should().Be(1);
     }
@@ -442,7 +468,7 @@ public sealed class MensajeriaTests(OracleFixture oracle, RabbitMqFixture rabbit
         {
             testigos.Intentos.Enqueue(evento.Texto);
             if (
-                evento.Texto == "falla"
+                evento.Texto.StartsWith("falla", StringComparison.Ordinal)
                 || (evento.Texto == "pasajero" && testigos.Intentos.Count(t => t == "pasajero") == 1)
             )
             {
@@ -451,6 +477,27 @@ public sealed class MensajeriaTests(OracleFixture oracle, RabbitMqFixture rabbit
 
             testigos.Recibidos.Enqueue(evento.Texto);
             return Task.CompletedTask;
+        }
+
+        protected override async Task AlAgotarAsync(
+            EventoPrueba evento,
+            ContextoPrueba contexto,
+            IServiceProvider servicios,
+            CancellationToken cancelacion
+        )
+        {
+            testigos.Intentos.Enqueue($"agotado: {evento.Texto}");
+            if (evento.Texto == "falla hasta el aviso")
+            {
+                throw new InvalidOperationException("Fallo del aviso.");
+            }
+
+            if (evento.Texto == "falla avisando")
+            {
+                await servicios
+                    .GetRequiredService<IEventPublisher>()
+                    .PublishAsync(new EventoPrueba($"aviso de {evento.Texto}"), cancelacion);
+            }
         }
     }
 

@@ -120,6 +120,7 @@ public static class ConversacionExtensions
         servicios.AddScoped<FlujoDosSimulacion>();
         servicios.AddScoped<FlujoDosCierre>();
         servicios.AddScoped<ICommandHandler<AtenderMensajeComando, bool>, AtenderMensajeManejador>();
+        servicios.AddScoped<ICommandHandler<AvisarFalloComando, bool>, AvisarFalloManejador>();
         servicios.AddScoped<ICommandHandler<AbandonarConversacionComando, bool>, AbandonarConversacionManejador>();
         servicios.AddScoped<ICommandHandler<TraspasarLeadComando, bool>, TraspasarLeadManejador>();
         servicios.AddScoped<ICommandHandler<EnviarPlantillaCitaComando, bool>, EnviarPlantillaCitaManejador>();

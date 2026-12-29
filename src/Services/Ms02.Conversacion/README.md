@@ -37,6 +37,8 @@ Publica `ConversacionIniciada`, `ConversacionDerivada`, `ConversacionAbandonada`
 
 **Recordatorio y reactivación (flujo 3):** envía la plantilla `RECORDATORIO` o `REACTIVACION` publicada (variables `nombre`, `fechaCita`, `agencia`, `documentos`) como PLANTILLA, sin cambiar DERIVADA; la conversación la da el `GET /v1/leads/{id}` de MS-05. Sin consentimiento, con la conversación CERRADA o la cita pasada no envía nada; sin plantilla avisa al ADMINISTRADOR. Las respuestas «confirmo» o «cambiar la cita» son de SCRUM-46: hoy van al asesor.
 
+**Mensaje que no se pudo atender:** si `ms01.mensaje-recibido` agota los intentos (un servicio no responde), July responde «No pude completar tu pedido. Escríbeme de nuevo tu último mensaje en unos minutos.» con las opciones que ya ofrecía, una vez por mensaje, sin cambiar paso ni estado y sin registrar el mensaje; este va igual a fallidos. Nada si la conversación está DERIVADA. Sin conversación abierta, o sin MS-04 para saber cuál es (WhatsApp), responde sin crearla ni guardar nada más: en ese último caso también puede llegar a una conversación DERIVADA.
+
 Si MS-08 falla o no publica líneas, July dice que no puede mostrarlas y ofrece el menú vigente (con el asesor), conservando la necesidad. `POST /v1/plantillas` con un token cuyo `sub` no identifica a un colaborador responde 403 `MS02.SIN_COLABORADOR` sin guardar.
 
 ## Parámetros (SCRUM-94, CU-08 flujo 2, pasos 1p a 12p y 9q a 12q)

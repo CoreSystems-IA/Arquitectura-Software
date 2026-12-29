@@ -40,4 +40,26 @@ public sealed class MensajeRecibidoConsumidor<TContexto>(
             throw new InvalidOperationException(resultado.Error.Codigo);
         }
     }
+
+    protected override async Task AlAgotarAsync(
+        MensajeRecibido evento,
+        TContexto contexto,
+        IServiceProvider servicios,
+        CancellationToken cancelacion
+    )
+    {
+        // Una respuesta por mensaje del canal, aunque se vuelva a entregar. Se guarda junto con ella.
+        const string Marca = "ms02-conversacion.sin-atender";
+        var clave = AtenderMensajeManejador.IdDeterminista(evento.IdExterno);
+        if (await contexto.YaProcesadoAsync(clave, Marca, cancelacion).ConfigureAwait(false))
+        {
+            return;
+        }
+
+        await servicios
+            .GetRequiredService<ICommandHandler<AvisarFalloComando, bool>>()
+            .HandleAsync(new(evento), cancelacion)
+            .ConfigureAwait(false);
+        contexto.MarcarProcesado(clave, Marca);
+    }
 }

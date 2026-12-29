@@ -8,5 +8,5 @@ Bibliotecas técnicas, sin lógica de negocio y sin submódulo de Git (lección 
 |---|---|
 | `July.BuildingBlocks.Core` | Comandos, consultas, resultados y errores; forma de un evento de integración |
 | `July.BuildingBlocks.Persistence.Oracle` | DbContext base por esquema, *outbox* e *inbox* |
-| `July.BuildingBlocks.Messaging.RabbitMQ` | Publicación del *outbox* (o directa, sin base de datos) y consumo idempotente (el consumidor puede armar el evento desde la entrega, con su clave) |
+| `July.BuildingBlocks.Messaging.RabbitMQ` | Publicación del *outbox* (o directa, sin base de datos) y consumo idempotente (3 intentos y a fallidos; el consumidor puede armar el evento desde la entrega, con su clave, y actuar al agotar los intentos con `AlAgotarAsync`: alcance nuevo, antes del nack, sin marcar el inbox; si falla se registra y el mensaje va igual a fallidos; un mensaje ilegible no lo llama) |
 | `July.BuildingBlocks.Security` | JWT interno (regla L5) y cifrado por columna |
