@@ -22,7 +22,7 @@ paths:
           schema: { type: string, format: uuid }
       responses:
         '200':
-          description: Del más antiguo al más nuevo.
+          description: Del más nuevo al más antiguo.
           content:
             application/json:
               schema: { type: array, items: { $ref: '#/components/schemas/LeadDetalle' } }
@@ -144,6 +144,8 @@ components:
         idAsesor: { type: [string, 'null'], format: uuid }
         fechaAsignacion: { type: [string, 'null'], format: date-time }
         fechaRegistro: { type: string, format: date-time }
+        idCrm: { type: [string, 'null'] }
+        crmSincronizadoEn: { type: [string, 'null'], format: date-time }
     EstadoLead:
       type: string
       enum: [NUEVO, EN_CAPTURA, PRECALIFICADO, ASIGNADO, EN_GESTION, DESEMBOLSADO, PERDIDO]

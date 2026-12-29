@@ -36,6 +36,41 @@ channels:
                 idLead: { type: string, format: uuid }
                 prioridad: { type: string, enum: [CALIENTE, TIBIO, FRIO] }
                 idRegla: { type: string, format: uuid }
+  LeadSincronizado:
+    address: ms11.lead-sincronizado
+    messages:
+      LeadSincronizado:
+        traits:
+          - $ref: '../comun/evento.yaml#/components/messageTraits/EventoJuly'
+        payload:
+          allOf:
+            - $ref: '../comun/evento.yaml#/components/schemas/EventoBase'
+            - type: object
+              required: [idLead, idProspecto, idConversacion, linea, estado]
+              properties:
+                idLead: { type: string, format: uuid }
+                idProspecto: { type: string, format: uuid }
+                idConversacion: { type: string, format: uuid }
+                linea: { type: string, maxLength: 20 }
+                estado: { type: string, description: EstadoLead de CLS-01 }
+                idCrm: { type: [string, 'null'], description: null si ese registro del CRM ya es de otro lead }
+  SincronizacionFallida:
+    address: ms11.sincronizacion-fallida
+    messages:
+      SincronizacionFallida:
+        traits:
+          - $ref: '../comun/evento.yaml#/components/messageTraits/EventoJuly'
+        payload:
+          allOf:
+            - $ref: '../comun/evento.yaml#/components/schemas/EventoBase'
+            - type: object
+              required: [idLead, idProspecto, idConversacion, linea, estado]
+              properties:
+                idLead: { type: string, format: uuid }
+                idProspecto: { type: string, format: uuid }
+                idConversacion: { type: string, format: uuid }
+                linea: { type: string, maxLength: 20 }
+                estado: { type: string, description: EstadoLead de CLS-01 }
 operations:
   publicarFichaGenerada:
     action: send
@@ -45,5 +80,15 @@ operations:
   publicarPrioridadCalculada:
     action: send
     channel: { $ref: '#/channels/PrioridadCalculada' }
+    traits:
+      - $ref: '../comun/evento.yaml#/components/operationTraits/ExchangeJuly'
+  publicarLeadSincronizado:
+    action: send
+    channel: { $ref: '#/channels/LeadSincronizado' }
+    traits:
+      - $ref: '../comun/evento.yaml#/components/operationTraits/ExchangeJuly'
+  publicarSincronizacionFallida:
+    action: send
+    channel: { $ref: '#/channels/SincronizacionFallida' }
     traits:
       - $ref: '../comun/evento.yaml#/components/operationTraits/ExchangeJuly'

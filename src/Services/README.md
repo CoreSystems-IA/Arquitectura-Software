@@ -1,6 +1,6 @@
 # Services · microservicios
 
-> **Estado:** en construcción para el backend según [PLA-04](../../Documentacion/Complementarios/planes/prompt-backend-por-epicas.md); construidos para el flujo 1 MS-01 (con WhatsApp simulado y sin la firma del webhook), MS-02, MS-04, MS-05 y MS-03 (este con un modelo de lenguaje simulado), y para el flujo 2 MS-06, MS-07, MS-08, MS-09 y MS-10, y para el flujo 3 MS-14 y MS-11 (ficha y prioridad; el CRM es SCRUM-44); las demás carpetas solo tienen su README.
+> **Estado:** en construcción para el backend según [PLA-04](../../Documentacion/Complementarios/planes/prompt-backend-por-epicas.md); construidos para el flujo 1 MS-01 (con WhatsApp simulado y sin la firma del webhook), MS-02, MS-04, MS-05 y MS-03 (este con un modelo de lenguaje simulado), y para el flujo 2 MS-06, MS-07, MS-08, MS-09 y MS-10, y para el flujo 3 MS-14 y MS-11 (ficha, prioridad y CRM simulado); las demás carpetas solo tienen su README.
 
 Una carpeta por microservicio de [SAD-03](../../Documentacion/Arquitectura/3-vista-de-desarrollo/microservicios-july.md). Cada una es un desplegable propio desde su etapa: host, imagen, chart y esquema de Oracle (SAD-07, sección 6). Los servicios solo se hablan por red; ninguno referencia el código de otro.
 

@@ -20,3 +20,33 @@ public sealed record PrioridadCalculada(Guid IdLead, Prioridad Prioridad, Guid I
 
     public override string ClaveEnrutamiento => Clave;
 }
+
+/// <summary>El lead llegó al CRM. <c>IdCrm</c> es <c>null</c> si ese registro ya es de otro lead.</summary>
+public sealed record LeadSincronizado(
+    Guid IdLead,
+    Guid IdProspecto,
+    Guid IdConversacion,
+    string Linea,
+    EstadoLead Estado
+) : IntegrationEvent
+{
+    public const string Clave = "ms11.lead-sincronizado";
+
+    public string? IdCrm { get; init; }
+
+    public override string ClaveEnrutamiento => Clave;
+}
+
+/// <summary>Se agotaron los reintentos contra el CRM.</summary>
+public sealed record SincronizacionFallida(
+    Guid IdLead,
+    Guid IdProspecto,
+    Guid IdConversacion,
+    string Linea,
+    EstadoLead Estado
+) : IntegrationEvent
+{
+    public const string Clave = "ms11.sincronizacion-fallida";
+
+    public override string ClaveEnrutamiento => Clave;
+}

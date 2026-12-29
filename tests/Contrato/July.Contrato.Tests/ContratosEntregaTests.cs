@@ -15,6 +15,7 @@ using July.Services.Shared.Agenda;
 using July.Services.Shared.Entrega;
 using July.Services.Shared.Enumeraciones;
 using July.Services.Shared.Leads;
+using July.Services.Shared.Prospectos;
 using July.Services.Simulaciones.Shared.Extensions;
 using July.Services.Solicitudes.Contracts;
 using July.Services.Solicitudes.Shared.Extensions;
@@ -105,7 +106,12 @@ public sealed class ContratosEntregaTests
         var pacto = await PactoAsync(
             Ms05,
             $"/v1/leads/{lead.IdLead}",
-            new { numeroSeguimiento = Match.Type("PJL-ABCDEFGH"), necesidad = Match.Type("Capital") },
+            new
+            {
+                numeroSeguimiento = Match.Type("PJL-ABCDEFGH"),
+                necesidad = Match.Type("Capital"),
+                estado = Match.Type("PRECALIFICADO"),
+            },
             async http =>
                 (await new LeadsHttp(http).ObtenerAsync(lead.IdLead, Cancelacion))!
                     .NumeroSeguimiento.Should()
@@ -323,8 +329,10 @@ public sealed class ContratosEntregaTests
             fuentes,
             fuentes,
             fuentes,
+            new Entrega.SincronizacionesEnMemoria(fichas),
             fichas,
             TimeProvider.System,
+            Entrega.Datos.Cifrador(),
             NullLogger<GenerarFichaManejador>.Instance
         ).HandleAsync(new(precalificado.IdLead), Cancelacion);
 
@@ -354,6 +362,74 @@ public sealed class ContratosEntregaTests
             pacto,
             Ms11,
             (Descripcion, fichas.Eventos.OfType<PrioridadCalculada>().Single())
+        );
+    }
+
+    [Fact]
+    public async Task MS04_publica_ConsentimientoRetirado_como_MS11_lo_espera()
+    {
+        const string Descripcion = "un consentimiento retirado";
+        var pacto = await PactoMensajeAsync<ConsentimientoRetirado>(
+            Ms11,
+            Ms04,
+            Descripcion,
+            new
+            {
+                id = Id,
+                ocurridoEn = Cuando,
+                idProspecto = Id,
+                versionAviso = Match.Type("v1"),
+                canal = Match.Type("WHATSAPP"),
+            },
+            async evento => (await RecibirAsync(evento)).Filas.Should().BeEmpty()
+        );
+
+        ContratosMensajeTests.Verificar(
+            pacto,
+            Ms04,
+            (Descripcion, new ConsentimientoRetirado(Guid.NewGuid(), "v1", TipoCanal.Whatsapp))
+        );
+    }
+
+    [Fact]
+    public async Task MS11_publica_LeadSincronizado_como_MS05_lo_espera()
+    {
+        const string Descripcion = "un lead sincronizado";
+        var pacto = await PactoMensajeAsync<LeadSincronizado>(
+            Ms05,
+            Ms11,
+            Descripcion,
+            new
+            {
+                id = Id,
+                ocurridoEn = Cuando,
+                idLead = Id,
+                idProspecto = Id,
+                idConversacion = Id,
+                linea = Match.Type("MICRO"),
+                estado = Match.Type("PRECALIFICADO"),
+                idCrm = Match.Type("CRM-1"),
+            },
+            async evento =>
+            {
+                var leads = new Leads.RepositorioEnMemoria(new Leads.PublicadorEnMemoria());
+                var resultado = await new RegistrarCrmManejador(leads).HandleAsync(new(evento), Cancelacion);
+
+                // Sin el lead sembrado: basta con que lea el evento.
+                resultado.Error.Codigo.Should().Be("MS05.LEAD_NO_ENCONTRADO");
+            }
+        );
+
+        ContratosMensajeTests.Verificar(
+            pacto,
+            Ms11,
+            (
+                Descripcion,
+                new LeadSincronizado(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "MICRO", EstadoLead.Precalificado)
+                {
+                    IdCrm = "CRM-1",
+                }
+            )
         );
     }
 

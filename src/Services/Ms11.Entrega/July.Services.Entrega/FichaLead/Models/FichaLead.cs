@@ -62,6 +62,9 @@ public sealed class FichaLead
 
     public string? Linea { get; private set; }
 
+    /// <summary>El de MS-05 cuando se armó la ficha.</summary>
+    public EstadoLead? EstadoLead { get; private set; }
+
     public string? NumeroSeguimiento { get; private set; }
 
     public string? Necesidad { get; private set; }
@@ -221,6 +224,7 @@ public sealed class FichaLead
     public void Generar(
         string numeroSeguimiento,
         string necesidad,
+        EstadoLead estado,
         DatosProspecto prospecto,
         DatosSolicitud? solicitud,
         DatosSimulacion? simulacion,
@@ -228,7 +232,7 @@ public sealed class FichaLead
     )
     {
         ArgumentNullException.ThrowIfNull(prospecto);
-        (NumeroSeguimiento, Necesidad) = (numeroSeguimiento, necesidad);
+        (NumeroSeguimiento, Necesidad, EstadoLead) = (numeroSeguimiento, necesidad, estado);
         (Nombres, Cedula, Telefono, Correo) = (
             prospecto.Nombres,
             prospecto.Cedula,
@@ -277,9 +281,23 @@ public sealed class FichaLead
     public void Descartar()
     {
         (Nombres, Cedula, Telefono, Correo, Necesidad) = (null, null, null, null, null);
+        (CondicionSocio, Edad, ActividadRegistrada) = (null, null, null);
+        (Monto, Plazo, Destino, ActividadEconomica, ActividadOrigen) = (null, null, null, null, null);
+        (IngresosMensuales, IngresosOrigen, CapacidadPago, FactoresJson) = (null, null, null, null);
+        (CuotaMensual, TotalPagar) = (null, null);
         GeneradaEn = null;
         Terminar();
     }
+
+    /// <summary>Hay que volver a mirar al prospecto en MS-04 (retiró el consentimiento).</summary>
+    public void Revisar(DateTimeOffset ahora)
+    {
+        (ProximoIntento, Intentos) = (ahora, 0);
+        Revision++;
+    }
+
+    /// <summary>No hay nada que armar: el lead no se entrega.</summary>
+    public void SinEntrega() => Terminar();
 
     /// <summary>Un servicio no respondió: espera cada vez el doble, hasta una hora. No se abandona.</summary>
     public void Reintentar(DateTimeOffset ahora)
@@ -303,7 +321,8 @@ public sealed class FichaLead
             return false;
         }
 
-        if (Entregar)
+        // Sin entrega también se revisa el consentimiento: la precalificación trae datos personales.
+        if (Entregar || IdProspecto != Guid.Empty)
         {
             (ProximoIntento, Intentos) = (ahora, 0);
         }

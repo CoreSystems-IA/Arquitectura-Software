@@ -58,7 +58,8 @@ public class FichaLeadTests
         noApto.Precalificar(Datos.Precalificado(resultado: ResultadoPrecalificacion.NoApto), Ahora).Should().BeTrue();
         revisar.Precalificar(Datos.Precalificado(resultado: ResultadoPrecalificacion.ARevisar), Ahora);
 
-        (noApto.Entregar, noApto.ProximoIntento).Should().Be((false, null));
+        // Sin entrega también queda pendiente: hay que mirar el consentimiento, porque trae datos personales.
+        (noApto.Entregar, noApto.ProximoIntento).Should().Be((false, Ahora));
         (revisar.Entregar, revisar.ProximoIntento).Should().Be((true, Ahora));
     }
 
@@ -154,6 +155,7 @@ public class FichaLeadTests
         ficha.Generar(
             "PJL-X",
             Datos.Necesidad,
+            EstadoLead.Precalificado,
             new(Datos.Nombres, Datos.Cedula, null, null, CondicionSocio.PorVerificar, null, null),
             null,
             null,
@@ -163,6 +165,24 @@ public class FichaLeadTests
         ficha.CondicionSocio.Should().Be(CondicionSocio.PorVerificar);
 
         ficha.Descartar();
+
+        object?[] personales =
+        [
+            ficha.CondicionSocio,
+            ficha.Edad,
+            ficha.ActividadRegistrada,
+            ficha.ActividadEconomica,
+            ficha.ActividadOrigen,
+            ficha.IngresosMensuales,
+            ficha.IngresosOrigen,
+            ficha.Destino,
+            ficha.Monto,
+            ficha.CapacidadPago,
+            ficha.FactoresJson,
+            ficha.CuotaMensual,
+            ficha.TotalPagar,
+        ];
+        personales.Should().OnlyContain(dato => dato == null);
 
         (ficha.Nombres, ficha.Cedula, ficha.Necesidad, ficha.GeneradaEn, ficha.ProximoIntento)
             .Should()

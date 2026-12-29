@@ -6,6 +6,7 @@ using July.Services.Entrega.Models;
 using July.Services.Shared.Agenda;
 using July.Services.Shared.Asignacion;
 using July.Services.Shared.Leads;
+using July.Services.Shared.Prospectos;
 
 namespace July.Services.Entrega.Features.RecibirEvento.V1;
 
@@ -22,6 +23,17 @@ public sealed class RecibirEventoManejador(IFichaRepositorio fichas, TimeProvide
     {
         ArgumentNullException.ThrowIfNull(comando);
         var ahora = reloj.GetUtcNow();
+        if (comando.Evento is ConsentimientoRetirado retirado)
+        {
+            var suyas = await fichas.DelProspectoAsync(retirado.IdProspecto, cancelacion).ConfigureAwait(false);
+            foreach (var suya in suyas)
+            {
+                suya.Revisar(ahora);
+            }
+
+            return suyas.Count > 0;
+        }
+
         (Guid idLead, Func<FichaLead, bool> aplicar) = comando.Evento switch
         {
             LeadPrecalificado e => (e.IdLead, (Func<FichaLead, bool>)(f => f.Precalificar(e, ahora))),

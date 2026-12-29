@@ -7,11 +7,13 @@ using July.Services.Entrega.Contracts;
 using July.Services.Entrega.Features.GenerarFicha.V1;
 using July.Services.Entrega.Features.PublicarRegla.V1;
 using July.Services.Entrega.Features.RecibirEvento.V1;
+using July.Services.Entrega.Features.SincronizarCrm.V1;
 using July.Services.Entrega.Shared.Data;
 using July.Services.Entrega.Shared.Extensions;
 using July.Services.Entrega.TestShared;
 using July.Services.Shared.Agenda;
 using July.Services.Shared.Enumeraciones;
+using July.Services.Shared.Prospectos;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,6 +23,7 @@ using Oracle.ManagedDataAccess.Client;
 using RabbitMQ.Client;
 using Tests.Shared.Fixtures;
 using Cqrs = July.BuildingBlocks.Core.Cqrs;
+using Models = July.Services.Entrega.Models;
 
 [assembly: AssemblyFixture(typeof(OracleFixture))]
 [assembly: AssemblyFixture(typeof(RabbitMqFixture))]
@@ -35,6 +38,7 @@ public sealed class EntregaIntegracionTests(OracleFixture oracle, RabbitMqFixtur
     private static string? _cadena;
 
     private readonly FuentesFalsas _fuentes = new();
+    private readonly CrmFalso _crm = new();
     private IHost _host = null!;
 
     private static CancellationToken Cancelacion => TestContext.Current.CancellationToken;
@@ -50,6 +54,40 @@ public sealed class EntregaIntegracionTests(OracleFixture oracle, RabbitMqFixtur
     {
         await _host.StopAsync();
         _host.Dispose();
+    }
+
+    [Fact]
+    public async Task Dos_replicas_no_envian_dos_veces_y_dos_leads_comparten_registro_sin_repetir_idCRM()
+    {
+        var prospecto = Guid.NewGuid();
+        var primero = Datos.Precalificado(prospecto: prospecto);
+        var segundo = Datos.Precalificado(prospecto: prospecto);
+        foreach (var evento in new[] { primero, segundo })
+        {
+            await RecibirAsync(evento);
+            (await GenerarAsync(evento.IdLead)).Should().BeTrue();
+        }
+
+        var envios = await Task.WhenAll(EnviarAsync(primero.IdLead), EnviarAsync(primero.IdLead));
+        (await EnviarAsync(segundo.IdLead)).Should().BeTrue();
+
+        envios.Should().ContainSingle(e => e);
+        _crm.Envios.Should().Be(2);
+        var idCrm = _crm.Registros.Keys.Should().ContainSingle().Which;
+        var (uno, otro) = (await EntregaAsync(primero.IdLead), await EntregaAsync(segundo.IdLead));
+        (uno.IdCrm, uno.Estado).Should().Be((idCrm, Models.EstadoSincronizacion.Sincronizado));
+        (otro.IdCrm, otro.IdCrmCompartido, otro.Estado)
+            .Should()
+            .Be(((string?)null, idCrm, Models.EstadoSincronizacion.Sincronizado));
+        (await EventosAsync("ms11.lead-sincronizado", primero.IdLead)).Should().Be(1);
+
+        await using var alcance = _host.Services.CreateAsyncScope();
+        var repositorio = alcance.ServiceProvider.GetRequiredService<ISincronizacionRepositorio>();
+        var listados = await repositorio.ListarAsync(Models.EstadoSincronizacion.Sincronizado, 100, Cancelacion);
+        listados.Select(e => e.IdLead).Should().Contain([primero.IdLead, segundo.IdLead]);
+        (await repositorio.PendientesAsync(DateTimeOffset.UtcNow, 100, Cancelacion))
+            .Should()
+            .NotContain([primero.IdLead, segundo.IdLead]);
     }
 
     [Fact]
@@ -184,7 +222,14 @@ public sealed class EntregaIntegracionTests(OracleFixture oracle, RabbitMqFixtur
         await _host.StartAsync(Cancelacion);
         var evento = Datos.Precalificado(en: DateTimeOffset.UtcNow);
         var cita = new CitaReservada(Guid.NewGuid(), evento.IdLead, "LOJA", DateTimeOffset.UtcNow.AddDays(1));
-        foreach (var cola in new[] { "ms11-entrega.ms05.lead-precalificado", "ms11-entrega.ms10.cita-reservada" })
+        foreach (
+            var cola in new[]
+            {
+                "ms11-entrega.ms05.lead-precalificado",
+                "ms11-entrega.ms10.cita-reservada",
+                "ms11-entrega.ms04.consentimiento-retirado",
+            }
+        )
         {
             await EsperarAsync(() => ConsumidorListoAsync(cola));
         }
@@ -199,6 +244,17 @@ public sealed class EntregaIntegracionTests(OracleFixture oracle, RabbitMqFixtur
         var ficha = await contexto.Fichas.AsNoTracking().SingleAsync(f => f.IdLead == evento.IdLead, Cancelacion);
         ficha.Prioridad.Should().Be(Prioridad.Caliente);
         (await contexto.Inbox.CountAsync(m => m.EventoId == evento.Id, Cancelacion)).Should().Be(1);
+
+        // El mismo trabajo lo lleva al CRM; al retirar el consentimiento se cancela y se borran los datos.
+        await EsperarAsync(async () => await EventosAsync("ms11.lead-sincronizado", evento.IdLead) > 0);
+        _fuentes.Consentimiento = false;
+        await PublicarEventoAsync(new ConsentimientoRetirado(evento.IdProspecto, "v1", TipoCanal.Whatsapp));
+        await EsperarAsync(async () =>
+            (await EntregaAsync(evento.IdLead)).Estado == Models.EstadoSincronizacion.Cancelado
+        );
+        (await contexto.Fichas.AsNoTracking().SingleAsync(f => f.IdLead == evento.IdLead, Cancelacion))
+            .Cedula.Should()
+            .BeNull();
     }
 
     private static async Task EsperarAsync(Func<Task<bool>> condicion)
@@ -209,6 +265,20 @@ public sealed class EntregaIntegracionTests(OracleFixture oracle, RabbitMqFixtur
             DateTime.UtcNow.Should().BeBefore(limite, "la condición esperada no se cumplió a tiempo");
             await Task.Delay(200, Cancelacion);
         }
+    }
+
+    private async Task<bool> EnviarAsync(Guid lead)
+    {
+        await using var alcance = _host.Services.CreateAsyncScope();
+        var manejador = alcance.ServiceProvider.GetRequiredService<Cqrs.ICommandHandler<SincronizarCrmComando, bool>>();
+        return (await manejador.HandleAsync(new(lead), Cancelacion)).Valor;
+    }
+
+    private async Task<Models.SincronizacionCrm> EntregaAsync(Guid lead)
+    {
+        await using var alcance = _host.Services.CreateAsyncScope();
+        var contexto = alcance.ServiceProvider.GetRequiredService<EntregaDbContext>();
+        return await contexto.Sincronizaciones.AsNoTracking().SingleAsync(e => e.IdLead == lead, Cancelacion);
     }
 
     private IHost Componer(bool trabajos)
@@ -233,6 +303,7 @@ public sealed class EntregaIntegracionTests(OracleFixture oracle, RabbitMqFixtur
         builder.Services.AddSingleton<ILeads>(_fuentes);
         builder.Services.AddSingleton<ISolicitudes>(_fuentes);
         builder.Services.AddSingleton<ISimulaciones>(_fuentes);
+        builder.Services.AddSingleton<ICrmCooperativa>(_crm);
         if (trabajos)
         {
             builder.AddEntregaTrabajos();

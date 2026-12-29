@@ -16,6 +16,8 @@ public sealed class EntregaDbContext(DbContextOptions<EntregaDbContext> opciones
 
     public DbSet<FichaLead> Fichas => Set<FichaLead>();
 
+    public DbSet<SincronizacionCrm> Sincronizaciones => Set<SincronizacionCrm>();
+
     public DbSet<ReglaNegocio> Reglas => Set<ReglaNegocio>();
 
     /// <summary>
@@ -45,6 +47,7 @@ public sealed class EntregaDbContext(DbContextOptions<EntregaDbContext> opciones
     {
         base.OnModelCreating(modelBuilder);
         modelBuilder.ApplyConfiguration(new FichaConfiguracion(cifrador));
+        modelBuilder.ApplyConfiguration(new SincronizacionConfiguracion());
         modelBuilder.ApplyConfiguration(new ReglaConfiguracion());
     }
 }

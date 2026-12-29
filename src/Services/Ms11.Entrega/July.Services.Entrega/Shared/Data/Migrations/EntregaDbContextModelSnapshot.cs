@@ -152,6 +152,12 @@ namespace July.Services.Entrega.Shared.Data.Migrations
                         .HasColumnType("BOOLEAN")
                         .HasColumnName("ENTREGAR");
 
+                    b.Property<string>("EstadoLead")
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("VARCHAR2(20)")
+                        .HasColumnName("ESTADO_LEAD");
+
                     b.Property<string>("FactoresJson")
                         .HasColumnType("NCLOB")
                         .HasColumnName("FACTORES");
@@ -298,6 +304,9 @@ namespace July.Services.Entrega.Shared.Data.Migrations
 
                     b.HasKey("IdLead");
 
+                    b.HasIndex("IdProspecto")
+                        .HasDatabaseName("IX_FICHA_PROSPECTO");
+
                     b.HasIndex("ProximoIntento")
                         .HasDatabaseName("IX_FICHA_PENDIENTE");
 
@@ -349,6 +358,79 @@ namespace July.Services.Entrega.Shared.Data.Migrations
                     b.ToTable("REGLA_NEGOCIO", "MS11", t =>
                         {
                             t.HasCheckConstraint("CK_REGLA_TIPO", "TIPO = ''PRIORIDAD''");
+                        });
+                });
+
+            modelBuilder.Entity("July.Services.Entrega.Models.SincronizacionCrm", b =>
+                {
+                    b.Property<Guid>("IdLead")
+                        .HasColumnType("RAW(16)")
+                        .HasColumnName("ID_LEAD");
+
+                    b.Property<DateTimeOffset>("ActualizadoEn")
+                        .HasColumnType("TIMESTAMP(7) WITH TIME ZONE")
+                        .HasColumnName("ACTUALIZADO_EN");
+
+                    b.Property<DateTimeOffset?>("EnVueloHasta")
+                        .HasColumnType("TIMESTAMP(7) WITH TIME ZONE")
+                        .HasColumnName("EN_VUELO_HASTA");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("VARCHAR2(20)")
+                        .HasColumnName("ESTADO");
+
+                    b.Property<byte[]>("Huella")
+                        .HasColumnType("RAW(32)")
+                        .HasColumnName("HUELLA");
+
+                    b.Property<string>("IdCrm")
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("VARCHAR2(64)")
+                        .HasColumnName("ID_CRM");
+
+                    b.Property<string>("IdCrmCompartido")
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("VARCHAR2(64)")
+                        .HasColumnName("ID_CRM_COMPARTIDO");
+
+                    b.Property<int>("Intentos")
+                        .HasColumnType("NUMBER(10)")
+                        .HasColumnName("INTENTOS");
+
+                    b.Property<DateTimeOffset?>("ProximoIntento")
+                        .HasColumnType("TIMESTAMP(7) WITH TIME ZONE")
+                        .HasColumnName("PROXIMO_INTENTO");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("NUMBER(10)")
+                        .HasColumnName("REVISION");
+
+                    b.Property<DateTimeOffset?>("SincronizadoEn")
+                        .HasColumnType("TIMESTAMP(7) WITH TIME ZONE")
+                        .HasColumnName("SINCRONIZADO_EN");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("NUMBER(10)")
+                        .HasColumnName("VERSION_DATOS");
+
+                    b.HasKey("IdLead");
+
+                    b.HasIndex("IdCrm")
+                        .IsUnique()
+                        .HasDatabaseName("UQ_SINCRONIZACION_ID_CRM");
+
+                    b.HasIndex("Estado", "ProximoIntento")
+                        .HasDatabaseName("IX_SINCRONIZACION_PENDIENTE");
+
+                    b.ToTable("SINCRONIZACION_CRM", "MS11", t =>
+                        {
+                            t.HasCheckConstraint("CK_SINCRONIZACION_ESTADO", "ESTADO IN (''PENDIENTE'', ''SINCRONIZADO'', ''FALLIDO'', ''CANCELADO'')");
                         });
                 });
 

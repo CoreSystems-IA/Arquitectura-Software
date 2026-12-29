@@ -12,6 +12,8 @@ public interface IFichaRepositorio
     /// <summary>Las que ya toca armar, las que más esperan primero.</summary>
     Task<IReadOnlyList<Guid>> PendientesAsync(DateTimeOffset ahora, int maximo, CancellationToken cancelacion);
 
+    Task<IReadOnlyList<FichaLead>> DelProspectoAsync(Guid idProspecto, CancellationToken cancelacion);
+
     void Agregar(FichaLead ficha);
 
     /// <summary>
@@ -39,7 +41,7 @@ public sealed record ProspectoLeido(
     [property: JsonRequired] bool ConsentimientoAceptado
 );
 
-public sealed record LeadLeido(string NumeroSeguimiento, string Necesidad);
+public sealed record LeadLeido(string NumeroSeguimiento, string Necesidad, EstadoLead Estado);
 
 public sealed record SolicitudLeida(
     decimal? Monto,

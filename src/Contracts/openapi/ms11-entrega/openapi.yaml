@@ -61,6 +61,41 @@ paths:
         '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
         '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
         '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+  /v1/entregas:
+    get:
+      summary: Los envíos al CRM que cambiaron hace menos, hasta 100 (rol JEFE_COMERCIAL).
+      parameters:
+        - name: estado
+          in: query
+          schema: { $ref: '#/components/schemas/EstadoEnvio' }
+      responses:
+        '200':
+          description: Los envíos.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Envio' } }
+        '400': { $ref: '../comun/errores.yaml#/components/responses/Validacion' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+  /v1/entregas/{idLead}/reintento:
+    parameters:
+      - name: idLead
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      summary: Vuelve a intentar un envío al CRM (rol JEFE_COMERCIAL).
+      description: Repetible. Uno ya sincronizado queda como está; 409 si el prospecto retiró el consentimiento.
+      responses:
+        '200':
+          description: El envío.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Envio' }
+        '401': { $ref: '../comun/errores.yaml#/components/responses/NoAutorizado' }
+        '403': { $ref: '../comun/errores.yaml#/components/responses/Prohibido' }
+        '404': { $ref: '../comun/errores.yaml#/components/responses/NoEncontrado' }
+        '409': { $ref: '../comun/errores.yaml#/components/responses/Conflicto' }
 components:
   securitySchemes:
     jwtInterno: { type: http, scheme: bearer, bearerFormat: JWT }
@@ -127,3 +162,16 @@ components:
         datosFaltantes: { type: array, items: { type: string, enum: [nombres, cedula, telefono, correo, simulacion] } }
         idAsesor: { type: [string, 'null'], format: uuid }
         generadaEn: { type: string, format: date-time }
+    EstadoEnvio:
+      type: string
+      enum: [PENDIENTE, SINCRONIZADO, FALLIDO, CANCELADO]
+    Envio:
+      type: object
+      required: [idLead, estado, intentos]
+      properties:
+        idLead: { type: string, format: uuid }
+        estado: { $ref: '#/components/schemas/EstadoEnvio' }
+        idCrm: { type: [string, 'null'] }
+        intentos: { type: integer }
+        proximoIntento: { type: [string, 'null'], format: date-time }
+        sincronizadoEn: { type: [string, 'null'], format: date-time }

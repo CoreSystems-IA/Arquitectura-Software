@@ -1,6 +1,8 @@
+using System.Text.Json;
 using July.BuildingBlocks.Core.Cqrs;
 using July.BuildingBlocks.Core.Messaging;
 using July.BuildingBlocks.Core.Results;
+using July.BuildingBlocks.Security.Cifrado;
 using July.Services.Entrega.Contracts;
 using July.Services.Entrega.Models;
 using July.Services.Shared.Entrega;
@@ -24,8 +26,10 @@ public sealed partial class GenerarFichaManejador(
     ILeads leads,
     ISolicitudes solicitudes,
     ISimulaciones simulaciones,
+    ISincronizacionRepositorio entregas,
     IEventPublisher publicador,
     TimeProvider reloj,
+    CifradorColumna cifrador,
     ILogger<GenerarFichaManejador> registro
 ) : ICommandHandler<GenerarFichaComando, bool>
 {
@@ -57,18 +61,27 @@ public sealed partial class GenerarFichaManejador(
     private async Task<bool> ArmarAsync(FichaLead ficha, CancellationToken cancelacion)
     {
         var prospecto = await prospectos.ObtenerAsync(ficha.IdProspecto, cancelacion).ConfigureAwait(false);
-        var lead = await leads.ObtenerAsync(ficha.IdLead, cancelacion).ConfigureAwait(false);
-        if (prospecto is null || lead is null)
+        if (prospecto is { ConsentimientoAceptado: false })
         {
-            SinRespuesta(registro, ficha.IdLead, "MS11.LEAD_O_PROSPECTO_NO_ENCONTRADO");
-            ficha.Reintentar(reloj.GetUtcNow());
+            ficha.Descartar();
+            var envio = await entregas.ObtenerAsync(ficha.IdLead, cancelacion).ConfigureAwait(false);
+            envio?.Cancelar(reloj.GetUtcNow());
             await fichas.GuardarAsync(cancelacion).ConfigureAwait(false);
             return false;
         }
 
-        if (!prospecto.ConsentimientoAceptado)
+        if (prospecto is not null && !ficha.Entregar)
         {
-            ficha.Descartar();
+            ficha.SinEntrega();
+            await fichas.GuardarAsync(cancelacion).ConfigureAwait(false);
+            return false;
+        }
+
+        var lead = prospecto is null ? null : await leads.ObtenerAsync(ficha.IdLead, cancelacion).ConfigureAwait(false);
+        if (prospecto is null || lead is null)
+        {
+            SinRespuesta(registro, ficha.IdLead, "MS11.LEAD_O_PROSPECTO_NO_ENCONTRADO");
+            ficha.Reintentar(reloj.GetUtcNow());
             await fichas.GuardarAsync(cancelacion).ConfigureAwait(false);
             return false;
         }
@@ -117,6 +130,7 @@ public sealed partial class GenerarFichaManejador(
         ficha.Generar(
             lead.NumeroSeguimiento,
             lead.Necesidad,
+            lead.Estado,
             new(
                 prospecto.Nombres,
                 prospecto.Cedula,
@@ -131,6 +145,16 @@ public sealed partial class GenerarFichaManejador(
             ahora
         );
         var cambioPrioridad = ficha.Priorizar(criterios);
+
+        // Al CRM solo vuelve si cambió algo que él guarda.
+        var entrega = await entregas.ObtenerAsync(ficha.IdLead, cancelacion).ConfigureAwait(false);
+        if (entrega is null)
+        {
+            entrega = Models.SincronizacionCrm.Nueva(ficha.IdLead);
+            entregas.Agregar(entrega);
+        }
+
+        entrega.Anotar(cifrador.Indice(JsonSerializer.Serialize(LeadCrm.De(ficha))), ahora);
 
         await publicador
             .PublishAsync(

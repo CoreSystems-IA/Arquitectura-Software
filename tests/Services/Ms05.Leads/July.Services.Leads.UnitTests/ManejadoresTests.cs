@@ -310,6 +310,28 @@ public class ManejadoresTests
     }
 
     [Fact]
+    public async Task El_idCRM_de_MS11_se_guarda_salvo_que_sea_de_otro_lead()
+    {
+        var lead = Datos.Lead();
+        _repositorio.Leads.Add(lead);
+        var manejador = new RegistrarCrmManejador(_repositorio);
+        var evento = new LeadSincronizado(
+            lead.IdLead,
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            "MICRO",
+            EstadoLead.Precalificado
+        );
+        var conId = evento with { IdCrm = "CRM-1" };
+
+        (await manejador.HandleAsync(new(evento), Cancelacion)).Valor.Should().BeFalse();
+        (await manejador.HandleAsync(new(conId), Cancelacion)).Valor.Should().BeTrue();
+        (await manejador.HandleAsync(new(conId with { IdLead = Guid.NewGuid() }), Cancelacion)).Fallo.Should().BeTrue();
+
+        lead.IdCrm.Should().Be("CRM-1");
+    }
+
+    [Fact]
     public async Task Las_consultas_limitan_al_asesor_y_paginan_de_100_en_100()
     {
         var asesor = Guid.NewGuid();

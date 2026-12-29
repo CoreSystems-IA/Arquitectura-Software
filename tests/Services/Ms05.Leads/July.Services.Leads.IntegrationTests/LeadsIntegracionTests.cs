@@ -152,6 +152,7 @@ public sealed class LeadsIntegracionTests(OracleFixture oracle, RabbitMqFixture 
     [InlineData("ESTADO = 'OTRO'", "CK_LEAD_ESTADO")]
     [InlineData("NECESIDAD = NULL", "NECESIDAD")]
     [InlineData("PRIORIDAD = 'CALIENTE'", "CK_LEAD_PRIORIDAD")]
+    [InlineData("CRM_SINCRONIZADO_EN = SYSTIMESTAMP", "CK_LEAD_CRM")]
     public async Task Las_restricciones_de_DAT_02_se_aplican(string cambio, string restriccion)
     {
         var lead = Datos.Lead();
@@ -331,6 +332,75 @@ public sealed class LeadsIntegracionTests(OracleFixture oracle, RabbitMqFixture 
         });
         (await EstadoAsync(lead.IdLead)).Should().Be(EstadoLead.Nuevo);
         (await ConsultarAsync(c => c.Inbox.AnyAsync(m => m.EventoId == evento.Id, Cancelacion))).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task La_lista_va_de_lo_mas_nuevo_a_lo_mas_viejo_y_el_cursor_lo_respeta()
+    {
+        var asesor = Guid.NewGuid();
+        var leads = new List<Lead>();
+        for (var i = 0; i < 4; i++)
+        {
+            var lead = Datos.Lead();
+            lead.RegistrarAsesor(asesor, DateTimeOffset.UtcNow);
+            await GuardarAsync(lead);
+            leads.Add(lead);
+        }
+
+        // Los dos del medio, en el mismo instante: desempata el id.
+        await ConsultarAsync(c =>
+            c.Database.ExecuteSqlRawAsync(
+                "UPDATE MS05.LEAD SET FECHA_REGISTRO = (SELECT FECHA_REGISTRO FROM MS05.LEAD WHERE ID_LEAD = {0}) "
+                    + "WHERE ID_LEAD = {1}",
+                [leads[1].IdLead.ToByteArray(), leads[2].IdLead.ToByteArray()],
+                Cancelacion
+            )
+        );
+
+        var leidos = new List<Guid>();
+        Guid? cursor = null;
+        for (var pagina = 0; pagina < 5; pagina++)
+        {
+            var actual = await ConRepositorioAsync(r => r.ListarAsync(null, asesor, cursor, 1, Cancelacion));
+            if (actual.Count == 0)
+            {
+                break;
+            }
+
+            cursor = actual[0].IdLead;
+            leidos.Add(actual[0].IdLead);
+        }
+
+        leidos.Should().HaveCount(4).And.OnlyHaveUniqueItems();
+        (leidos[0], leidos[3]).Should().Be((leads[3].IdLead, leads[0].IdLead));
+        leidos.GetRange(1, 2).Should().BeEquivalentTo([leads[1].IdLead, leads[2].IdLead]);
+        (await ConRepositorioAsync(r => r.ListarAsync(null, asesor, Guid.NewGuid(), 10, Cancelacion)))
+            .Should()
+            .BeEmpty();
+    }
+
+    [Fact]
+    public async Task LeadSincronizado_por_el_broker_guarda_el_idCRM_una_vez()
+    {
+        var lead = Datos.Lead();
+        await GuardarAsync(lead);
+        var evento = new LeadSincronizado(
+            lead.IdLead,
+            lead.IdProspecto,
+            lead.IdConversacion,
+            lead.LineaCodigo,
+            EstadoLead.Nuevo
+        )
+        {
+            IdCrm = $"CRM-{lead.IdLead:N}",
+        };
+        await EsperarAsync(() => ConsumidorListoAsync("ms05-leads.ms11.lead-sincronizado"));
+
+        await PublicarEventoAsync(evento);
+        await PublicarEventoAsync(evento);
+
+        await EsperarAsync(async () => (await LeerAsync(lead.IdLead)).IdCrm == evento.IdCrm);
+        (await LeerAsync(lead.IdLead)).CrmSincronizadoEn.Should().NotBeNull();
     }
 
     [Fact]

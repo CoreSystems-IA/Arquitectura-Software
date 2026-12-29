@@ -76,6 +76,11 @@ public static class Datos
             new FichaGenerada(idLead, prospecto, conversacion, "MICRO"),
             new PrioridadCalculada(idLead, Prioridad.Caliente, Guid.NewGuid()),
             new AsesorAsignado(idLead, asesor, Guid.NewGuid(), Ahora, Ahora.AddHours(1)),
+            new LeadSincronizado(idLead, prospecto, conversacion, "MICRO", EstadoLead.Precalificado)
+            {
+                IdCrm = "CRM-1",
+            },
+            new SincronizacionFallida(idLead, prospecto, conversacion, "MICRO", EstadoLead.Precalificado),
             new ConversacionDerivada(conversacion, prospecto, TipoCanal.Whatsapp),
             new ConversacionAbandonada(conversacion, prospecto, TipoCanal.Whatsapp, "2·24e"),
             new ConversacionRetomada(conversacion, prospecto, TipoCanal.Whatsapp, "2·24e"),

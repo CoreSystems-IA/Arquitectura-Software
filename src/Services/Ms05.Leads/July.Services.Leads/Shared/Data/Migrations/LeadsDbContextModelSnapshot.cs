@@ -90,6 +90,11 @@ namespace July.Services.Leads.Shared.Data.Migrations
                         .HasColumnType("RAW(16)")
                         .HasColumnName("ID_LEAD");
 
+                    b.Property<DateTimeOffset?>("CrmSincronizadoEn")
+                        .IsConcurrencyToken()
+                        .HasColumnType("TIMESTAMP(7) WITH TIME ZONE")
+                        .HasColumnName("CRM_SINCRONIZADO_EN");
+
                     b.Property<string>("Estado")
                         .IsConcurrencyToken()
                         .IsRequired()
@@ -114,6 +119,12 @@ namespace July.Services.Leads.Shared.Data.Migrations
                     b.Property<Guid>("IdConversacion")
                         .HasColumnType("RAW(16)")
                         .HasColumnName("ID_CONVERSACION");
+
+                    b.Property<string>("IdCrm")
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("VARCHAR2(64)")
+                        .HasColumnName("ID_CRM");
 
                     b.Property<Guid>("IdProspecto")
                         .HasColumnType("RAW(16)")
@@ -164,6 +175,10 @@ namespace July.Services.Leads.Shared.Data.Migrations
                         .IsUnique()
                         .HasDatabaseName("UQ_LEAD_CONVERSACION");
 
+                    b.HasIndex("IdCrm")
+                        .IsUnique()
+                        .HasDatabaseName("UQ_LEAD_ID_CRM");
+
                     b.HasIndex("IdProspecto")
                         .HasDatabaseName("IX_LEAD_PROSPECTO");
 
@@ -173,6 +188,8 @@ namespace July.Services.Leads.Shared.Data.Migrations
 
                     b.ToTable("LEAD", "MS05", t =>
                         {
+                            t.HasCheckConstraint("CK_LEAD_CRM", "CRM_SINCRONIZADO_EN IS NULL OR ID_CRM IS NOT NULL");
+
                             t.HasCheckConstraint("CK_LEAD_ESTADO", "ESTADO IN (''NUEVO'', ''EN_CAPTURA'', ''PRECALIFICADO'', ''ASIGNADO'', ''EN_GESTION'', ''DESEMBOLSADO'', ''PERDIDO'')");
 
                             t.HasCheckConstraint("CK_LEAD_PRIORIDAD", "(PRIORIDAD IS NULL AND ID_REGLA_PRIORIDAD IS NULL) OR (PRIORIDAD IS NOT NULL AND ID_REGLA_PRIORIDAD IS NOT NULL)");

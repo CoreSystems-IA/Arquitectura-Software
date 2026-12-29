@@ -152,4 +152,18 @@ public class LeadTests
             .Should()
             .Be((Prioridad.Caliente, (Guid?)regla, (Guid?)asesor));
     }
+
+    [Fact]
+    public void Paso_11_vincularCRM_no_retrocede_con_un_envio_viejo_o_repetido()
+    {
+        var lead = Datos.Lead();
+        var ahora = DateTimeOffset.UtcNow;
+
+        lead.VincularCrm("CRM-1", ahora).Should().BeTrue();
+        lead.VincularCrm("CRM-2", ahora).Should().BeFalse();
+        lead.VincularCrm("CRM-2", ahora.AddSeconds(-1)).Should().BeFalse();
+        FluentActions.Invoking(() => lead.VincularCrm(" ", ahora)).Should().Throw<ArgumentException>();
+
+        (lead.IdCrm, lead.CrmSincronizadoEn).Should().Be(("CRM-1", (DateTimeOffset?)ahora));
+    }
 }

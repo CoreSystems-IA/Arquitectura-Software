@@ -389,6 +389,27 @@ public static class Traduccion
                 ),
             ])
         ),
+        [LeadSincronizado.Clave] = De<LeadSincronizado>(e =>
+        {
+            Anotacion Fila(string atributo, string valor) =>
+                new(Lead, e.IdLead, atributo, valor, "Lead.vincularCRM", "3·11", "3.1.2.1", TipoAgente.July);
+            var crm = Fila("crm", "SINCRONIZADO");
+            return new(e.IdCrm is { } idCrm ? [crm, Fila("idCRM", idCrm)] : [crm]);
+        }),
+        [SincronizacionFallida.Clave] = De<SincronizacionFallida>(e =>
+            new([
+                new(
+                    Lead,
+                    e.IdLead,
+                    "crm",
+                    "FALLIDO",
+                    "CRMCooperativa.sincronizarLead",
+                    "3·11c",
+                    "3.1.2.3",
+                    TipoAgente.July
+                ),
+            ])
+        ),
         [AsesorAsignado.Clave] = De<AsesorAsignado>(e =>
         {
             Anotacion Fila(string atributo, string valor) =>

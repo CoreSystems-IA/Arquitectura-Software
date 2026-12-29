@@ -78,8 +78,10 @@ public sealed class RepositorioEnMemoria(PublicadorEnMemoria publicador) : ILead
             Leads
                 .Where(l => estado is null || l.Estado == estado)
                 .Where(l => idAsesor is null || l.IdAsesor == idAsesor)
-                .Where(l => despuesDe is null || l.IdLead.CompareTo(despuesDe.Value) > 0)
-                .OrderBy(l => l.IdLead)
+                .OrderByDescending(l => l.FechaRegistro)
+                .ThenByDescending(l => l.IdLead)
+                .SkipWhile(l => despuesDe is not null && l.IdLead != despuesDe)
+                .Skip(despuesDe is null ? 0 : 1)
                 .Take(maximo)
                 .ToList()
         );

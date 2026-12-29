@@ -41,6 +41,12 @@ public sealed class FichaConfiguracion(CifradorColumna cifrador) : IEntityTypeCo
         builder.Property(f => f.IdProspecto).HasColumnName("ID_PROSPECTO");
         builder.Property(f => f.IdConversacion).HasColumnName("ID_CONVERSACION");
         builder.Property(f => f.Linea).HasColumnName("LINEA_CODIGO").HasMaxLength(20);
+        builder
+            .Property(f => f.EstadoLead)
+            .HasColumnName("ESTADO_LEAD")
+            .HasConversion(Texto<EstadoLead>())
+            .HasMaxLength(20)
+            .IsUnicode(false);
         builder.Property(f => f.NumeroSeguimiento).HasColumnName("NUMERO_SEGUIMIENTO").HasMaxLength(20);
         builder.Property(f => f.Necesidad).HasColumnName("NECESIDAD").HasColumnType("NCLOB");
         builder
@@ -104,6 +110,7 @@ public sealed class FichaConfiguracion(CifradorColumna cifrador) : IEntityTypeCo
         builder.Property(f => f.IdAsesor).HasColumnName("ID_ASESOR");
         builder.Property(f => f.FechaAsignacion).HasColumnName("FECHA_ASIGNACION");
 
+        builder.HasIndex(f => f.IdProspecto).HasDatabaseName("IX_FICHA_PROSPECTO");
         builder.HasIndex(f => f.ProximoIntento).HasDatabaseName("IX_FICHA_PENDIENTE");
 
         void Cifrada(System.Linq.Expressions.Expression<Func<FichaLead, string?>> propiedad, string columna) =>

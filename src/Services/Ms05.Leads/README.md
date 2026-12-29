@@ -38,13 +38,14 @@ Los espacios de nombres omiten el segmento `Lead` para no chocar con la clase. P
 | `PUT /v1/leads/{id}/linea` | `ms02-conversacion` | `linea` (≤ 20) | el lead; 404, 409 `MS05.LINEA_NO_VIGENTE`, `MS05.LEAD_NO_EDITABLE` o `MS05.LEAD_CAMBIO`, 503 `MS05.CATALOGO_NO_DISPONIBLE` |
 
 | `GET /v1/leads/{id}` | ms11, ms12, `bff-panel`; roles ASESOR (solo los suyos) y JEFE_COMERCIAL | — | datos del lead sin identidad; 404 `MS05.LEAD_NO_ENCONTRADO` |
-| `GET /v1/leads?estado=&asesor=&despuesDe=` | roles ASESOR (solo los suyos) y JEFE_COMERCIAL | — | hasta 100, ordenados por `idLead`; 400 `MS05.VALIDACION` |
+| `GET /v1/leads?estado=&asesor=&despuesDe=` | roles ASESOR (solo los suyos) y JEFE_COMERCIAL | — | hasta 100, de lo más nuevo a lo más viejo (`despuesDe` = último `idLead` leído); 400 `MS05.VALIDACION` |
 
 `elegirLinea` lee la línea vigente en MS-08 (su dirección sale del descubrimiento de servicios; el token de servicio es de SCRUM-62) y solo vale en NUEVO, EN_CAPTURA o PRECALIFICADO. Ninguna de las dos publica eventos.
 
 - Publica `LeadRegistrado` (sin la necesidad ni el número de seguimiento) y `LeadPrecalificado`, que activa MS-11.
 - Consume `PrecalificacionEmitida` (contrato propuesto en `src/Contracts/asyncapi/ms09-precalificacion/`), con cualquier resultado. MS-11 solo entrega APTO y A_REVISAR. Un lead ASIGNADO o posterior no cambia y queda en el log; si el lead no existe o falta el resultado, el mensaje va a `july.fallidos`.
 - Consume `PrioridadCalculada` (MS-11) y `AsesorAsignado` (MS-12): guarda `PRIORIDAD`, `ID_REGLA_PRIORIDAD`, `ID_ASESOR` y `FECHA_ASIGNACION`. Uno repetido o más viejo que lo guardado no cambia nada. No pasa el lead a ASIGNADO (SCRUM-45).
+- Consume `LeadSincronizado` (MS-11): guarda `ID_CRM` y `CRM_SINCRONIZADO_EN` (`Lead.vincularCRM`). Uno más viejo no pisa; sin `idCrm` no cambia nada.
 - El envío del número de seguimiento **por el canal del prospecto (CA4) no está probado**: aquí se entrega a MS-02 en la respuesta y se probará al construir MS-02.
 
 ## Configuración
@@ -78,6 +79,8 @@ Clases de prueba: `LeadTests`, `ManejadoresTests` (unitarias), `LeadsIntegracion
 | `LeadRepositorio.ObtenerAsync`, `BuscarPorConversacionAsync`, `Agregar`, `GuardarAsync` | `Todas_las_columnas…`, `Una_restriccion_unica_rechaza…` | CA1 |
 | `Lead.RegistrarPrioridad`, `RegistrarAsesor`, sus manejadores y consumidores | `La_prioridad_y_el_asesor_no_retroceden…`, `Las_decisiones_de_MS11_y_MS12…`, `PrioridadCalculada_y_AsesorAsignado_por_el_broker…`, `MS11_publica_PrioridadCalculada…` | SCRUM-43 |
 | Lecturas, endpoints y `ListarAsync` | `Las_consultas_limitan_al_asesor…`, `El_jefe_y_los_servicios_leen_todo…`, `Leer_sin_token_es_401…`, `MS05_cumple_el_pacto_con_MS11` | SCRUM-43 |
+| `Lead.VincularCrm`, su manejador y consumidor | `Paso_11_vincularCRM…`, `El_idCRM_de_MS11…`, `LeadSincronizado_por_el_broker…`, `MS11_publica_LeadSincronizado…` | SCRUM-44 |
+| Orden y cursor de la lista | `La_lista_va_de_lo_mas_nuevo…` | SCRUM-43 |
 | `LeadPrecalificado` con lo que dio MS-09 | `La_precalificacion_pasa_a_LeadPrecalificado…`, `MS05_publica_LeadPrecalificado_como_MS11_lo_espera` | SCRUM-43 |
 | `LeadsDbContext` (migración, restricciones) | `La_migracion_queda_aplicada…`, `Las_restricciones_de_DAT_02…` | CA1 |
 | `AddLeads` | todo `LeadsIntegracionTests` compone el servicio con ella | — |

@@ -23,6 +23,9 @@ public sealed class FichaRepositorio(EntregaDbContext contexto) : IFichaReposito
             .ToListAsync(cancelacion)
             .ConfigureAwait(false);
 
+    public async Task<IReadOnlyList<FichaLead>> DelProspectoAsync(Guid idProspecto, CancellationToken cancelacion) =>
+        await contexto.Fichas.Where(f => f.IdProspecto == idProspecto).ToListAsync(cancelacion).ConfigureAwait(false);
+
     public void Agregar(FichaLead ficha) => contexto.Fichas.Add(ficha);
 
     public Task<bool> GuardarAsync(CancellationToken cancelacion) => contexto.GuardarSinChoqueAsync(cancelacion);

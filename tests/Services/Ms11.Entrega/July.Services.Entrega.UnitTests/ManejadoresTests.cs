@@ -190,6 +190,7 @@ public class ManejadoresTests
         await RecibirAsync(segunda);
         var servicios = new ServiceCollection();
         servicios.AddScoped<IFichaRepositorio>(_ => _fichas);
+        servicios.AddScoped<ISincronizacionRepositorio>(_ => new SincronizacionesEnMemoria(_fichas));
         servicios.AddScoped<ICommandHandler<GenerarFichaComando, bool>>(_ => new ManejadorQueFalla(
             primera.IdLead,
             Manejador()
@@ -293,8 +294,10 @@ public class ManejadoresTests
             _fuentes,
             _fuentes,
             _fuentes,
+            new SincronizacionesEnMemoria(_fichas),
             _fichas,
             _reloj,
+            Datos.Cifrador(),
             NullLogger<GenerarFichaManejador>.Instance
         );
 

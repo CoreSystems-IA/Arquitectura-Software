@@ -70,3 +70,31 @@ public sealed class AsesorAsignadoConsumidor<TContexto>(
         }
     }
 }
+
+public sealed class LeadSincronizadoConsumidor<TContexto>(
+    IServiceScopeFactory alcances,
+    ConexionRabbitMq conexion,
+    IOptions<OpcionesRabbitMq> opciones,
+    ILogger<LeadSincronizadoConsumidor<TContexto>> registro
+) : IdempotentConsumer<LeadSincronizado, TContexto>(alcances, conexion, opciones, registro)
+    where TContexto : JulyDbContext
+{
+    protected override string ClaveEnrutamiento => LeadSincronizado.Clave;
+
+    protected override async Task ProcesarAsync(
+        LeadSincronizado evento,
+        TContexto contexto,
+        IServiceProvider servicios,
+        CancellationToken cancelacion
+    )
+    {
+        var resultado = await servicios
+            .GetRequiredService<ICommandHandler<RegistrarCrmComando, bool>>()
+            .HandleAsync(new(evento), cancelacion)
+            .ConfigureAwait(false);
+        if (resultado.Fallo)
+        {
+            throw new InvalidOperationException(resultado.Error.Codigo);
+        }
+    }
+}

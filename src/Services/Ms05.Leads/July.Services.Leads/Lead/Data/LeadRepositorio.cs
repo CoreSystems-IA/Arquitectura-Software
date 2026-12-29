@@ -17,7 +17,7 @@ public sealed class LeadRepositorio(LeadsDbContext contexto) : ILeadRepositorio
     public Task<Lead?> BuscarPorConversacionAsync(Guid idConversacion, CancellationToken cancelacion) =>
         contexto.Leads.SingleOrDefaultAsync(l => l.IdConversacion == idConversacion, cancelacion);
 
-    // Los identificadores son UUID v7: ordenar por ellos es ordenar por antigüedad.
+    // Lo más nuevo primero. No por id: RAW(16) guarda el Guid con el orden de bytes de .NET, que no es cronológico.
     public async Task<IReadOnlyList<Lead>> ListarAsync(
         EstadoLead? estado,
         Guid? idAsesor,
@@ -39,10 +39,27 @@ public sealed class LeadRepositorio(LeadsDbContext contexto) : ILeadRepositorio
 
         if (despuesDe is { } cursor)
         {
-            consulta = consulta.Where(l => l.IdLead.CompareTo(cursor) > 0);
+            var desde = await contexto
+                .Leads.Where(l => l.IdLead == cursor)
+                .Select(l => (DateTimeOffset?)l.FechaRegistro)
+                .SingleOrDefaultAsync(cancelacion)
+                .ConfigureAwait(false);
+            if (desde is null)
+            {
+                return [];
+            }
+
+            consulta = consulta.Where(l =>
+                l.FechaRegistro < desde || (l.FechaRegistro == desde && l.IdLead.CompareTo(cursor) < 0)
+            );
         }
 
-        return await consulta.OrderBy(l => l.IdLead).Take(maximo).ToListAsync(cancelacion).ConfigureAwait(false);
+        return await consulta
+            .OrderByDescending(l => l.FechaRegistro)
+            .ThenByDescending(l => l.IdLead)
+            .Take(maximo)
+            .ToListAsync(cancelacion)
+            .ConfigureAwait(false);
     }
 
     public void Agregar(Lead lead) => contexto.Leads.Add(lead);

@@ -43,6 +43,11 @@ public sealed class Lead
 
     public DateTimeOffset? FechaAsignacion { get; private set; }
 
+    /// <summary><c>idCRM</c> de DAT-02.</summary>
+    public string? IdCrm { get; private set; }
+
+    public DateTimeOffset? CrmSincronizadoEn { get; private set; }
+
     /// <summary>CLS-01 <c>registrar</c>: las referencias a otros servicios son su identificador (DAT-01 7.5).</summary>
     public static Lead Registrar(Guid idProspecto, Guid idConversacion, string linea, string necesidad)
     {
@@ -83,6 +88,19 @@ public sealed class Lead
         }
 
         (Prioridad, IdReglaPrioridad, PrioridadEn) = (prioridad, idRegla, calculadaEn);
+        return true;
+    }
+
+    /// <summary>CLS-01 <c>vincularCRM</c> (paso 11). <c>false</c> si el envío es más viejo que el guardado.</summary>
+    public bool VincularCrm(string idCrm, DateTimeOffset sincronizadoEn)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(idCrm);
+        if (sincronizadoEn <= CrmSincronizadoEn)
+        {
+            return false;
+        }
+
+        (IdCrm, CrmSincronizadoEn) = (idCrm, sincronizadoEn);
         return true;
     }
 

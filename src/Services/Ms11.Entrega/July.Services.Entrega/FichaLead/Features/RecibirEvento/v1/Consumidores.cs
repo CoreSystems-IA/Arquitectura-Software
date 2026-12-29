@@ -5,6 +5,7 @@ using July.BuildingBlocks.Persistence.Oracle;
 using July.Services.Shared.Agenda;
 using July.Services.Shared.Asignacion;
 using July.Services.Shared.Leads;
+using July.Services.Shared.Prospectos;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -75,4 +76,15 @@ public sealed class AsesorAsignadoConsumidor<TContexto>(
     where TContexto : JulyDbContext
 {
     protected override string ClaveEnrutamiento => AsesorAsignado.Clave;
+}
+
+public sealed class ConsentimientoRetiradoConsumidor<TContexto>(
+    IServiceScopeFactory alcances,
+    ConexionRabbitMq conexion,
+    IOptions<OpcionesRabbitMq> opciones,
+    ILogger<ConsentimientoRetiradoConsumidor<TContexto>> registro
+) : ConsumidorFicha<ConsentimientoRetirado, TContexto>(alcances, conexion, opciones, registro)
+    where TContexto : JulyDbContext
+{
+    protected override string ClaveEnrutamiento => "ms04.consentimiento-retirado";
 }

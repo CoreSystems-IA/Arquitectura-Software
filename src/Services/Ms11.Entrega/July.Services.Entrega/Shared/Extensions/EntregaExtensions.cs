@@ -7,11 +7,14 @@ using July.BuildingBlocks.Security.Jwt;
 using July.Services.Entrega.Contracts;
 using July.Services.Entrega.Data;
 using July.Services.Entrega.Dtos.V1;
+using July.Services.Entrega.Features.ConsultarEntregas.V1;
 using July.Services.Entrega.Features.ConsultarFicha.V1;
 using July.Services.Entrega.Features.ConsultarRegla.V1;
 using July.Services.Entrega.Features.GenerarFicha.V1;
 using July.Services.Entrega.Features.PublicarRegla.V1;
 using July.Services.Entrega.Features.RecibirEvento.V1;
+using July.Services.Entrega.Features.ReintentarEntrega.V1;
+using July.Services.Entrega.Features.SincronizarCrm.V1;
 using July.Services.Entrega.Shared.Clients;
 using July.Services.Entrega.Shared.Data;
 using July.Services.Shared.Recursos;
@@ -38,6 +41,10 @@ public static class EntregaExtensions
         builder.Services.AddJulyOracle<EntregaDbContext>(configuracion, NombresRecursos.Esquemas.Ms11);
         builder.Services.AddScoped<IFichaRepositorio, FichaRepositorio>();
         builder.Services.AddScoped<IReglaRepositorio, ReglaRepositorio>();
+        builder.Services.AddScoped<ISincronizacionRepositorio, SincronizacionRepositorio>();
+        builder.Services.Configure<OpcionesCrm>(configuracion.GetSection(OpcionesCrm.Seccion));
+        builder.Services.Configure<OpcionesCrmSimulado>(configuracion.GetSection(OpcionesCrmSimulado.Seccion));
+        builder.Services.AddSingleton<ICrmCooperativa, CrmSimulado>();
         builder.Services.AddHttpClient<IProspectos, ProspectosHttp>(c =>
             Configurar(c, NombresRecursos.Servicios.Ms04Prospectos)
         );
@@ -53,11 +60,12 @@ public static class EntregaExtensions
         builder.Services.AddHostedService<CitaReservadaConsumidor<EntregaDbContext>>();
         builder.Services.AddHostedService<CitaReprogramadaConsumidor<EntregaDbContext>>();
         builder.Services.AddHostedService<AsesorAsignadoConsumidor<EntregaDbContext>>();
+        builder.Services.AddHostedService<ConsentimientoRetiradoConsumidor<EntregaDbContext>>();
         builder.Services.AddJulyJwtInterno(configuracion);
         return builder;
     }
 
-    /// <summary>El trabajo que arma las fichas pendientes. El estado vive en Oracle; Quartz solo dispara.</summary>
+    /// <summary>El trabajo que arma las fichas pendientes y las envía al CRM. El estado vive en Oracle; Quartz solo dispara.</summary>
     public static IHostApplicationBuilder AddEntregaTrabajos(this IHostApplicationBuilder builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
@@ -80,6 +88,12 @@ public static class EntregaExtensions
         servicios.AddScoped<ICommandHandler<RecibirEventoComando, bool>, RecibirEventoManejador>();
         servicios.AddScoped<ICommandHandler<GenerarFichaComando, bool>, GenerarFichaManejador>();
         servicios.AddScoped<ICommandHandler<GenerarPendientesComando, int>, GenerarPendientesManejador>();
+        servicios.AddScoped<ICommandHandler<SincronizarCrmComando, bool>, SincronizarCrmManejador>();
+        servicios.AddScoped<ICommandHandler<ReintentarEntregaComando, EntregaDto>, ReintentarEntregaManejador>();
+        servicios.AddScoped<
+            IQueryHandler<ListarEntregasConsulta, IReadOnlyList<EntregaDto>>,
+            ListarEntregasManejador
+        >();
         servicios.AddSingleton<IValidator<PublicarReglaPeticion>, PublicarReglaValidador>();
         return servicios;
     }
@@ -96,6 +110,8 @@ public static class EntregaExtensions
                     RolesPanel.Administrador
                 )
             );
+        rutas.MapReintentarEntrega().RequireAuthorization(p => p.RequireRole(RolesPanel.JefeComercial));
+        rutas.MapConsultarEntregas().RequireAuthorization(p => p.RequireRole(RolesPanel.JefeComercial));
         rutas.MapConsultarFicha().RequireAuthorization(p => p.RequireRole(RolesPanel.Asesor, RolesPanel.JefeComercial));
         return rutas;
     }

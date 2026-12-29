@@ -1,5 +1,7 @@
+using System.Security.Cryptography;
 using July.BuildingBlocks.Core.Messaging;
 using July.BuildingBlocks.Core.Results;
+using July.BuildingBlocks.Security.Cifrado;
 using July.Services.Entrega.Contracts;
 using July.Services.Entrega.Models;
 using July.Services.Shared.Enumeraciones;
@@ -21,6 +23,8 @@ public static class Datos
     public static readonly Guid Jefe = new("88888888-8888-8888-8888-888888888888");
 
     public static readonly DateTimeOffset Ahora = new(2027, 1, 4, 15, 0, 0, TimeSpan.Zero);
+
+    public static CifradorColumna Cifrador() => new(new Llaves());
 
     public static Dictionary<string, string> Criterios(
         string caliente = "APTO+CITA",
@@ -57,6 +61,17 @@ public static class Datos
         };
 }
 
+public sealed class Llaves : IProveedorLlaves
+{
+    private static readonly byte[] Llave = RandomNumberGenerator.GetBytes(32);
+
+    public byte VersionVigente => 1;
+
+    public ReadOnlySpan<byte> LlaveCifrado(byte version) => Llave;
+
+    public ReadOnlySpan<byte> LlaveIndice() => Llave;
+}
+
 public sealed class RelojFijo(DateTimeOffset ahora) : TimeProvider
 {
     public DateTimeOffset Ahora { get; set; } = ahora;
@@ -89,6 +104,9 @@ public sealed class FichasEnMemoria : IFichaRepositorio, IEventPublisher
                 .ToList()
         );
 
+    public Task<IReadOnlyList<FichaLead>> DelProspectoAsync(Guid idProspecto, CancellationToken cancelacion) =>
+        Task.FromResult<IReadOnlyList<FichaLead>>(Filas.Where(f => f.IdProspecto == idProspecto).ToList());
+
     public void Agregar(FichaLead ficha) => Filas.Add(ficha);
 
     public Task PublishAsync(IntegrationEvent evento, CancellationToken cancelacion)
@@ -111,6 +129,89 @@ public sealed class FichasEnMemoria : IFichaRepositorio, IEventPublisher
 
         _pendientes.Clear();
         return Task.FromResult(guarda);
+    }
+}
+
+/// <summary>La bandeja del CRM. Guarda los eventos publicados en <paramref name="salida"/>.</summary>
+public sealed class SincronizacionesEnMemoria(FichasEnMemoria salida) : ISincronizacionRepositorio
+{
+    public List<Models.SincronizacionCrm> Filas { get; } = [];
+
+    public Task<Models.SincronizacionCrm?> ObtenerAsync(Guid idLead, CancellationToken cancelacion) =>
+        Task.FromResult(Filas.Find(f => f.IdLead == idLead));
+
+    public Task<IReadOnlyList<Guid>> PendientesAsync(DateTimeOffset ahora, int maximo, CancellationToken cancelacion) =>
+        Task.FromResult<IReadOnlyList<Guid>>(
+            Filas.Where(f => f.Toca(ahora)).Select(f => f.IdLead).Take(maximo).ToList()
+        );
+
+    public Task<IReadOnlyList<Models.SincronizacionCrm>> ListarAsync(
+        EstadoSincronizacion? estado,
+        int maximo,
+        CancellationToken cancelacion
+    ) =>
+        Task.FromResult<IReadOnlyList<Models.SincronizacionCrm>>(
+            Filas
+                .Where(f => estado is null || f.Estado == estado)
+                .OrderByDescending(f => f.ActualizadoEn)
+                .Take(maximo)
+                .ToList()
+        );
+
+    public Task<bool> EsDeOtroAsync(string idCrm, Guid idLead, CancellationToken cancelacion) =>
+        Task.FromResult(Filas.Exists(f => f.IdCrm == idCrm && f.IdLead != idLead));
+
+    public void Agregar(Models.SincronizacionCrm entrega) => Filas.Add(entrega);
+
+    public void Olvidar() { }
+
+    public Task<bool> GuardarAsync(CancellationToken cancelacion) => salida.GuardarAsync(cancelacion);
+}
+
+/// <summary>El CRM en memoria, con fallos a voluntad.</summary>
+public sealed class CrmFalso : ICrmCooperativa
+{
+    public Dictionary<string, LeadCrm> Registros { get; } = [];
+
+    /// <summary>Cuántas de las próximas llamadas fallan.</summary>
+    public int Fallos { get; set; }
+
+    public int Envios { get; private set; }
+
+    /// <summary>Lo que pasa mientras el envío está en vuelo.</summary>
+    public Func<Task>? AlEnviar { get; set; }
+
+    public Task<string?> BuscarLeadAsync(string? cedula, string? telefono, CancellationToken cancelacion)
+    {
+        Comprobar();
+        return Task.FromResult<string?>(
+            Registros.FirstOrDefault(r => r.Value.Cedula == cedula || r.Value.Telefono == telefono).Key
+        );
+    }
+
+    public async Task<string> SincronizarLeadAsync(LeadCrm lead, string? idCrm, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(lead);
+        Comprobar();
+        Envios++;
+        var id = idCrm ?? $"CRM-{Registros.Count + 1}";
+        Registros[id] = lead;
+        if (AlEnviar is { } antes)
+        {
+            AlEnviar = null;
+            await antes();
+        }
+
+        return id;
+    }
+
+    private void Comprobar()
+    {
+        if (Fallos > 0)
+        {
+            Fallos--;
+            throw new CrmNoDisponibleException();
+        }
     }
 }
 
@@ -184,7 +285,7 @@ public sealed class FuentesFalsas : IProspectos, ILeads, ISolicitudes, ISimulaci
         );
 
     Task<LeadLeido?> ILeads.ObtenerAsync(Guid idLead, CancellationToken cancelacion) =>
-        Responder("MS05", new LeadLeido("PJL-ABCDEFGH", Datos.Necesidad));
+        Responder("MS05", new LeadLeido("PJL-ABCDEFGH", Datos.Necesidad, EstadoLead.Precalificado));
 
     Task<SolicitudLeida?> ISolicitudes.ObtenerAsync(Guid idSolicitud, CancellationToken cancelacion) =>
         Responder(

@@ -29,7 +29,10 @@ public sealed class EntregaApiTests : IAsyncLifetime
     private readonly ReglasEnMemoria _reglas = new();
     private readonly FichasEnMemoria _fichas = new();
     private readonly FuentesFalsas _fuentes = new();
+    private readonly SincronizacionesEnMemoria _entregas;
     private ApiEnMemoria _api = null!;
+
+    public EntregaApiTests() => _entregas = new(_fichas);
 
     private static CancellationToken Cancelacion => TestContext.Current.CancellationToken;
 
@@ -44,6 +47,7 @@ public sealed class EntregaApiTests : IAsyncLifetime
                 builder.Services.AddSingleton<IReglaRepositorio>(_reglas);
                 builder.Services.AddSingleton<IFichaRepositorio>(_fichas);
                 builder.Services.AddSingleton<IEventPublisher>(_fichas);
+                builder.Services.AddSingleton<ISincronizacionRepositorio>(_entregas);
             },
             app =>
             {
@@ -119,6 +123,33 @@ public sealed class EntregaApiTests : IAsyncLifetime
         ).DebeSerProblemaAsync(HttpStatusCode.BadRequest, "MS11.VALIDACION", Cancelacion);
     }
 
+    [Fact]
+    public async Task El_jefe_lista_los_envios_al_CRM_y_los_reintenta()
+    {
+        var lead = await ArmarAsync(Guid.NewGuid());
+        var ruta = $"/v1/entregas/{lead}/reintento";
+        _api.Autenticar(Jefe());
+
+        var reintentada = await LeerAsync(await EnviarAsync(HttpMethod.Post, ruta));
+        var listada = await LeerAsync(await EnviarAsync(HttpMethod.Get, "/v1/entregas?estado=PENDIENTE"));
+        var todas = await LeerAsync(await EnviarAsync(HttpMethod.Get, "/v1/entregas"));
+        var ajena = await EnviarAsync(HttpMethod.Post, $"/v1/entregas/{Guid.NewGuid()}/reintento");
+        var estadoRaro = await EnviarAsync(HttpMethod.Get, "/v1/entregas?estado=OTRO");
+        _entregas.Filas.Single().Cancelar(DateTimeOffset.UtcNow);
+        var cancelada = await EnviarAsync(HttpMethod.Post, ruta);
+
+        reintentada
+            .EnumerateObject()
+            .Select(p => p.Name)
+            .Should()
+            .BeEquivalentTo("idLead", "estado", "idCrm", "intentos", "proximoIntento", "sincronizadoEn");
+        listada.EnumerateArray().Single().GetProperty("estado").GetString().Should().Be("PENDIENTE");
+        todas.GetArrayLength().Should().Be(1);
+        await ajena.DebeSerProblemaAsync(HttpStatusCode.NotFound, "MS11.ENTREGA_NO_ENCONTRADA", Cancelacion);
+        await estadoRaro.DebeSerProblemaAsync(HttpStatusCode.BadRequest, "MS11.VALIDACION", Cancelacion);
+        await cancelada.DebeSerProblemaAsync(HttpStatusCode.Conflict, "MS11.ENTREGA_CANCELADA", Cancelacion);
+    }
+
     [Theory]
     [InlineData("{}")]
     [InlineData("{mal")]
@@ -140,6 +171,8 @@ public sealed class EntregaApiTests : IAsyncLifetime
     [InlineData("POST", Reglas)]
     [InlineData("GET", Reglas + "/vigente")]
     [InlineData("GET", "/v1/fichas/11111111-1111-1111-1111-111111111111")]
+    [InlineData("GET", "/v1/entregas")]
+    [InlineData("POST", "/v1/entregas/11111111-1111-1111-1111-111111111111/reintento")]
     public async Task Sin_token_es_401_y_otro_servicio_o_rol_es_403(string metodo, string ruta)
     {
         (string?, HttpStatusCode)[] casos =
@@ -190,8 +223,10 @@ public sealed class EntregaApiTests : IAsyncLifetime
             _fuentes,
             _fuentes,
             _fuentes,
+            _entregas,
             _fichas,
             reloj,
+            Datos.Cifrador(),
             NullLogger<GenerarFichaManejador>.Instance
         ).HandleAsync(new(evento.IdLead), Cancelacion);
         return evento.IdLead;
