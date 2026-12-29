@@ -1,0 +1,179 @@
+@if(!page()){
+  <main class="login">
+    <div class="hero"><div class="brand"><i>J</i> July</div>
+      <h1>Panel de la<br>cooperativa</h1><p>Cooperativa de Ahorro y Crédito<br>Padre Julián Lorente</p>
+      <svg viewBox="0 0 440 155" aria-hidden="true"><path fill="#1676b4" d="M0 112L100 42L166 97L265 16L440 122V155H0Z"/><circle fill="#ffc96c" cx="350" cy="42" r="24"/><path fill="#3295c9" d="M0 140L160 62L258 120L375 76L440 109V155H0Z"/><path fill="#49bea8" d="M0 155L80 119L190 144L282 91L440 155Z"/></svg>
+    </div>
+    <section><small>ACCESO INTERNO</small><h2>Bienvenido</h2>
+    @if(demo()){
+      <p>Elige un perfil para explorar el panel con datos ficticios.</p>
+      <label>Rol de demostración<select [(ngModel)]="role">@for(r of roles;track r){<option [value]="r">{{names[r]}}</option>}</select></label>
+    }
+    <button [disabled]="!ready() || busy()" (click)="login()">{{demo()?'Entrar al panel':'Ingresar con WSO2'}} →</button>
+    @if(error()){<p role="alert">{{error()}}</p>}</section>
+  </main>
+} @else {
+  <header><div class="brand"><i>J</i> July</div><span>Padre Julián Lorente</span>
+    <div class="user">{{name}} @if(demo()){<b>Demo</b>}</div><button (click)="logout()">Salir</button></header>
+  <nav>@for(item of menu;track item){<a [href]="'#'+item" [attr.aria-current]="page()===item?'page':null">{{item}}</a>}</nav>
+  <main><div class="row"><h1>{{page()}}</h1><button class="outline" [disabled]="busy()" (click)="run()">Actualizar</button></div>
+    @if(error()){<p role="alert">{{error()}}</p>}
+    @if(busy()){<div role="status">Procesando…</div>}
+    <ng-template #appointment let-l>
+      <p>{{date(l.appointment)}} · Ecuador continental</p>
+      <b>{{l.confirmed?'Confirmada':'Pendiente de confirmar'}}</b>
+      @if(!l.confirmed){<button [disabled]="busy()" (click)="follow(l.id,'confirm')">Confirmar cita</button>}
+      <label>Nuevo horario<input type="datetime-local" [(ngModel)]="fields[l.id+'rescheduledate']"></label>
+      <button class="outline" [disabled]="busy() || !fields[l.id+'rescheduledate']" (click)="follow(l.id,'reschedule')">Reprogramar cita</button>
+    </ng-template>
+    @switch(page()){
+      @case('Tablero'){
+        @if(view().funnel;as stages){
+          <div class="metrics">
+            <section>Oportunidades<strong>{{view().total}}</strong></section>
+            <section>Sin atender<strong>{{view().waiting.length}}</strong></section>
+            <section>Plazos vencidos<strong class="red">{{overdue}}</strong></section>
+            <section>Fallos de CRM<strong>{{view().failures.length}}</strong></section>
+          </div>
+          <div class="dashboard">
+            <section><h2>Embudo comercial</h2><small>Acumulado por etapa y distribución actual</small>
+              @for(s of stages;track s.stage){
+                <div class="bar"><div class="row"><strong>{{s.stage}}</strong><small>{{s.count}} en esta etapa</small></div>
+                  <div class="track"><div [style.width.%]="view().total?100*s.reached/view().total:0"></div></div>
+                  <small>{{s.reached}} de {{view().total}} llegaron a esta etapa</small>
+                </div>
+              }
+            </section>
+            <div>
+              <section><h2>Sin atender</h2>
+                @for(l of view().waiting;track l.id){
+                  <div class="entry"><strong>{{l.id}} · {{l.line}}</strong>
+                    <small [class.red]="late(l.due)">{{late(l.due)?'Vencido':'En plazo'}} · {{date(l.due)}}</small>
+                  </div>
+                }@empty{<p>Sin oportunidades pendientes.</p>}
+              </section>
+              <section><h2>Sincronizaciones fallidas</h2>
+                @if(notice()){<p role="status" class="green">{{notice()}}</p>}
+                @for(l of view().failures;track l.id){
+                  <div class="entry"><span>{{l.id}} · {{l.line}}</span>
+                    <button [attr.aria-label]="'Reintentar '+l.id" [disabled]="busy()" (click)="retry(l.id)">Reintentar</button>
+                  </div>
+                }@empty{<p>Sin fallos pendientes.</p>}
+              </section>
+            </div>
+          </div>
+        }
+      }
+      @case('Agenda'){
+        <div class="grid">@for(l of view().rows;track l.id){
+          <section><h2>{{l.id}}</h2><ng-container *ngTemplateOutlet="appointment; context:{$implicit:l}"/></section>
+        }</div>
+      }
+      @case('Bandeja'){
+        <div class="split">
+          <section class="inbox">
+            <h2>Mis oportunidades <b>{{list.length}}</b></h2>
+            <input type="search" aria-label="Buscar oportunidad" placeholder="Buscar por nombre, línea o código" [(ngModel)]="filter">
+            <label>Ordenar por<select [(ngModel)]="sort"><option value="priority">Prioridad y vencimiento</option><option value="due">Plazo de atención</option></select></label>
+            @for(l of list;track l.id){
+              <button class="item" [attr.aria-pressed]="lead.id===l.id" (click)="selected=l.id">
+                <strong>{{l.name}}</strong> <b [class.green]="l.rank===0">{{l.priority}}</b>
+                <small>{{l.line}} · {{l.id}} · {{l.stage}}</small>
+                <small [class.red]="late(l.due) && l.stage==='Asignado'">{{late(l.due) && l.stage==='Asignado'?'Vencido':'Plazo'}} · {{date(l.due)}}</small>
+              </button>
+            }@empty{<p>Sin coincidencias.</p>}
+          </section>
+          @if(lead;as l){
+            <section>
+              <div class="row"><small>{{l.id}} · {{l.stage}}</small><b [class.late]="l.crm==='Fallido'">CRM · {{l.crm}}</b></div>
+              <h2>{{l.name}}</h2>
+              <div class="grid">
+                @for(verified of [true,false];track verified){
+                  <div><b [class.green]="verified">{{verified?'Verificado':'Declarado'}}</b>
+                    @for(fact of l.facts;track fact.label){
+                      @if(fact.verified===verified){<p>{{fact.label}} · {{fact.value}}</p>}
+                    }
+                  </div>
+                }
+              </div>
+              <h3>Historial</h3>
+              <ol>@for(event of l.history;track $index){<li>{{event}}</li>}</ol>
+              @if(l.crmStage){<small>Estado en CRM · {{l.crmStage}}</small>}
+              @if(l.stage!=='Cerrado'){
+                <details><summary>Seguimiento y cita</summary>
+                  <ng-container *ngTemplateOutlet="appointment; context:{$implicit:l}"/>
+                  <h3>Recordatorios</h3>
+                  @for(r of l.reminders;track $index){<p>{{date(r.time)}} · {{r.text}}</p>}
+                  <label>Fecha y hora de Ecuador<input type="datetime-local" [(ngModel)]="fields[l.id+'reminddate']"></label>
+                  <label>Nota<input maxlength="200" [(ngModel)]="fields[l.id+'remind']"></label>
+                  <button [disabled]="busy() || !fields[l.id+'reminddate'] || !fields[l.id+'remind']?.trim()" (click)="follow(l.id,'remind')">Guardar recordatorio</button>
+                  <h3>Cierre de oportunidad</h3>
+                  <label>Motivo del cierre<input maxlength="200" [(ngModel)]="fields[l.id+'close']"></label>
+                  <button [disabled]="busy() || !fields[l.id+'close']?.trim()" (click)="follow(l.id,'close')">Cerrar oportunidad</button>
+                </details>
+              }
+              <div class="row"><h3>Conversación</h3><b class="green">{{l.stage==='Cerrado'?'Cerrada':l.human?'Asesor activo · July en pausa':'July activa'}}</b></div>
+              <div role="log" aria-label="Historial de conversación">
+                @for(m of l.messages;track $index){
+                  <div class="bubble" [class.mine]="m.from!=='Prospecto'"><small>{{m.channel}} · {{m.from}}</small>{{m.text}}</div>
+                }
+              </div>
+              @if(l.stage!=='Cerrado'){
+                @if(!l.human){
+                  <button [disabled]="busy()" (click)="run('take',{id:l.id})">Tomar conversación</button>
+                }@else{
+                  <form (ngSubmit)="reply(l.id)">
+                    <label>Respuesta del asesor<textarea name="reply" maxlength="1000" [(ngModel)]="drafts[l.id]"></textarea></label>
+                    <button [disabled]="busy() || !drafts[l.id]?.trim()">Enviar respuesta</button>
+                  </form>
+                }
+                @if(demo()){
+                  <details><summary>Vista del prospecto · Demo</summary>
+                    <strong>{{l.human?'Te atiende un asesor':'Te atiende July'}}</strong>
+                    @for(m of l.messages;track $index){<p>{{m.from}} · {{m.text}}</p>}
+                    <button class="outline" [disabled]="busy()" (click)="run('incoming',{id:l.id,text:'¿Sigues ahí?'})">Simular mensaje entrante</button>
+                  </details>
+                }
+              }
+            </section>
+          }
+        </div>
+      }
+      @default{
+        @if(view().current;as current){
+          <div class="split">
+            <section><h2>Versiones</h2>
+              @for(v of view().versions;track v.version){
+                <details [open]="v.version===current.version">
+                  <summary>Versión {{v.version}} @if(v.version===current.version){<b class="green">Vigente</b>}</summary>
+                  <small>{{v.author}} @if(v.date){ · {{date(v.date)}}}</small>
+                  <p class="copy">{{v.text}}</p>
+                </details>
+              }
+            </section>
+            <section>
+              <h2>{{view().label}}</h2>
+              @if(view().canPublish || view().canPropose){
+                <label>Nuevo contenido<textarea rows="6" maxlength="2000" [(ngModel)]="fields[page()]" placeholder="Escribe el nuevo valor"></textarea></label>
+                <button [disabled]="busy() || !fields[page()]?.trim()" (click)="publish(view().canPropose?'propose':'publish')">{{view().canPropose?'Enviar propuesta':'Publicar nueva versión'}}</button>
+              }
+              @if(page()==='Conocimiento'){
+                <h3>Propuestas de cambio</h3>
+                @for(p of view().proposals;track p.id){
+                  <div class="proposal"><b>{{p.state}}</b> <small>{{p.author}} · Versión base {{p.base}}</small>
+                    <p class="copy">{{p.text}}</p>
+                    @if(p.canReview){
+                      <button [disabled]="busy()" (click)="publish('approve',p.id)">Aprobar y publicar</button>
+                      <button class="outline" [disabled]="busy()" (click)="publish('reject',p.id)">Rechazar</button>
+                    }
+                    @if(p.reviewer){<small>Revisión de {{p.reviewer}}</small>}
+                  </div>
+                }@empty{<p>No hay propuestas registradas.</p>}
+              }
+            </section>
+          </div>
+        }
+      }
+    }
+  </main>
+}
