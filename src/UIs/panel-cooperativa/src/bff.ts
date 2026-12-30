@@ -12,6 +12,11 @@ export function chooseRole(claim:unknown,known:string[]){
   return role as string
 }
 
+export function canRemind(status:string,appointment:string,local:string,now=Date.now()){
+  const time=Date.parse(local+'-05:00')
+  return ['RESERVADA','REPROGRAMADA'].includes(status) && time>now && time<Date.parse(appointment)
+}
+
 export function client(base:string,token:()=>string,expired:()=>void){
   const url=new URL(base)
   if((url.protocol!=='https:' && !(url.protocol==='http:' && url.hostname==='127.0.0.1')) ||
@@ -61,6 +66,7 @@ export function client(base:string,token:()=>string,expired:()=>void){
       case 'reply':return call('conversaciones/'+key+'/mensajes','POST',{idMensaje:crypto.randomUUID(),contenido:text.trim()})
       case 'remind':return call('citas/'+key+'/recordatorio','PUT',{fecha:new Date(text+'-05:00').toISOString()})
       case 'attend':return call('citas/'+key+'/atencion','POST')
+      case 'readNotice':return call('avisos/'+key+'/lectura','POST')
       case 'document':return call('solicitudes/'+key+'/documentos','POST',{documento:text.trim()})
       case 'submit':return call('solicitudes/'+key+'/resolucion/envio','POST')
       case 'lost':return call('leads/'+key+'/cierre','POST',{estado:'PERDIDO',motivo:text.trim()})

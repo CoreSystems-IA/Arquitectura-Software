@@ -3,7 +3,13 @@ import assert from 'node:assert/strict'
 import {sections,allowed} from './src/access.ts'
 import {execute} from './demo.mjs'
 import {crm} from './leads.mjs'
-import {chooseRole,client,segment} from './src/bff.ts'
+import {canRemind,chooseRole,client,segment} from './src/bff.ts'
+test('77 · solo se programa antes de la cita, en el futuro y sin confirmación previa',()=>{
+  const valid=(state,time)=>canRemind(state,'2027-01-01T15:00Z','2027-01-01T'+time,Date.parse('2027-01-01T13:00Z'))
+  for(const state of ['CONFIRMADA','ATENDIDA','']) assert.equal(valid(state,'09:00'),false)
+  for(const time of ['08:00','10:00','11:00','']) assert.equal(valid('RESERVADA',time),false)
+  for(const state of ['RESERVADA','REPROGRAMADA']) assert.equal(valid(state,'09:00'),true)
+})
 
 test('74 · roles OIDC, rutas del panel y origen seguro',()=>{
   assert.equal(chooseRole(['otro','AGENCIA'],Object.keys(sections)),'AGENCIA')

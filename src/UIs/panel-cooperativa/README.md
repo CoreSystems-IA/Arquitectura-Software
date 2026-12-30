@@ -23,6 +23,14 @@ Se usó una copia aislada de July.Flujos.Tests del backend 583ad07 con Oracle, R
 
 `live.mjs` es una prueba aparte que modifica datos ficticios. Requiere una plataforma desechable nueva con Panel.Bff en 127.0.0.1:5199, un asesor de agencia TEST y una única oportunidad asignada con cita, como en Oportunidades.cs. Ejecutar `node --experimental-strip-types live.mjs` pasando por entrada estándar un objeto JSON de tokens efímeros de TokensPrueba.ParaAudiencias por nombre del enum RolColaborador. No guardar tokens en el repositorio. La prueba acepta la asignación, envía un mensaje, programa un recordatorio, registra un documento, envía la solicitud a resolución y comprueba el evento del comité. También propone y aprueba un parámetro, consulta configuración, embudo y bitácora.
 
+### Seguimiento y cierre (SCRUM-77)
+
+La prueba `seguimiento.mjs` modifica dos oportunidades ficticias en una plataforma desechable. Requiere el BFF local en 127.0.0.1:5199 y dos oportunidades asignadas con cita futura. Crear cada una con los auxiliares AsesorAsync y OportunidadAsync de July.Flujos.Tests. Usar la agencia QA77 para la primera y QA78 para la segunda.
+
+Pasar por entrada estándar a `node --experimental-strip-types seguimiento.mjs` un JSON con los identificadores id y otroId y los tokens efímeros Asesor, Otro, Agencia (QA77), JefeComercial y ComiteCredito. No almacenar credenciales. Cuando el script emita RECORDATORIO y el identificador de cita, el entorno de prueba debe ejecutar AdelantarRecordatorioAsync, esperar el aviso del prospecto, responder «Confirmo» y ejecutar LlegarHoraDeLaCitaAsync antes de dos minutos. Así se comprueba el rechazo anticipado y después la atención sin esperar varios días.
+
+Verificar en Oracle los cierres DESEMBOLSADO y PERDIDO, ambas conversaciones cerradas, la atención y la ausencia de próximos avisos. El segundo cierre detiene los recordatorios y puede conservar el estado RESERVADA de la cita. Los envíos registrados por MS-13 y la sincronización del CRM utilizan proveedores simulados. No acreditan entrega externa.
+
 ## Demo independiente
 
 SCRUM-74. El servidor local concede sesiones de prueba por rol. El comportamiento descrito a continuación pertenece al prototipo con datos en memoria.

@@ -103,8 +103,11 @@
               <details><summary>Seguimiento y citas</summary>
                 @for(c of v.citas;track c.idCita){
                   <p>{{c.agencia}} · {{c.fechaHora|date:'dd/MM/yyyy HH:mm':'-0500'}} · {{c.estado}}</p>
-                  <label>Recordatorio (Ecuador continental)<input type="datetime-local" [(ngModel)]="draft['remind'+c.idCita]"></label>
-                  <button [disabled]="busy()||!draft['remind'+c.idCita]" (click)="act('remind',c.idCita)">Programar recordatorio</button>
+                  @if((c.estado==='RESERVADA'||c.estado==='REPROGRAMADA') && !late(c.fechaHora)){
+                    <label>Recordatorio (Ecuador continental)<input type="datetime-local" [(ngModel)]="draft['remind'+c.idCita]"></label>
+                    <small>Elige una hora futura anterior a la cita.</small>
+                    <button [disabled]="busy()||!canRemind(c.estado,c.fechaHora,draft['remind'+c.idCita])" (click)="act('remind',c.idCita)">Programar recordatorio</button>
+                  }
                 }@empty{<p>Sin citas disponibles.</p>}
                 @if(v.solicitud;as s){
                   <h3>Solicitud · {{s.estado}}</h3><p>{{s.documentos?.join(', ')}}</p>
@@ -133,6 +136,16 @@
           </section>
         }@else{<section>Selecciona una oportunidad para consultar la ficha.</section>}
       </div>
+    } @else if(page==='Avisos'){
+      <section aria-label="Avisos internos">
+        @for(a of d;track a.idAviso){
+          <div class="entry">
+            <div><small>{{a.creadoEn|date:'dd/MM/yyyy HH:mm':'-0500'}}</small><p>{{a.contenido}}</p></div>
+            @if(a.leidoEn){<small>Leído</small>}
+            @else{<button [disabled]="busy()" (click)="act('readNotice',a.idAviso)">Marcar como leído</button>}
+          </div>
+        }@empty{<p>No hay avisos.</p>}
+      </section>
     } @else if(page==='Agenda'){
       <div class="grid">@for(c of d;track c.idCita){
         <section><h2>{{c.fechaHora|date:'dd/MM HH:mm':'-0500'}}</h2><p>{{c.agencia}} · {{c.estado}}</p><small>{{c.idCita}}</small>

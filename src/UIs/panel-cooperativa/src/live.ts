@@ -1,12 +1,12 @@
 import {Component,Input,signal} from '@angular/core'
 import {FormsModule} from '@angular/forms'
 import {DatePipe,KeyValuePipe} from '@angular/common'
-import {client,segment} from './bff'
+import {canRemind,client,segment} from './bff'
 
 export const liveSections:Record<string,string[]>={
-  ASESOR:['Bandeja','Conversaciones'],JEFE_COMERCIAL:['Tablero','Enrutamiento','Prioridad'],AGENCIA:['Agenda'],
+  ASESOR:['Bandeja','Conversaciones','Avisos'],JEFE_COMERCIAL:['Tablero','Enrutamiento','Prioridad'],AGENCIA:['Agenda','Avisos'],
   ADMINISTRADOR:['Guiones','Plantillas','Conocimiento'],PRODUCTOS_CREDITO:['Catálogo','Conocimiento'],
-  COMITE_CREDITO:['Reglas'],MARKETING:['Embudo'],PROTECCION_DATOS:['Auditoría','Embudo']
+  COMITE_CREDITO:['Reglas','Avisos'],MARKETING:['Embudo'],PROTECCION_DATOS:['Auditoría','Embudo']
 }
 const configs:Record<string,string>={
   Guiones:'BIENVENIDA',Plantillas:'MENU',Catálogo:'CATALOGO',Reglas:'PRECALIFICACION',
@@ -66,7 +66,7 @@ export class LivePanel {
       this.changed.set(true)
       clearTimeout(this.refresh)
       this.refresh=setTimeout(()=>{
-        if(!this.closed && !this.busy() && ['Bandeja','Conversaciones','Tablero','Embudo'].includes(this.page)) void this.load(true)
+        if(!this.closed && !this.busy() && ['Bandeja','Conversaciones','Tablero','Embudo','Avisos','Agenda'].includes(this.page)) void this.load(true)
       },550)
     },s=>this.status.set(s))
     this.hub.start().then(()=>this.status.set('En vivo')).catch(()=>this.status.set('Sin conexión en vivo. Usa Actualizar.'))
@@ -79,10 +79,12 @@ export class LivePanel {
       .sort((a:any,b:any)=>(this.order==='priority'?rank(a)-rank(b):0)||due(a)-due(b))
   }
   late(s:string){return Date.parse(s)<Date.now()}
+  canRemind=canRemind
   async read(){
     switch(this.page){
       case 'Bandeja':return this.api.call('leads')
       case 'Conversaciones':return this.api.call('conversaciones')
+      case 'Avisos':return this.api.call('avisos')
       case 'Agenda':
         if(!this.agency)throw Error('Falta la agencia en el perfil institucional.')
         return this.api.agenda(this.agency,this.day)
