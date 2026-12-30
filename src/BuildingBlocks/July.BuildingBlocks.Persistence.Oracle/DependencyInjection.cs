@@ -27,6 +27,8 @@ public static class DependencyInjection
             )
         );
         servicios.AddScoped<IEventPublisher, PublicadorOutbox<TContexto>>();
+        // Sin la etiqueta «vivo»: con la base caída el pod deja de recibir tráfico, pero no se reinicia.
+        servicios.AddHealthChecks().AddCheck<SaludOracle<TContexto>>("oracle");
         return servicios;
     }
 

@@ -85,8 +85,9 @@ public static class Extensions
     }
 
     /// <summary>
-    /// <c>/health</c> (listo: dependencias incluidas) y <c>/alive</c> (vivo). Kubernetes usa las dos
-    /// como sondas (chart <c>july-servicio</c>); por eso se exponen en todos los entornos, sin datos.
+    /// <c>/health</c> (listo: incluye la base de datos; no el broker ni Redis, porque el servicio tolera su
+    /// caída) y <c>/alive</c> (vivo). Kubernetes usa las dos como sondas (chart <c>july-servicio</c>);
+    /// por eso se exponen en todos los entornos, sin datos.
     /// </summary>
     public static WebApplication MapDefaultEndpoints(this WebApplication app)
     {
