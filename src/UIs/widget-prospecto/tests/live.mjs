@@ -5,6 +5,7 @@ import {setTimeout as delay} from 'node:timers/promises'
 import assert from 'node:assert/strict'
 const gateway=process.env.JULY_QA_GATEWAY
 if(!gateway || new URL(gateway).hostname!=='127.0.0.1') throw Error('Configura JULY_QA_GATEWAY en loopback')
+async function run(withdraw){
 const messages=[]
 let state
 const ch=new WebChannel(gateway,v=>state=v,m=>messages.push(m))
@@ -33,6 +34,13 @@ try{
   assert.ok(hello.opciones.includes('Acepto'))
   const menu=await turn('Acepto',/En qué te ayudo/,'consentimiento')
   assert.ok(menu.opciones.length && !menu.opciones.includes('Acepto'))
+  if(withdraw){
+    const start=messages.length
+    await turn('Quiero retirar mi consentimiento',/Registré el retiro/,'retiro')
+    await until(()=>messages.slice(start).find(m=>/Información general/i.test(m.contenido)),'menú básico')
+    await turn('Quiero retirar mi consentimiento',/Información general/i,'retiro repetido')
+    return
+  }
   await turn('Quiero un crédito de consumo',/Te interesa la línea/,'línea')
   await turn('Sí',/número de seguimiento/,'lead')
   await turn('Iniciar mi solicitud',/Cuánto necesitas/,'solicitud')
@@ -68,3 +76,6 @@ try{
     await turn('Confirmo',/Tu asistencia quedó confirmada/,'confirmación')
   }
 }finally{ch.close()}
+}
+await run(true)
+await run(false)

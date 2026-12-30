@@ -6,14 +6,16 @@ const auth=JSON.parse(fs.readFileSync(0,'utf8'))
 const api=r=>client('http://127.0.0.1:5199',()=>auth[r],()=>{})
 const a=api('Asesor'), j=api('JefeComercial'), admin=api('Administrador'), product=api('ProductosCredito')
 const leads=await a.call('leads')
-assert.equal(leads.leads.length,1)
-const id=leads.leads[0].idLead
+const cases=leads.leads.filter(l=>l.asignacion?.agencia==='TEST')
+assert.equal(cases.length,1)
+const id=cases[0].idLead
+assert.ok(leads.leads.every(l=>l.idAsesor===cases[0].idAsesor))
 const events=[]
 const hub=api('ComiteCredito').connect(()=>events.push(Date.now()),()=>{})
 try{
   await hub.start()
   console.log('SignalR conectado')
-  if(leads.leads[0].estado==='ASIGNADO') await a.change('accept',id)
+  if(cases[0].estado==='ASIGNADO') await a.change('accept',id)
   let v
   for(let i=0;i<20;i++){
     v=await a.call('leads/'+id)

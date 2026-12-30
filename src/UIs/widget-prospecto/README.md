@@ -52,7 +52,7 @@ MS-02 dirige los pasos y entrega las opciones por WebSocket. El widget conserva 
 
 - Ejecutar npm test y npm run build. Los servicios de npm run contract son simulados. El atributo flujo-credito="/prueba-credito" pertenece exclusivamente a esa prueba local heredada.
 - Para probar los servicios reales se necesita una plataforma de pruebas desechable con los datos de July.Flujos.Tests, la línea de consumo, Agencia Oeste con horarios futuros y un gateway local que autentique las peticiones a MS-01. El script crea una solicitud y reserva una cita de prueba. No usar en producción.
-- Con Node 24, en PowerShell, asignar a $env:JULY_QA_GATEWAY la URL local (por ejemplo http://127.0.0.1:5198) y ejecutar node --experimental-strip-types tests/live.mjs. Esta prueba usa WebChannel con HTTP y WebSocket sin sustituir respuestas. No cubre CORS, WSO2 ni el aviso institucional.
+- Con Node 24, en PowerShell, asignar a $env:JULY_QA_GATEWAY la URL local (por ejemplo http://127.0.0.1:5198) y ejecutar node --experimental-strip-types tests/live.mjs. La prueba comprueba el retiro de consentimiento y su repetición en una sesión independiente antes de iniciar la solicitud. Usa WebChannel con HTTP y WebSocket sin sustituir respuestas. No cubre CORS, WSO2 ni el aviso institucional.
 - Para extender el recorrido, configurar JULY_QA_RECORDATORIO=1 antes de iniciar la prueba y programar el recordatorio de la cita dentro de los 150 segundos siguientes a la reserva. Debe quedar otro horario libre. El cliente espera la opción «Cambiar la cita», reprograma y confirma la asistencia.
 
 ### Evidencia de integración local

@@ -67,6 +67,15 @@ console.log('OK Atención registrada en agenda')
 const solicitud=v.solicitud.idSolicitud
 await asesor.change('document',solicitud,'Cédula')
 await asesor.change('submit',solicitud)
+const before=await fetch('http://127.0.0.1:5199/v1/panel/leads/'+segment(id)+'/cierre',{
+  method:'POST',redirect:'error',
+  headers:{Authorization:'Bearer '+session.Asesor,'Content-Type':'application/json'},
+  body:JSON.stringify({estado:'DESEMBOLSADO'})
+})
+assert.equal(before.status,409)
+assert.match(await before.text(),/MS05\.SOLICITUD_NO_APROBADA/)
+assert.equal((await ficha(asesor,id)).lead.estado,'EN_GESTION')
+console.log('OK Desembolso rechazado sin aprobación')
 await aviso(comite,solicitud,'espera resolución')
 const revision=await comite.call('solicitudes/'+segment(solicitud))
 assert.equal(revision.estado,'EN_RESOLUCION')
