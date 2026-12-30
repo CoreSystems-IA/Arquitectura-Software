@@ -40,7 +40,7 @@ public sealed class EntregaIntegracionTests(OracleFixture oracle, RabbitMqFixtur
     private static string? _cadena;
 
     private readonly FuentesFalsas _fuentes = new();
-    private readonly CrmFalso _crm = new();
+    private readonly CrmFalso _crm = new() { Prefijo = $"CRM-{Guid.NewGuid():N}" };
     private IHost _host = null!;
 
     private static CancellationToken Cancelacion => TestContext.Current.CancellationToken;

@@ -173,6 +173,9 @@ public sealed class CrmFalso : ICrmCooperativa
 {
     public Dictionary<string, LeadCrm> Registros { get; } = [];
 
+    /// <summary>Único donde varias pruebas comparten la base: el idCRM no se repite entre leads.</summary>
+    public string Prefijo { get; init; } = "CRM";
+
     /// <summary>Cuántas de las próximas llamadas fallan.</summary>
     public int Fallos { get; set; }
 
@@ -194,7 +197,7 @@ public sealed class CrmFalso : ICrmCooperativa
         ArgumentNullException.ThrowIfNull(lead);
         Comprobar();
         Envios++;
-        var id = idCrm ?? $"CRM-{Registros.Count + 1}";
+        var id = idCrm ?? $"{Prefijo}-{Registros.Count + 1}";
         Registros[id] = lead;
         if (AlEnviar is { } antes)
         {
