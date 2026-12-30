@@ -9,7 +9,7 @@ Orquesta la conversación: con cada `MensajeRecibido` pide la intención a MS-03
 | Ficha completa | [SAD-03, sección 2](../../../Documentacion/Arquitectura/3-vista-de-desarrollo/microservicios-july.md#2-tabla-resumen-de-microservicios) |
 | Tipo | Núcleo |
 | Capacidad | 1.2 Primer contacto · 2.1 Perfilamiento · 3.2 Asignación y seguimiento |
-| Datos propios | `conversacion`, `mensaje`, `mensaje_opcion`, `mensaje_adjunto`, `plantilla_mensaje`, `plantilla_opcion`, `parametro` |
+| Datos propios | `conversacion`, `mensaje`, `mensaje_opcion`, `mensaje_adjunto`, `plantilla_mensaje`, `plantilla_opcion`, `parametro`, `retiro_pendiente` |
 | Esquema de Oracle | `ms02` |
 | Desplegable | imagen `ms02-conversacion`, host `July.Services.Conversacion.Api` |
 | Responsable | Arquitectura de software ([SAD-06, sección 11](../../../Documentacion/Arquitectura/3-vista-de-desarrollo/vista-de-desarrollo-july.md#11-reparto-del-trabajo)) |
@@ -45,6 +45,10 @@ Publica `ConversacionIniciada`, `ConversacionDerivada`, `ConversacionAbandonada`
 
 **Mensaje que no se pudo atender:** si `ms01.mensaje-recibido` agota los intentos (un servicio no responde), July responde «No pude completar tu pedido. Escríbeme de nuevo tu último mensaje en unos minutos.» con las opciones que ya ofrecía, una vez por mensaje, sin cambiar paso ni estado y sin registrar el mensaje; este va igual a fallidos. Nada si la conversación está DERIVADA, salvo que July espere respuesta sobre la cita (`PASO_CITA`): entonces responde igual, sin cambiarlo, para que el prospecto repita «Confirmo», «Cambiar la cita» o el horario. Sin conversación abierta, o sin MS-04 para saber cuál es (WhatsApp), responde sin crearla ni guardar nada más: en ese último caso también puede llegar a una conversación DERIVADA.
 
+**Retiro del consentimiento que MS-04 no registró (R2):** si ese mensaje es de texto y pide el retiro, además se anota en `RETIRO_PENDIENTE` (una fila por persona y canal, sin teléfono en claro), la conversación hallada queda en `1·37k` sin cita por confirmar y July responde, también en DERIVADA, «Recibí el retiro de tu consentimiento. Ya no te pediré datos personales. Te confirmaré cuando quede registrado.». Es retiro por palabras («retiro/revoco … consentimiento/autorización») o porque lo dice MS-03, al que solo se pregunta donde ya se hacía. No se anota en `1·18`, `1·24e` ni `1·37k`, ni en la web sin conversación; en `1·37k` con el retiro aún pendiente, repetirlo por palabras responde lo mismo sin otra fila. Un trabajo de Quartz (`RetirosPendientesJob`, cada minuto) lo registra en MS-04, lo confirma con el menú básico (sin menú si la conversación está CERRADA) y borra la fila; nunca se descarta. Si antes llega otro mensaje, se completa primero y luego se atiende el mensaje. Si no hubo ninguna conversación con aviso, solo se borra la fila.
+
+Límites: por WhatsApp con MS-04 caído no se sabe cuál es la conversación, así que el retiro solo se reconoce por palabras; si no se reconoce, July pide repetir el mensaje. Si falla la base de MS-02 no se guarda nada y el mensaje queda en fallidos. El mensaje del retiro va igual a fallidos y no debe reprocesarse a mano una vez completado: volvería a retirar un consentimiento aceptado después.
+
 Si MS-08 falla o no publica líneas, July dice que no puede mostrarlas y ofrece el menú vigente (con el asesor), conservando la necesidad. `POST /v1/plantillas` con un token cuyo `sub` no identifica a un colaborador responde 403 `MS02.SIN_COLABORADOR` sin guardar.
 
 ## Parámetros (SCRUM-94, CU-08 flujo 2, pasos 1p a 12p y 9q a 12q)
@@ -77,7 +81,7 @@ Criterios de SCRUM-94: **C1** la propuesta no cambia lo que July responde; **C2*
 | `1·26f` | un asesor | Volver al menú → `1·24`; aceptación → `1·28f` (DERIVADA) |
 | `1·24e`, `1·37k` | información general, sin MS-03 | Acepto → `1·24` (o `1·18` si el aviso cambió) |
 
-El retiro del consentimiento se atiende desde cualquier paso posterior a aceptar, también `1·26f` y DERIVADA → `1·37k`. Si MS-03 falla o responde `DESCONOCIDA`, basta con que el texto pida retirar o revocar el consentimiento o la autorización, sin negarlo (R2).
+El retiro del consentimiento se atiende desde cualquier paso posterior a aceptar, también `1·26f` y DERIVADA → `1·37k` (si MS-04 no responde, queda pendiente). Si MS-03 falla o responde `DESCONOCIDA`, basta con que el texto pida retirar o revocar el consentimiento o la autorización, sin negarlo (R2).
 
 ### Flujo 2: captura (CU-08, pasos 1 a 36, `FlujoDos`)
 
@@ -132,7 +136,7 @@ En el flujo 2, pulsar una opción del último mensaje de texto de July (las plan
 
 ## Configuración
 
-`ConnectionStrings:ms02` y `ConnectionStrings:rabbitmq`, `JwtInterno`, `RabbitMq:Servicio`, `Cifrado` (las mismas llaves que MS-01 y MS-04) y `Conversacion:TiempoAbandono` (`hh:mm:ss`, 15 minutos por defecto; fuera de 0 a 1 día no arranca). El temporizador lo añade `AddConversacionAbandono`, que solo llama el host. Las direcciones de MS-03, MS-04, MS-05, MS-06, MS-07, MS-08, MS-09 y MS-10 salen del descubrimiento de servicios. **El token de servicio de esas llamadas no está implementado** (Seguridad, SCRUM-62): se añade con un `DelegatingHandler`; hasta entonces los destinos responden 401. Para que July converse, el Administrador debe publicar `BIENVENIDA`, `AVISO_PRIVACIDAD`, `MENU` y `MENU_BASICO`; si falta una, el mensaje se reintenta y va a la cola de fallidos.
+`ConnectionStrings:ms02` y `ConnectionStrings:rabbitmq`, `JwtInterno`, `RabbitMq:Servicio`, `Cifrado` (las mismas llaves que MS-01 y MS-04) y `Conversacion:TiempoAbandono` (`hh:mm:ss`, 15 minutos por defecto; fuera de 0 a 1 día no arranca). Los temporizadores (abandono y retiros pendientes) los añade `AddConversacionTemporizadores`, que solo llama el host. Las direcciones de MS-03, MS-04, MS-05, MS-06, MS-07, MS-08, MS-09 y MS-10 salen del descubrimiento de servicios. **El token de servicio de esas llamadas no está implementado** (Seguridad, SCRUM-62): se añade con un `DelegatingHandler`; hasta entonces los destinos responden 401. Para que July converse, el Administrador debe publicar `BIENVENIDA`, `AVISO_PRIVACIDAD`, `MENU` y `MENU_BASICO`; si falta una, el mensaje se reintenta y va a la cola de fallidos.
 
 Resiliencia: los POST salientes son repetibles en su destino (`/v1/prospectos` por identificador o teléfono, consentimiento sin cambio, `consulta-socio`, `/v1/leads` por conversación; en MS-06, iniciar por identificador, datos y confirmación; simulaciones y citas por identificador), así que se deja la de ServiceDefaults; repetir `/v1/intenciones` solo duplica su evento informativo.
 
@@ -153,6 +157,8 @@ Criterios de SCRUM-33: **C1** decide el siguiente paso con cada `MensajeRecibido
 | Audio e imagen (A2) | U `Audio_o_imagen…` | C1 |
 | Fallos, reintentos y plantilla faltante | U `Un_mensaje_repetido…`, `Un_fallo_de_MS04…`, `Sin_una_plantilla…`; I `Del_saludo_al_numero…` | C1 |
 | Datos personales fuera de registros, avisos y outbox | U `Los_registros_no_llevan…`; I `Del_saludo_al_numero…` | — |
+| `AvisarFalloManejador`: anotar el retiro | U `Sin_atender_un_retiro_lo_anota…`, `Sin_atender_en_WhatsApp_sin_MS04…`, `Sin_atender_pregunta_a_MS03…`, `Sin_atender_en_un_paso_sensible…`, `Sin_atender_no_anota_donde…`, `Sin_atender_repetir_el_retiro…`; I `Si_la_conversacion_cambia_mientras_se_anota…` | C1 |
+| Completar el retiro pendiente (`Retiro`, `CompletarRetiroManejador`, `CompletarRetirosManejador`) | U `El_trabajo_registra…`, `Un_retiro_que_no_se_puede…`, `Con_MS04_caido_el_retiro…`, `El_siguiente_mensaje_completa…`, `Sin_una_conversacion_con_aviso…`, `En_una_conversacion_CERRADA…`; I `Un_retiro_con_MS04_caido…`, `El_trabajo_de_retiros…`, `El_temporizador_de_Quartz…`, `Si_MS04_no_registra_el_retiro…` | C1 |
 | `MensajeRecibidoConsumidor` e inbox | I `Del_saludo_al_numero…` | C1, C5 |
 | `AceptarDerivacionManejador` | U `Aceptar_traspasa…`, `Solo_se_acepta…`; I `Dos_aceptaciones_simultaneas…`; E `El_asesor_ve_acepta_y_escribe…` | C4 |
 | `ObtenerConversacionManejador` | U `Ver_la_conversacion…`; E `Otro_asesor…` | C3, C4 |
@@ -203,6 +209,7 @@ Criterios de SCRUM-38 sobre la retoma: **C2** una conversación sin actividad pa
 ## Pendiente para Arquitectura y Base de datos
 
 - Columnas provisionales que DAT-02 no tiene: `LINEA_PROPUESTA`, `NECESIDAD`, `NUMERO_SEGUIMIENTO`, `VERSION_AVISO`, `CAMPO_POR_CORREGIR`, `AGENCIA_PROPUESTA`, `ID_CITA_POR_CONFIRMAR`, `PASO_CITA` y `VERSION`. `mensaje.CONTENIDO` y `plantilla_mensaje.CLAVE` admiten nulo porque Oracle trata `''` como nulo.
+- `RETIRO_PENDIENTE` no está en DAT-02. MS-04 sigue viendo el consentimiento aceptado hasta que lo registra; en WhatsApp sin conversación hallada, el paso tampoco cambia hasta entonces.
 - El aviso al Delegado del retiro (paso 38k) lo publica MS-04 al registrar el retiro; MS-02 no envía otro para no duplicarlo.
 - La derivación no cambia el estado (DAT-02 exige asesor para DERIVADA): se marca con `ultimo_paso = 1·26f`.
 - La ficha que ve el asesor es solo lo que MS-02 conoce; la completa es de MS-11.

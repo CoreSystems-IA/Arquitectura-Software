@@ -18,6 +18,8 @@ public sealed class ConversacionDbContext(DbContextOptions<ConversacionDbContext
 
     public DbSet<Parametro> Parametros => Set<Parametro>();
 
+    public DbSet<RetiroPendiente> Retiros => Set<RetiroPendiente>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -25,5 +27,6 @@ public sealed class ConversacionDbContext(DbContextOptions<ConversacionDbContext
         modelBuilder.ApplyConfiguration(new MensajeConfiguracion());
         modelBuilder.ApplyConfiguration(new PlantillaMensajeConfiguracion());
         modelBuilder.ApplyConfiguration(new ParametroConfiguracion());
+        modelBuilder.ApplyConfiguration(new RetiroPendienteConfiguracion());
     }
 }

@@ -43,6 +43,10 @@ public sealed partial class FlujoDos(
     internal static Guid IdSolicitud(Conversacion c) =>
         AtenderMensajeManejador.IdDeterminista($"solicitud:{c.IdConversacion}");
 
+    /// <summary>Donde se esperan identidad, ingresos o actividad (también al corregir), el texto no sale de MS-02.</summary>
+    internal static bool EsSensible(string paso) =>
+        paso is Pasos.Identidad or Pasos.Ingresos or Pasos.DatosSocio or Pasos.Resumen or Pasos.Correccion;
+
     /// <summary>Pasos 1 a 5. También retoma: sigue donde esté la solicitud.</summary>
     internal async Task IniciarAsync(AtenderMensajeManejador july, Turno turno, CancellationToken cancelacion)
     {
@@ -86,11 +90,8 @@ public sealed partial class FlujoDos(
     {
         var c = turno.Conversacion;
 
-        // Donde se esperan identidad, ingresos o actividad (también al corregir), el texto no sale de MS-02.
-        var sensible =
-            c.UltimoPaso is Pasos.Identidad or Pasos.Ingresos or Pasos.DatosSocio or Pasos.Resumen or Pasos.Correccion;
         var detectada =
-            sensible || await july.EsOfrecidaAsync(turno, cancelacion).ConfigureAwait(false)
+            EsSensible(c.UltimoPaso) || await july.EsOfrecidaAsync(turno, cancelacion).ConfigureAwait(false)
                 ? AtenderMensajeManejador.SinMs03(turno.Texto)
                 : await july.DetectarAsync(c, turno.Texto, cancelacion).ConfigureAwait(false);
         switch (detectada.Intencion)

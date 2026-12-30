@@ -187,6 +187,28 @@ public sealed class ConversacionesEnMemoria : IConversacionRepositorio
 
     public void Agregar(Conversacion conversacion) => Conversaciones.Add(conversacion);
 
+    public List<RetiroPendiente> Retiros { get; } = [];
+
+    public Task<Conversacion?> UltimaConAvisoAsync(Guid idProspecto, TipoCanal canal, CancellationToken cancelacion) =>
+        Task.FromResult(
+            Conversaciones
+                .Where(c => c.IdProspecto == idProspecto && c.Canal == canal && c.VersionAviso is not null)
+                .OrderByDescending(c => c.AbiertaEn)
+                .FirstOrDefault()
+        );
+
+    public Task<RetiroPendiente?> BuscarRetiroAsync(string clave, CancellationToken cancelacion) =>
+        Task.FromResult(Retiros.Find(r => r.Clave == clave));
+
+    public Task<IReadOnlyList<RetiroPendiente>> RetirosAsync(int omitir, int cuantos, CancellationToken cancelacion) =>
+        Task.FromResult<IReadOnlyList<RetiroPendiente>>([
+            .. Retiros.OrderBy(r => r.RecibidoEn).Skip(omitir).Take(cuantos),
+        ]);
+
+    public void Agregar(RetiroPendiente retiro) => Retiros.Add(retiro);
+
+    public void Quitar(RetiroPendiente retiro) => Retiros.Remove(retiro);
+
     public Task<bool> GuardarAsync(CancellationToken cancelacion)
     {
         if (Choca)

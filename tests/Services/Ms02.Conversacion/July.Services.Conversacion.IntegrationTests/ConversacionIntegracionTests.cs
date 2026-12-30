@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http.Json;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using July.BuildingBlocks.Core.Cqrs;
@@ -13,6 +14,7 @@ using July.Services.Conversaciones.Features;
 using July.Services.Conversaciones.Features.AceptarDerivacion.V1;
 using July.Services.Conversaciones.Features.AprobarCambio.V1;
 using July.Services.Conversaciones.Features.AtenderMensaje.V1;
+using July.Services.Conversaciones.Features.CompletarRetiro.V1;
 using July.Services.Conversaciones.Features.EnviarMensajeAsesor.V1;
 using July.Services.Conversaciones.Features.ProponerCambio.V1;
 using July.Services.Conversaciones.Features.VencerPlazo.V1;
@@ -541,7 +543,7 @@ public sealed class ConversacionIntegracionTests(OracleFixture oracle, RabbitMqF
     }
 
     [Fact]
-    public async Task Si_MS04_no_registra_el_retiro_July_no_lo_da_por_hecho_y_al_repetir_queda()
+    public async Task Si_MS04_no_registra_el_retiro_July_no_lo_da_por_hecho_y_al_volver_queda()
     {
         await PublicarGuionAsync();
         var telefono = "09" + Random.Shared.Next(10_000_000, 99_999_999);
@@ -559,12 +561,119 @@ public sealed class ConversacionIntegracionTests(OracleFixture oracle, RabbitMqF
         await PublicarEventoAsync(Entrada("quiero retirar mi consentimiento"));
         var aviso = await SalidaAsync();
         await EsperarAsync(async () => await RecibirAsync("fallidos") is not null);
-        aviso.Contenido.Should().Be(NoPude);
+        aviso.Contenido.Should().StartWith("Recibí el retiro");
 
         _http.Caida = null;
         await PublicarEventoAsync(Entrada("quiero retirar mi consentimiento"));
 
         (await SalidaAsync()).Contenido.Should().StartWith("Registré el retiro");
+    }
+
+    [Fact]
+    public async Task Un_retiro_con_MS04_caido_se_guarda_y_se_completa_solo_una_vez()
+    {
+        await PublicarGuionAsync();
+        var telefono = "09" + Random.Shared.Next(10_000_000, 99_999_999);
+        MensajeRecibido Entrada(string texto) =>
+            Datos.Recibido(texto) with
+            {
+                TelefonoCifrado = Datos.TelefonoCifrado(telefono),
+            };
+        await PublicarEventoAsync(Entrada("hola"));
+        await SalidaAsync();
+        await PublicarEventoAsync(Entrada("Acepto"));
+        await SalidaAsync();
+        _http.Caida = "/v1/prospectos";
+
+        await PublicarEventoAsync(Entrada("quiero retirar mi consentimiento"));
+
+        (await SalidaAsync()).Contenido.Should().StartWith("Recibí el retiro");
+        await EsperarAsync(async () => await RecibirAsync("fallidos") is not null);
+        var retiro = await ConsultarAsync(db => db.Retiros.AsNoTracking().SingleAsync(Cancelacion));
+        retiro.Clave.Should().NotContain(telefono);
+        retiro.TelefonoCifrado.Should().NotContain(telefono);
+
+        _http.Caida = null;
+        var clave = retiro.Clave;
+        // Dos ejecuciones a la vez sobre la misma fila: solo una guarda.
+        var resultados = await Task.WhenAll(CompletarAsync(clave), CompletarAsync(clave));
+
+        resultados.Should().ContainSingle(r => r);
+        (await SalidaAsync()).Contenido.Should().StartWith("Registré el retiro");
+        (await SalidaAsync()).Contenido.Should().Be(Datos.MenuBasico);
+        await EsperarAsync(async () =>
+            await ConsultarAsync(db => db.Outbox.CountAsync(m => m.PublicadoEn == null, Cancelacion)) == 0
+        );
+        (await RecibirAsync("prueba.salida")).Should().BeNull();
+        (await ConsultarAsync(db => db.Retiros.CountAsync(Cancelacion))).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Si_la_conversacion_cambia_mientras_se_anota_el_retiro_se_reintenta_y_se_responde_una_vez()
+    {
+        await PublicarGuionAsync();
+        var huella = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32));
+        MensajeRecibido Entrada(string texto) => Datos.Recibido(texto, TipoCanal.Web, huella: huella);
+        await PublicarEventoAsync(Entrada("hola"));
+        var id = (await SalidaAsync()).IdConversacion;
+        await PublicarEventoAsync(Entrada("Acepto"));
+        await SalidaAsync();
+        var consultas = 0;
+        _http.Caida = "/v1/prospectos";
+        // MS-03 se consulta entre la lectura y el guardado: otra escritura gana la primera vez.
+        _http.AlComprender = async () =>
+        {
+            if (++consultas == 1)
+            {
+                await ActualizarAsync(id, "VERSION = VERSION + 1");
+            }
+
+            return "RETIRAR_CONSENTIMIENTO";
+        };
+
+        await PublicarEventoAsync(Entrada("ya no usen mis datos"));
+
+        (await SalidaAsync()).Contenido.Should().StartWith("Recibí el retiro");
+        await EsperarAsync(async () => await RecibirAsync("fallidos") is not null);
+        await EsperarAsync(async () =>
+            await ConsultarAsync(db => db.Outbox.CountAsync(m => m.PublicadoEn == null, Cancelacion)) == 0
+        );
+        (await RecibirAsync("prueba.salida")).Should().BeNull();
+        consultas.Should().Be(2);
+        var retiro = await ConsultarAsync(db => db.Retiros.SingleAsync(r => r.Clave == huella, Cancelacion));
+        (await ConsultarAsync(db => db.Conversaciones.SingleAsync(c => c.IdConversacion == id, Cancelacion)))
+            .UltimoPaso.Should()
+            .Be(Pasos.Retirado);
+        await ConRepositorioAsync(async r =>
+        {
+            r.Quitar(retiro);
+            (await r.GuardarAsync(Cancelacion)).Should().BeTrue();
+        });
+    }
+
+    [Fact]
+    public async Task El_trabajo_de_retiros_recorre_los_pendientes_de_Oracle()
+    {
+        await ConRepositorioAsync(async r =>
+        {
+            r.Agregar(
+                RetiroPendiente.Anotar(
+                    Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32)),
+                    TipoCanal.Web,
+                    null,
+                    DateTimeOffset.UtcNow
+                )
+            );
+            (await r.GuardarAsync(Cancelacion)).Should().BeTrue();
+        });
+        await using var alcance = _host.Services.CreateAsyncScope();
+
+        var resultado = await alcance
+            .ServiceProvider.GetRequiredService<ICommandHandler<CompletarRetirosComando, int>>()
+            .HandleAsync(new(), Cancelacion);
+
+        resultado.Valor.Should().Be(1);
+        (await ConsultarAsync(db => db.Retiros.CountAsync(Cancelacion))).Should().Be(0);
     }
 
     [Fact]
@@ -767,6 +876,7 @@ public sealed class ConversacionIntegracionTests(OracleFixture oracle, RabbitMqF
         await PublicarRetomaAsync();
         var vencida = await SembrarAsync(Pasos.Menu, TimeSpan.FromHours(1));
         var reciente = await SembrarAsync(Pasos.Menu);
+        var (retirada, clave) = await SembrarRetiroAsync();
         var builder = Host.CreateApplicationBuilder();
         builder.Logging.ClearProviders();
         builder.Configuration.AddInMemoryCollection(Datos.Cifrado());
@@ -781,17 +891,22 @@ public sealed class ConversacionIntegracionTests(OracleFixture oracle, RabbitMqF
             }
         );
         builder.AddConversacion();
-        builder.AddConversacionAbandono();
+        builder.AddConversacionTemporizadores();
         builder.Services.ConfigureHttpClientDefaults(h => h.ConfigurePrimaryHttpMessageHandler(() => _http.Nuevo()));
         using var temporizador = builder.Build();
 
         await temporizador.StartAsync(Cancelacion);
         await EsperarAsync(async () => (await LeerAsync(vencida)).Estado == EstadoConversacion.Abandonada);
+        await EsperarAsync(async () =>
+            !await ConsultarAsync(db => db.Retiros.AnyAsync(r => r.Clave == clave, Cancelacion))
+        );
         await temporizador.StopAsync(Cancelacion);
 
         (await LeerAsync(reciente)).Estado.Should().Be(EstadoConversacion.Activa);
         (await SalidasDeAsync(vencida)).Should().ContainSingle(m => m.Contains("Sigamos"));
         (await EventosDeAsync(vencida, "ms02.conversacion-abandonada")).Should().Be(1);
+        (await LeerAsync(retirada)).UltimoPaso.Should().Be(Pasos.Retirado);
+        (await SalidasDeAsync(retirada)).Should().Contain(m => m.Contains("el retiro de tu consentimiento"));
     }
 
     [Fact]
@@ -1128,6 +1243,43 @@ public sealed class ConversacionIntegracionTests(OracleFixture oracle, RabbitMqF
         return await alcance.ServiceProvider.GetRequiredService<IPlantillaRepositorio>().VigentesAsync(Cancelacion);
     }
 
+    private async Task<bool> CompletarAsync(string clave)
+    {
+        await using var alcance = _host.Services.CreateAsyncScope();
+        return (
+            await alcance
+                .ServiceProvider.GetRequiredService<ICommandHandler<CompletarRetiroComando, bool>>()
+                .HandleAsync(new(clave), Cancelacion)
+        ).Valor;
+    }
+
+    /// <summary>Una conversación con aviso y su retiro pendiente; MS-04 ya conoce el teléfono.</summary>
+    private async Task<(Conversacion Conversacion, string Clave)> SembrarRetiroAsync()
+    {
+        await PublicarGuionAsync();
+        var telefono = "09" + Random.Shared.Next(10_000_000, 99_999_999);
+        var prospecto = Guid.NewGuid();
+        _http.Prospecto(JsonSerializer.Serialize(new { idProspecto = prospecto, telefono }, Json));
+        var c = Conversacion.Abrir(prospecto, TipoCanal.Whatsapp, null, DateTimeOffset.UtcNow);
+        c.MostrarAviso(Datos.VersionAviso);
+        c.GuardarAvance(Pasos.Menu);
+        var clave = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32));
+        await ConRepositorioAsync(async r =>
+        {
+            r.Agregar(c);
+            r.Agregar(
+                RetiroPendiente.Anotar(
+                    clave,
+                    TipoCanal.Whatsapp,
+                    Datos.TelefonoCifrado(telefono),
+                    DateTimeOffset.UtcNow
+                )
+            );
+            (await r.GuardarAsync(Cancelacion)).Should().BeTrue();
+        });
+        return (c, clave);
+    }
+
     private async Task ConRepositorioAsync(Func<IConversacionRepositorio, Task> accion)
     {
         await using var alcance = _host.Services.CreateAsyncScope();
@@ -1199,6 +1351,25 @@ public sealed class ConversacionIntegracionTests(OracleFixture oracle, RabbitMqF
         Func<Task>? trasObtener = null
     ) : IConversacionRepositorio
     {
+        public Task<Conversacion?> UltimaConAvisoAsync(
+            Guid idProspecto,
+            TipoCanal canal,
+            CancellationToken cancelacion
+        ) => real.UltimaConAvisoAsync(idProspecto, canal, cancelacion);
+
+        public Task<RetiroPendiente?> BuscarRetiroAsync(string clave, CancellationToken cancelacion) =>
+            real.BuscarRetiroAsync(clave, cancelacion);
+
+        public Task<IReadOnlyList<RetiroPendiente>> RetirosAsync(
+            int omitir,
+            int cuantos,
+            CancellationToken cancelacion
+        ) => real.RetirosAsync(omitir, cuantos, cancelacion);
+
+        public void Agregar(RetiroPendiente retiro) => real.Agregar(retiro);
+
+        public void Quitar(RetiroPendiente retiro) => real.Quitar(retiro);
+
         public async Task<Conversacion?> ObtenerAsync(Guid idConversacion, CancellationToken cancelacion)
         {
             var leida = await real.ObtenerAsync(idConversacion, cancelacion);
@@ -1270,16 +1441,21 @@ public sealed class ConversacionIntegracionTests(OracleFixture oracle, RabbitMqF
         /// <summary>Sufijo de la ruta que responde 409 mientras esté puesto.</summary>
         public string? Caida { get; set; }
 
+        /// <summary>Lo que responde MS-03; puede hacer algo mientras tanto.</summary>
+        public Func<Task<string>>? AlComprender { get; set; }
+
         public HttpMessageHandler Nuevo() => new Manejador(this);
 
         /// <summary>Como MS-04: el mismo teléfono es el mismo prospecto.</summary>
         public Guid Prospecto(string cuerpo)
         {
             var alta = JsonDocument.Parse(cuerpo).RootElement;
-            return _porTelefono.GetOrAdd(
-                alta.GetProperty("telefono").GetString()!,
-                alta.GetProperty("idProspecto").GetGuid()
-            );
+            var id = alta.GetProperty("idProspecto").GetGuid();
+
+            // En la web no hay teléfono.
+            return alta.TryGetProperty("telefono", out var telefono) && telefono.ValueKind == JsonValueKind.String
+                ? _porTelefono.GetOrAdd(telefono.GetString()!, id)
+                : id;
         }
 
         public ILogger CreateLogger(string categoryName) => this;
@@ -1357,6 +1533,14 @@ public sealed class ConversacionIntegracionTests(OracleFixture oracle, RabbitMqF
                     return new(HttpStatusCode.Conflict)
                     {
                         Content = JsonContent.Create(new { codigo = "PRUEBA.CAMBIO", title = "caído" }),
+                    };
+                }
+
+                if (ruta == "/v1/intenciones" && servicios.AlComprender is { } comprender)
+                {
+                    return new(HttpStatusCode.OK)
+                    {
+                        Content = JsonContent.Create(new { intencion = await comprender() }),
                     };
                 }
 

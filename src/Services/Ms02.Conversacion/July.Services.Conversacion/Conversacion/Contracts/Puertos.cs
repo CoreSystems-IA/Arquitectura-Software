@@ -33,6 +33,18 @@ public interface IConversacionRepositorio
 
     void Agregar(Conversacion conversacion);
 
+    /// <summary>La más reciente a la que se le mostró el aviso, en cualquier estado.</summary>
+    Task<Conversacion?> UltimaConAvisoAsync(Guid idProspecto, TipoCanal canal, CancellationToken cancelacion);
+
+    Task<RetiroPendiente?> BuscarRetiroAsync(string clave, CancellationToken cancelacion);
+
+    /// <summary>Los retiros pendientes, del más antiguo al más reciente.</summary>
+    Task<IReadOnlyList<RetiroPendiente>> RetirosAsync(int omitir, int cuantos, CancellationToken cancelacion);
+
+    void Agregar(RetiroPendiente retiro);
+
+    void Quitar(RetiroPendiente retiro);
+
     /// <summary><c>false</c> si otra petición cambió la conversación; no queda nada pendiente.</summary>
     Task<bool> GuardarAsync(CancellationToken cancelacion);
 }

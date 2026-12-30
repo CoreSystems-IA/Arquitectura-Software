@@ -391,6 +391,39 @@ namespace July.Services.Conversaciones.Shared.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("July.Services.Conversaciones.Models.RetiroPendiente", b =>
+                {
+                    b.Property<string>("Clave")
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("VARCHAR2(64)")
+                        .HasColumnName("CLAVE");
+
+                    b.Property<string>("Canal")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("VARCHAR2(10)")
+                        .HasColumnName("CANAL");
+
+                    b.Property<DateTimeOffset>("RecibidoEn")
+                        .HasColumnType("TIMESTAMP(7) WITH TIME ZONE")
+                        .HasColumnName("RECIBIDO_EN");
+
+                    b.Property<string>("TelefonoCifrado")
+                        .HasMaxLength(256)
+                        .IsUnicode(false)
+                        .HasColumnType("VARCHAR2(256)")
+                        .HasColumnName("TELEFONO_CIFRADO");
+
+                    b.HasKey("Clave");
+
+                    b.ToTable("RETIRO_PENDIENTE", "MS02", t =>
+                        {
+                            t.HasCheckConstraint("CK_RETIRO_PENDIENTE_CANAL", "CANAL IN (''WHATSAPP'', ''WEB'')");
+                        });
+                });
+
             modelBuilder.Entity("July.Services.Conversaciones.Models.Mensaje", b =>
                 {
                     b.HasOne("July.Services.Conversaciones.Models.Conversacion", null)

@@ -43,7 +43,7 @@ public abstract class IdempotentConsumer<TEvento, TContexto>(
 
     /// <summary>
     /// Se llama al agotar los intentos, en un alcance nuevo y antes de mandar el mensaje a fallidos; la clase base
-    /// guarda lo que deje en el contexto. No marca el inbox del evento: se puede volver a procesar.
+    /// guarda lo que deje en el contexto y, si algo falla, lo reintenta como al procesar. No marca el inbox del evento: se puede volver a procesar.
     /// </summary>
     protected virtual Task AlAgotarAsync(
         TEvento evento,
@@ -154,6 +154,44 @@ public abstract class IdempotentConsumer<TEvento, TContexto>(
             return false;
         }
 
+        var aplicado = await ReintentarAsync(
+                async (contexto, servicios) =>
+                {
+                    if (!await contexto.YaProcesadoAsync(evento.Id, Consumidor, cancelacion).ConfigureAwait(false))
+                    {
+                        await ProcesarAsync(evento, contexto, servicios, cancelacion).ConfigureAwait(false);
+                        contexto.MarcarProcesado(evento.Id, Consumidor);
+                        await contexto.SaveChangesAsync(cancelacion).ConfigureAwait(false);
+                    }
+                },
+                id,
+                cancelacion
+            )
+            .ConfigureAwait(false);
+        if (!aplicado)
+        {
+            await ReintentarAsync(
+                    async (contexto, servicios) =>
+                    {
+                        await AlAgotarAsync(evento, contexto, servicios, cancelacion).ConfigureAwait(false);
+                        await contexto.SaveChangesAsync(cancelacion).ConfigureAwait(false);
+                    },
+                    id,
+                    cancelacion
+                )
+                .ConfigureAwait(false);
+        }
+
+        return aplicado;
+    }
+
+    /// <summary><c>false</c> si falló todos los intentos; el último fallo queda registrado.</summary>
+    private async Task<bool> ReintentarAsync(
+        Func<TContexto, IServiceProvider, Task> accion,
+        string? id,
+        CancellationToken cancelacion
+    )
+    {
         for (var intento = 1; ; intento++)
         {
             try
@@ -161,13 +199,7 @@ public abstract class IdempotentConsumer<TEvento, TContexto>(
                 // Alcance nuevo: el DbContext del intento fallido no se reutiliza.
                 await using var alcance = alcances.CreateAsyncScope();
                 var contexto = alcance.ServiceProvider.GetRequiredService<TContexto>();
-                if (!await contexto.YaProcesadoAsync(evento.Id, Consumidor, cancelacion).ConfigureAwait(false))
-                {
-                    await ProcesarAsync(evento, contexto, alcance.ServiceProvider, cancelacion).ConfigureAwait(false);
-                    contexto.MarcarProcesado(evento.Id, Consumidor);
-                    await contexto.SaveChangesAsync(cancelacion).ConfigureAwait(false);
-                }
-
+                await accion(contexto, alcance.ServiceProvider).ConfigureAwait(false);
                 return true;
             }
             catch (Exception ex) when (!cancelacion.IsCancellationRequested)
@@ -175,28 +207,12 @@ public abstract class IdempotentConsumer<TEvento, TContexto>(
                 if (intento == Intentos)
                 {
                     Registros.FalloConsumo(registro, Consumidor, id, ex);
-                    await AgotarAsync(evento, id, cancelacion).ConfigureAwait(false);
                     return false;
                 }
 
                 Registros.ReintentoConsumo(registro, Consumidor, intento, id, ex);
                 await Task.Delay(opciones.Value.EsperaReintento * intento, cancelacion).ConfigureAwait(false);
             }
-        }
-    }
-
-    private async Task AgotarAsync(TEvento evento, string? id, CancellationToken cancelacion)
-    {
-        try
-        {
-            await using var alcance = alcances.CreateAsyncScope();
-            var contexto = alcance.ServiceProvider.GetRequiredService<TContexto>();
-            await AlAgotarAsync(evento, contexto, alcance.ServiceProvider, cancelacion).ConfigureAwait(false);
-            await contexto.SaveChangesAsync(cancelacion).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (!cancelacion.IsCancellationRequested)
-        {
-            Registros.FalloConsumo(registro, Consumidor, id, ex);
         }
     }
 }

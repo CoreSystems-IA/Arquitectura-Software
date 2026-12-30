@@ -5,6 +5,7 @@ using July.BuildingBlocks.Core.Messaging;
 using July.BuildingBlocks.Core.Results;
 using July.BuildingBlocks.Security.Cifrado;
 using July.Services.Conversaciones.Contracts;
+using July.Services.Conversaciones.Features.CompletarRetiro.V1;
 using July.Services.Conversaciones.Models;
 using July.Services.Shared.Canales;
 using July.Services.Shared.Conversaciones;
@@ -71,6 +72,16 @@ public sealed partial class AtenderMensajeManejador(
         }
 
         var prospecto = await IdProspectoAsync(entrada, cancelacion).ConfigureAwait(false);
+        // Un retiro que quedó pendiente se registra antes de mirar este mensaje: así no se piden datos ni se deshace
+        // un «Acepto» posterior.
+        var pendiente = await conversaciones
+            .BuscarRetiroAsync(Retiro.Clave(entrada, cifrador), cancelacion)
+            .ConfigureAwait(false);
+        if (pendiente is not null)
+        {
+            await Retiro.CompletarAsync(conversaciones, this, pendiente, prospecto, cancelacion).ConfigureAwait(false);
+        }
+
         var conversacion = await conversaciones
             .BuscarAbiertaAsync(prospecto, entrada.Canal, cancelacion)
             .ConfigureAwait(false);
@@ -228,7 +239,12 @@ public sealed partial class AtenderMensajeManejador(
                 cancelacion
             )
             .ConfigureAwait(false);
-        await MostrarMenuBasicoAsync(turno, cancelacion).ConfigureAwait(false);
+
+        // Un retiro pendiente puede completarse con la conversación ya cerrada: se confirma, sin menú.
+        if (c.Estado != EstadoConversacion.Cerrada)
+        {
+            await MostrarMenuBasicoAsync(turno, cancelacion).ConfigureAwait(false);
+        }
     }
 
     /// <summary><c>null</c> si no hay respuesta publicada o le falta un valor.</summary>

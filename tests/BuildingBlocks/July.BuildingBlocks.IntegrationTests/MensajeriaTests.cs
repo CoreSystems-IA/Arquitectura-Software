@@ -157,9 +157,23 @@ public sealed class MensajeriaTests(OracleFixture oracle, RabbitMqFixture rabbit
         await PublicarAsync(evento);
 
         await EsperarFallidoAsync(evento.Id.ToString());
-        _intentos.Should().Contain("agotado: falla hasta el aviso");
-        // Uno por el consumo y otro por el aviso, además de los dos reintentos.
-        _registro.Count(m => m.Contains(evento.Id.ToString(), StringComparison.Ordinal)).Should().Be(4);
+        _intentos.Count(t => t == "agotado: falla hasta el aviso").Should().Be(3);
+        // Dos reintentos y el fallo final, al consumir y al avisar.
+        _registro.Count(m => m.Contains(evento.Id.ToString(), StringComparison.Ordinal)).Should().Be(6);
+    }
+
+    [Fact]
+    public async Task Si_el_aviso_falla_una_vez_se_reintenta_y_se_guarda_una_sola_vez()
+    {
+        var evento = new EventoPrueba("falla y el aviso tropieza");
+
+        await PublicarAsync(evento);
+
+        await EsperarFallidoAsync(evento.Id.ToString());
+        await PublicarAsync(new EventoPrueba("fin del aviso"));
+        await EsperarAsync(() => Task.FromResult(_recibidos.Contains("fin del aviso")));
+        _intentos.Count(t => t == $"agotado: {evento.Texto}").Should().Be(2);
+        _recibidos.Count(t => t == $"aviso de {evento.Texto}").Should().Be(1);
     }
 
     [Fact]
@@ -492,11 +506,20 @@ public sealed class MensajeriaTests(OracleFixture oracle, RabbitMqFixture rabbit
                 throw new InvalidOperationException("Fallo del aviso.");
             }
 
-            if (evento.Texto == "falla avisando")
+            if (evento.Texto is "falla avisando" or "falla y el aviso tropieza")
             {
                 await servicios
                     .GetRequiredService<IEventPublisher>()
                     .PublishAsync(new EventoPrueba($"aviso de {evento.Texto}"), cancelacion);
+            }
+
+            // Lo publicado en el intento que falla no se guarda.
+            if (
+                evento.Texto == "falla y el aviso tropieza"
+                && testigos.Intentos.Count(t => t == $"agotado: {evento.Texto}") == 1
+            )
+            {
+                throw new InvalidOperationException("Tropiezo del aviso.");
             }
         }
     }

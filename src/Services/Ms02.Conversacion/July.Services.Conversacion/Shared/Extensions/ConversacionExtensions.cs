@@ -12,6 +12,7 @@ using July.Services.Conversaciones.Features.AceptarDerivacion.V1;
 using July.Services.Conversaciones.Features.AprobarCambio.V1;
 using July.Services.Conversaciones.Features.AtenderMensaje.V1;
 using July.Services.Conversaciones.Features.CerrarConversacion.V1;
+using July.Services.Conversaciones.Features.CompletarRetiro.V1;
 using July.Services.Conversaciones.Features.ConsultarParametro.V1;
 using July.Services.Conversaciones.Features.EnviarMensajeAsesor.V1;
 using July.Services.Conversaciones.Features.EnviarPlantillaCita.V1;
@@ -88,10 +89,10 @@ public static class ConversacionExtensions
     }
 
     /// <summary>
-    /// El temporizador de abandono (A5). Va aparte para que solo corra donde se pide (el host de MS-02) y no en las
-    /// pruebas que componen el servicio.
+    /// Los temporizadores: el abandono (A5) y los retiros pendientes (R2). Van aparte para que solo corran donde se
+    /// pide (el host de MS-02) y no en las pruebas que componen el servicio.
     /// </summary>
-    public static IHostApplicationBuilder AddConversacionAbandono(this IHostApplicationBuilder builder)
+    public static IHostApplicationBuilder AddConversacionTemporizadores(this IHostApplicationBuilder builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
         var tiempo = builder.Configuration.GetValue<TimeSpan?>("Conversacion:TiempoAbandono")
@@ -106,10 +107,14 @@ public static class ConversacionExtensions
         builder.Services.AddSingleton(new OpcionesAbandono(tiempo));
         builder.Services.AddScoped<ICommandHandler<VencerPlazoComando, int>, VencerPlazoManejador>();
         builder.Services.AddQuartz(q =>
+        {
             q.ScheduleJob<AbandonoJob>(t =>
                 t.StartNow().WithSimpleSchedule(s => s.WithIntervalInMinutes(1).RepeatForever())
-            )
-        );
+            );
+            q.ScheduleJob<RetirosPendientesJob>(t =>
+                t.StartNow().WithSimpleSchedule(s => s.WithIntervalInMinutes(1).RepeatForever())
+            );
+        });
         builder.Services.AddQuartzHostedService(o => o.WaitForJobsToComplete = true);
         return builder;
     }
@@ -124,6 +129,9 @@ public static class ConversacionExtensions
         servicios.AddScoped<FlujoDosCierre>();
         servicios.AddScoped<ICommandHandler<AtenderMensajeComando, bool>, AtenderMensajeManejador>();
         servicios.AddScoped<ICommandHandler<AvisarFalloComando, bool>, AvisarFalloManejador>();
+        servicios.AddScoped<AtenderMensajeManejador>(); // Retirar, para completar un retiro pendiente.
+        servicios.AddScoped<ICommandHandler<CompletarRetiroComando, bool>, CompletarRetiroManejador>();
+        servicios.AddScoped<ICommandHandler<CompletarRetirosComando, int>, CompletarRetirosManejador>();
         servicios.AddScoped<ICommandHandler<AbandonarConversacionComando, bool>, AbandonarConversacionManejador>();
         servicios.AddScoped<ICommandHandler<TraspasarLeadComando, bool>, TraspasarLeadManejador>();
         servicios.AddScoped<ICommandHandler<CerrarConversacionComando, bool>, CerrarConversacionManejador>();

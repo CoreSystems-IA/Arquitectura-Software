@@ -3,6 +3,7 @@ using July.BuildingBlocks.Core.Messaging;
 using July.BuildingBlocks.Core.Results;
 using July.BuildingBlocks.Security.Cifrado;
 using July.Services.Conversaciones.Contracts;
+using July.Services.Conversaciones.Features.CompletarRetiro.V1;
 using July.Services.Conversaciones.Models;
 using July.Services.Shared.Canales;
 using July.Services.Shared.Enumeraciones;
@@ -14,17 +15,22 @@ public sealed record AvisarFalloComando(MensajeRecibido Mensaje) : ICommand<bool
 
 /// <summary>
 /// Pide al prospecto que repita, sin cambiar el paso ni el estado y sin registrar su mensaje, para que al repetirlo
-/// (o reprocesarlo desde fallidos) se atienda donde estaba. No guarda: lo hace el consumidor.
+/// (o reprocesarlo desde fallidos) se atienda donde estaba. El retiro del consentimiento no depende de que lo repita:
+/// se anota para registrarlo después (R2). No guarda: lo hace el consumidor.
 /// </summary>
 public sealed class AvisarFalloManejador(
     IConversacionRepositorio conversaciones,
     IProspectos prospectos,
     Salida salida,
     IEventPublisher publicador,
-    CifradorColumna cifrador
+    CifradorColumna cifrador,
+    IComprension comprension
 ) : ICommandHandler<AvisarFalloComando, bool>
 {
-    // Sirve también para el retiro del consentimiento: no da nada por registrado.
+    private const string TextoRetiro =
+        "Recibí el retiro de tu consentimiento. Ya no te pediré datos personales. "
+        + "Te confirmaré cuando quede registrado.";
+
     private const string Texto = "No pude completar tu pedido. Escríbeme de nuevo tu último mensaje en unos minutos.";
 
     public async Task<Result<bool>> HandleAsync(AvisarFalloComando comando, CancellationToken cancelacion)
@@ -37,12 +43,14 @@ public sealed class AvisarFalloManejador(
         }
 
         var conversacion = await BuscarAsync(entrada, cancelacion).ConfigureAwait(false);
-        // En DERIVADA contesta el asesor, salvo que July espere respuesta sobre la cita.
-        if (conversacion is { Estado: EstadoConversacion.Derivada, PasoCita: null })
+        var retiro = await AnotarRetiroAsync(entrada, conversacion, cancelacion).ConfigureAwait(false);
+        // En DERIVADA contesta el asesor, salvo el retiro o que July espere respuesta sobre la cita.
+        if (!retiro && conversacion is { Estado: EstadoConversacion.Derivada, PasoCita: null })
         {
             return false;
         }
 
+        var texto = retiro ? TextoRetiro : Texto;
         var destino = new Destino(entrada.TelefonoCifrado, entrada.HuellaSesion);
         var id = AtenderMensajeManejador.IdDeterminista($"sin-atender:{entrada.IdExterno}");
         if (conversacion is null)
@@ -57,7 +65,7 @@ public sealed class AvisarFalloManejador(
                         destino.TelefonoCifrado,
                         destino.HuellaSesion,
                         TipoMensaje.Texto,
-                        Texto,
+                        texto,
                         [],
                         []
                     ),
@@ -68,13 +76,103 @@ public sealed class AvisarFalloManejador(
         }
 
         // Las mismas opciones: siguen siendo las últimas ofrecidas y repetir la elección funciona.
-        var opciones = await conversaciones
-            .OpcionesOfrecidasAsync(conversacion.IdConversacion, cancelacion)
-            .ConfigureAwait(false);
+        var opciones = retiro
+            ? []
+            : await conversaciones
+                .OpcionesOfrecidasAsync(conversacion.IdConversacion, cancelacion)
+                .ConfigureAwait(false);
         await salida
-            .DecirAsync(conversacion, destino, Texto, opciones, cancelacion, idMensaje: id)
+            .DecirAsync(conversacion, destino, texto, opciones, cancelacion, idMensaje: id)
             .ConfigureAwait(false);
         return true;
+    }
+
+    private async Task<bool> AnotarRetiroAsync(
+        MensajeRecibido entrada,
+        Conversacion? conversacion,
+        CancellationToken cancelacion
+    )
+    {
+        // En la web sin conversación no hay consentimiento que retirar.
+        if (entrada.Tipo != TipoMensaje.Texto || (conversacion is null && entrada.Canal == TipoCanal.Web))
+        {
+            return false;
+        }
+
+        if (!await PideRetiroAsync(entrada, conversacion, cancelacion).ConfigureAwait(false))
+        {
+            return false;
+        }
+
+        var clave = Retiro.Clave(entrada, cifrador);
+        if (await conversaciones.BuscarRetiroAsync(clave, cancelacion).ConfigureAwait(false) is null)
+        {
+            conversaciones.Agregar(
+                RetiroPendiente.Anotar(clave, entrada.Canal, entrada.TelefonoCifrado, entrada.FechaHora)
+            );
+        }
+
+        // Desde ya no se le piden datos.
+        conversacion?.GuardarAvance(Pasos.Retirado);
+        conversacion?.CerrarCita();
+        return true;
+    }
+
+    private async Task<bool> PideRetiroAsync(
+        MensajeRecibido entrada,
+        Conversacion? conversacion,
+        CancellationToken cancelacion
+    )
+    {
+        if (conversacion is { UltimoPaso: Pasos.Aviso or Pasos.MenuBasico })
+        {
+            return false;
+        }
+
+        var texto = DatosCifrados.Revelar(entrada, cifrador).Contenido;
+        var evidente = AtenderMensajeManejador.SinMs03(texto).Intencion == Intencion.RetirarConsentimiento;
+
+        // Ya retirado: solo si sigue pendiente, para contestar lo mismo a quien lo repite.
+        if (conversacion is { UltimoPaso: Pasos.Retirado })
+        {
+            return evidente
+                && await conversaciones
+                    .BuscarRetiroAsync(Retiro.Clave(entrada, cifrador), cancelacion)
+                    .ConfigureAwait(false)
+                    is not null;
+        }
+
+        if (evidente)
+        {
+            return true;
+        }
+
+        // A MS-03 solo donde ya se le preguntaba: ni datos sensibles ni una opción ofrecida.
+        if (conversacion is null || FlujoDos.EsSensible(conversacion.UltimoPaso))
+        {
+            return false;
+        }
+
+        var eleccion = entrada.Opciones.Count > 0 ? entrada.Opciones[0] : texto;
+        var ofrecidas = await conversaciones
+            .OpcionesOfrecidasAsync(conversacion.IdConversacion, cancelacion)
+            .ConfigureAwait(false);
+        if (ofrecidas.Any(o => AtenderMensajeManejador.Es(eleccion, o)))
+        {
+            return false;
+        }
+
+        try
+        {
+            var detectada = await comprension
+                .DetectarAsync(conversacion.IdConversacion, Mensaje.Enmascarar(texto), cancelacion)
+                .ConfigureAwait(false);
+            return detectada.Intencion == Intencion.RetirarConsentimiento;
+        }
+        catch (Exception) when (!cancelacion.IsCancellationRequested)
+        {
+            return false;
+        }
     }
 
     /// <summary><c>null</c> si no hay conversación abierta o MS-04 no dice de quién es el teléfono.</summary>

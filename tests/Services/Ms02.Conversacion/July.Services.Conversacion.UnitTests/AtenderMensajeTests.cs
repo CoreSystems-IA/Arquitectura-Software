@@ -731,9 +731,11 @@ public sealed partial class AtenderMensajeTests
 
         public AgendaDoble Agenda { get; } = new();
 
-        public async Task<bool> AtenderAsync(MensajeRecibido mensaje)
-        {
-            var manejador = new AtenderMensajeManejador(
+        public async Task<bool> AtenderAsync(MensajeRecibido mensaje) =>
+            (await Manejador().HandleAsync(new(mensaje), Cancelacion)).Valor;
+
+        public AtenderMensajeManejador Manejador() =>
+            new(
                 Conversaciones,
                 Plantillas,
                 Parametros,
@@ -748,8 +750,6 @@ public sealed partial class AtenderMensajeTests
                 Cierre(),
                 Registro
             );
-            return (await manejador.HandleAsync(new(mensaje), Cancelacion)).Valor;
-        }
 
         public async Task<Guid> ProponerAsync(string clave, string valor)
         {

@@ -263,7 +263,7 @@ public sealed partial class AtenderMensajeTests
     {
         var builder = ConTiempo(valor);
 
-        builder.AddConversacionAbandono();
+        builder.AddConversacionTemporizadores();
 
         builder
             .Services.Select(s => s.ImplementationInstance)
@@ -281,7 +281,7 @@ public sealed partial class AtenderMensajeTests
     {
         var builder = ConTiempo(valor);
 
-        var registrar = () => builder.AddConversacionAbandono();
+        var registrar = () => builder.AddConversacionTemporizadores();
 
         registrar.Should().Throw<InvalidOperationException>();
     }

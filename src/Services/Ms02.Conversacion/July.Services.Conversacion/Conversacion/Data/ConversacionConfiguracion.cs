@@ -137,6 +137,28 @@ public sealed class MensajeConfiguracion : IEntityTypeConfiguration<Mensaje>
     }
 }
 
+/// <summary>Tabla <c>retiro_pendiente</c>; DAT-02 no la tiene.</summary>
+public sealed class RetiroPendienteConfiguracion : IEntityTypeConfiguration<RetiroPendiente>
+{
+    public void Configure(EntityTypeBuilder<RetiroPendiente> builder)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        builder.ToTable("RETIRO_PENDIENTE", t =>
+            t.HasCheckConstraint("CK_RETIRO_PENDIENTE_CANAL", $"CANAL IN ({Sql.Lista<TipoCanal>()})")
+        );
+        builder.HasKey(r => r.Clave);
+        builder.Property(r => r.Clave).HasColumnName("CLAVE").HasMaxLength(64).IsUnicode(false);
+        builder
+            .Property(r => r.Canal)
+            .HasColumnName("CANAL")
+            .HasConversion(v => ValorCls.De(v), v => ValorCls.A<TipoCanal>(v))
+            .HasMaxLength(10)
+            .IsUnicode(false);
+        builder.Property(r => r.TelefonoCifrado).HasColumnName("TELEFONO_CIFRADO").HasMaxLength(256).IsUnicode(false);
+        builder.Property(r => r.RecibidoEn).HasColumnName("RECIBIDO_EN");
+    }
+}
+
 internal static class Sql
 {
     // shortcut: el proveedor de Oracle mete el CHECK en EXECUTE IMMEDIATE '…' sin escapar; por eso van dobles.

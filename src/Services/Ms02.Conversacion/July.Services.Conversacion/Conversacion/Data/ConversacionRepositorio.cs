@@ -79,6 +79,33 @@ public sealed class ConversacionRepositorio(ConversacionDbContext contexto) : IC
 
     public void Agregar(Conversacion conversacion) => contexto.Conversaciones.Add(conversacion);
 
+    public Task<Conversacion?> UltimaConAvisoAsync(Guid idProspecto, TipoCanal canal, CancellationToken cancelacion) =>
+        contexto
+            .Conversaciones.Where(c => c.IdProspecto == idProspecto && c.Canal == canal && c.VersionAviso != null)
+            .OrderByDescending(c => c.AbiertaEn)
+            .FirstOrDefaultAsync(cancelacion);
+
+    public Task<RetiroPendiente?> BuscarRetiroAsync(string clave, CancellationToken cancelacion) =>
+        contexto.Retiros.SingleOrDefaultAsync(r => r.Clave == clave, cancelacion);
+
+    public async Task<IReadOnlyList<RetiroPendiente>> RetirosAsync(
+        int omitir,
+        int cuantos,
+        CancellationToken cancelacion
+    ) =>
+        await contexto
+            .Retiros.AsNoTracking()
+            .OrderBy(r => r.RecibidoEn)
+            .ThenBy(r => r.Clave)
+            .Skip(omitir)
+            .Take(cuantos)
+            .ToListAsync(cancelacion)
+            .ConfigureAwait(false);
+
+    public void Agregar(RetiroPendiente retiro) => contexto.Retiros.Add(retiro);
+
+    public void Quitar(RetiroPendiente retiro) => contexto.Retiros.Remove(retiro);
+
     public async Task<bool> GuardarAsync(CancellationToken cancelacion)
     {
         try

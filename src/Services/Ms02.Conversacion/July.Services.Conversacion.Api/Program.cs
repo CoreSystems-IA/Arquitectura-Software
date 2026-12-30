@@ -5,7 +5,7 @@ using July.Services.Conversaciones.Shared.Extensions;
 var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
 builder.AddConversacion();
-builder.AddConversacionAbandono();
+builder.AddConversacionTemporizadores();
 
 var app = builder.Build();
 app.MapConversacionEndpoints();
