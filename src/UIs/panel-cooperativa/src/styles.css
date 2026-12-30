@@ -47,6 +47,12 @@ details{padding:14px 0;margin-top:16px;border-top:1px solid #d5e0e8}
 summary{cursor:pointer;color:#004e86;font-weight:650;margin-bottom:12px}
 textarea{resize:vertical;min-height:88px}
 .copy{white-space:pre-wrap}
+.messages{max-height:42vh;overflow:auto;padding:0 14px;background:#f3f7fa;border-radius:12px;margin-block:16px}
+.messages p{padding:12px;background:white;border-radius:10px}
+live-panel .entry{overflow-wrap:anywhere}
+live-panel .red{color:#a03819}
+live-panel label{margin-top:14px}
+live-panel .track>div{max-width:100%}
 .metrics,.dashboard{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:18px}
 .metrics section{color:#52697c;font-size:15px}
 .metrics strong{display:block;font-size:32px;color:#004e86}

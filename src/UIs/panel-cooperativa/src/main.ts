@@ -5,8 +5,10 @@ import { NgTemplateOutlet } from '@angular/common'
 import { A11yModule } from '@angular/cdk/a11y'
 import { UserManager, InMemoryWebStorage, WebStorageStateStore } from 'oidc-client-ts'
 import { names, sections, allowed } from './access'
+import { chooseRole,client } from './bff'
+import { LivePanel,liveSections } from './live'
 
-@Component({selector:'july-panel',imports:[FormsModule,A11yModule,NgTemplateOutlet],templateUrl:'./panel.html'})
+@Component({selector:'july-panel',imports:[FormsModule,A11yModule,NgTemplateOutlet,LivePanel],templateUrl:'./panel.html'})
 class Panel {
   names=names
   roles=Object.keys(names)
@@ -20,7 +22,10 @@ class Panel {
   name=''
   private manager?:UserManager
   private token=''
+  backend?:ReturnType<typeof client>
+  agency=''
   async request(action:string,data:object={},page=this.page()){
+    if(!this.demo()) throw Error('Operación exclusiva de la demo.')
     const response=await fetch('/bff',{method:'POST',redirect:'error',signal:AbortSignal.timeout(12000),
       headers:{'Content-Type':'application/json',Authorization:'Bearer '+this.token},
       body:JSON.stringify({page,action,data})})
@@ -39,13 +44,21 @@ class Panel {
         this.manager=new UserManager({authority:cfg.authority,client_id:cfg.clientId,
           redirect_uri:location.origin+'/',post_logout_redirect_uri:location.origin+'/',
           response_type:'code',disablePKCE:false,scope:cfg.scope||'openid profile',
-          automaticSilentRenew:false,userStore:new WebStorageStateStore({store:new InMemoryWebStorage()})})
+          loadUserInfo:cfg.loadUserInfo===true,automaticSilentRenew:false,userStore:new WebStorageStateStore({store:new InMemoryWebStorage()})})
         this.manager.events.addAccessTokenExpired(()=>location.replace('/'))
         if(location.search){
           const user=await this.manager.signinRedirectCallback()
           history.replaceState(null,'','/')
+          if(!user.access_token || user.expired) throw Error()
+          this.role=chooseRole(user.profile['roles'],this.roles)
+          this.menu=liveSections[this.role]
+          this.name=user.profile.name || names[this.role]
+          this.agency=String(user.profile['agencia']??'')
           this.token=user.access_token
-          await this.enter()
+          this.backend=client(location.origin,()=>this.token,()=>{
+            this.token='';this.page.set('');this.error.set('Sesión vencida. Vuelve a ingresar.')
+          })
+          await this.navigate()
         }
       }
       this.ready.set(true)
@@ -72,12 +85,12 @@ class Panel {
     if(!this.token || !this.menu.length) return
     let target=''
     try{target=decodeURIComponent(location.hash.slice(1))}catch{}
-    if(!allowed(this.role,target)){
+    if(!(this.demo()?allowed(this.role,target):this.menu.includes(target))){
       target=this.menu[0]
       history.replaceState(null,'','#'+encodeURIComponent(target))
     }
     this.page.set(target)
-    await this.run()
+    if(this.demo()) await this.run()
   }
   view=signal<any>({})
   notice=signal('')
@@ -126,6 +139,7 @@ class Panel {
     finally{if(seq===this.serial)this.busy.set(false)}
   }
   async logout(){
+    if(!this.demo()){this.token='';this.page.set('')}
     try{if(this.manager){await this.manager.signoutRedirect();return}
       await this.request('logout')
     }catch{}

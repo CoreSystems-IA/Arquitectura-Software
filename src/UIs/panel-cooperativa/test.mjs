@@ -3,6 +3,80 @@ import assert from 'node:assert/strict'
 import {sections,allowed} from './src/access.ts'
 import {execute} from './demo.mjs'
 import {crm} from './leads.mjs'
+import {chooseRole,client,segment} from './src/bff.ts'
+
+test('74 · roles OIDC, rutas del panel y origen seguro',()=>{
+  assert.equal(chooseRole(['otro','AGENCIA'],Object.keys(sections)),'AGENCIA')
+  assert.throws(()=>chooseRole('otro',Object.keys(sections)))
+  for(const id of ['.','..','a/b',''])assert.throws(()=>segment(id))
+  assert.throws(()=>client('http://sitio.test',()=>'',()=>{}))
+})
+function simulated(t,handle,expired=()=>{}){
+  t.mock.method(globalThis,'fetch',async(url,options)=>{
+    assert.equal(options.headers.Authorization,'Bearer ficticio')
+    assert.equal(options.redirect,'error')
+    assert.ok(url.startsWith('https://panel.test/v1/panel/'))
+    return handle(new URL(url),options)
+  })
+  return client('https://panel.test',()=> 'ficticio',expired)
+}
+test('74 · 403 conserva la sesión y 401 obliga a ingresar de nuevo',async t=>{
+  let expired=false,status=403
+  const api=simulated(t,()=>new Response(null,{status}),()=>expired=true)
+  await assert.rejects(api.call('leads'),/permiso/)
+  assert.equal(expired,false)
+  status=401
+  await assert.rejects(api.call('leads'),/Sesión/)
+  assert.equal(expired,true)
+})
+test('75 y 76 · aceptación y respuesta con identificador único, sin reenvío automático',async t=>{
+  const calls=[]
+  const api=simulated(t,(u,o)=>{
+    calls.push([u.pathname,o])
+    return new Response(null,{status:calls.length===1?204:503})
+  })
+  await api.change('accept','lead')
+  await assert.rejects(api.change('reply','chat',' Hola '))
+  assert.equal(calls.length,2)
+  assert.equal(calls[0][0],'/v1/panel/asignaciones/lead/aceptacion')
+  assert.equal(calls[1][0],'/v1/panel/conversaciones/chat/mensajes')
+  const m=JSON.parse(calls[1][1].body)
+  assert.equal(m.contenido,'Hola')
+  assert.ok(m.idMensaje)
+})
+test('77 · semana y recordatorio en horario continental',async t=>{
+  const api=simulated(t,(u,o)=>{
+    if(o.method==='PUT')assert.equal(JSON.parse(o.body).fecha,'2027-01-01T14:00:00.000Z')
+    else{
+      assert.equal(u.searchParams.get('agencia'),'A B')
+      assert.equal(u.searchParams.get('desde'),'2027-01-01T05:00:00.000Z')
+      assert.equal(u.searchParams.get('hasta'),'2027-01-08T04:59:59.999Z')
+    }
+    return Response.json([])
+  })
+  await api.agenda('A B','2027-01-01')
+  await api.change('remind','cita','2027-01-01T09:00')
+})
+test('78 · propuesta y revisión son operaciones separadas',async t=>{
+  const api=simulated(t,(u,o)=>{
+    if(o.body)return Response.json(JSON.parse(o.body))
+    return Response.json(u.pathname)
+  })
+  const proposed=await api.change('propose','tasaCONSUMO','15')
+  assert.equal(proposed.valor,'15')
+  assert.equal(await api.change('approve',proposed.idParametro),'/v1/panel/parametros/'+proposed.idParametro+'/aprobacion')
+})
+test('79 · separa pendientes, fallidos y datos parciales del embudo',async t=>{
+  const api=simulated(t,u=>Response.json({
+    leads:{leads:[{asignacion:{estado:'ASIGNADO'}},{}],faltan:['asignaciones']},
+    entregas:[{estado:'FALLIDO'},{estado:'SINCRONIZADO'}],embudo:{conCita:5}
+  }[u.pathname.split('/').pop()]))
+  const d=await api.dashboard()
+  assert.equal(d.waiting.length,1)
+  assert.equal(d.failures.length,1)
+  assert.equal(d.counts.conCita,5)
+  assert.deepEqual(d.faltan,['asignaciones'])
+})
 test('embudo, vencimientos y reintento exclusivo de fallas sin duplicar',()=>{
   const report=(action='read')=>execute({role:'JEFE_COMERCIAL'},'Tablero',action,{id:'OP-205'})
   const before=report()

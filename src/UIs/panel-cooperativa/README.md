@@ -1,9 +1,31 @@
 # July · Panel de la cooperativa
 
-SCRUM-79. Como Jefe comercial, revisar el embudo, vencidos y errores de CRM. Reintentar una falla retira el registro de la lista de la demo. El embudo local asume una progresión lineal de etapas. En producción se requieren las trazas de MS-14 y la confirmación de sincronización de MS-11.
+## Panel conectado · SCRUM-74 a SCRUM-79
 
-Las seis historias usan el prototipo SCRUM-87 como referencia visual. Las pruebas locales no sustituyen la revisión UX/UI, la autenticación con WSO2 ni las pruebas con Panel.Bff, MS-02, MS-05, MS-10 a MS-14 y el CRM real.
+Desde esta carpeta, con Node 24.11, ejecutar `npm ci`, `npm test` y `npm run build`. Servir dist/panel/browser en HTTPS y publicar /runtime.json en el mismo origen.
 
+```json
+{"demo":false,"authority":"https://identidad.example.org","clientId":"panel","scope":"openid profile","loadUserInfo":false}
+```
+
+Registrar la raíz del sitio como URI de entrada y salida de WSO2. El flujo usa código OIDC con PKCE y almacenamiento en memoria. El perfil debe incluir roles con los valores de RolesPanel y agencia para el rol AGENCIA. Si los atributos solo llegan por UserInfo, activar loadUserInfo y autorizar los scopes correspondientes. El menú toma el primer rol reconocido. El BFF y los servicios validan autorización y pertenencia. WSO2 debe incluir todas las audiencias requeridas.
+
+Enrutar /v1/panel al Panel.Bff del mismo origen. Permitir WebSocket en /v1/panel/tiempo-real y excluir la consulta access_token de los registros del proxy. El cliente envía Bearer en HTTP, observa cambio por SignalR y vuelve a consultar la conversación seleccionada cada 15 segundos en primer plano. No repite escrituras automáticamente. El endpoint /bff se usa únicamente en la demo.
+
+- SCRUM-75 y 76. El asesor consulta oportunidades y acepta asignaciones. La ficha compuesta muestra la procedencia de los datos, citas e historial. Una derivación puede tardar en aparecer. Las conversaciones se consultan también por separado.
+- SCRUM-77. El asesor programa recordatorios, registra documentos y gestiona el cierre. El prospecto confirma o cambia la cita por su canal. Agencia consulta semanas en hora de Ecuador continental y registra atención desde la hora de la cita.
+- SCRUM-78. Se editan versiones vigentes de bienvenida, menús, catálogo, precalificación, prioridad y enrutamiento. Conocimiento admite propuesta y revisión por roles distintos. El BFF 583ad07 no ofrece todo el historial de versiones, edición de campañas por Marketing ni publicación del aviso por Protección de Datos. Estos perfiles pueden consultar el embudo y Protección de Datos también verifica la bitácora.
+- SCRUM-79. El jefe consulta el embudo, los vencimientos y las entregas fallidas. El resultado de un reintento se consulta de nuevo en el servidor.
+
+## Prueba de integración
+
+Se usó una copia aislada de July.Flujos.Tests del backend 583ad07 con Oracle, Redis, RabbitMQ, CRM simulado y credenciales de prueba. Se comprobó el cliente HTTP y SignalR con los ocho roles, incluyendo respuestas 401 y 403. También se probaron publicación, aprobación y rechazo. El reintento se comprobó sobre una entrega ya sincronizada. Queda validar la recuperación de un fallo externo, los canales externos y el acceso en navegador con WSO2 y MFA institucionales.
+
+`live.mjs` es una prueba aparte que modifica datos ficticios. Requiere una plataforma desechable nueva con Panel.Bff en 127.0.0.1:5199, un asesor de agencia TEST y una única oportunidad asignada con cita, como en Oportunidades.cs. Ejecutar `node --experimental-strip-types live.mjs` pasando por entrada estándar un objeto JSON de tokens efímeros de TokensPrueba.ParaAudiencias por nombre del enum RolColaborador. No guardar tokens en el repositorio. La prueba acepta la asignación, envía un mensaje, programa un recordatorio, registra un documento, envía la solicitud a resolución y comprueba el evento del comité. También propone y aprueba un parámetro, consulta configuración, embudo y bitácora.
+
+## Demo independiente
+
+SCRUM-74. El servidor local concede sesiones de prueba por rol. El comportamiento descrito a continuación pertenece al prototipo con datos en memoria.
 SCRUM-78. Edición de contenido de ejemplo por módulo con historial y versión vigente. Administrador gestiona guiones y plantillas. Productos gestiona catálogo y revisa conocimiento. Comité gestiona reglas, Jefe comercial enrutamiento, Marketing campañas y Protección de datos el aviso. En Conocimiento, enviar una propuesta como Administrador, salir e ingresar como Productos para aprobar o rechazar. La verificación compara identidades y versiones en el servidor. Los ejemplos son contenido de prueba, no modifican motores de crédito.
 
 SCRUM-77. Abrir Seguimiento y cita en la ficha del asesor. Los horarios son de Ecuador continental. Agencia solo ve códigos y horarios. El CRM local es una réplica en memoria, sin envíos externos. Se registran recordatorios, sin notificaciones reales.
@@ -13,9 +35,3 @@ SCRUM-76. Abrir la vista del prospecto y simular mensajes antes y después de to
 SCRUM-75. Asesor comercial muestra las oportunidades asignadas con prioridad, vencimiento (hora continental de Ecuador), origen de datos, historial y estado CRM. Buscar por nombre, línea o código. El servidor filtra por identidad antes de responder.
 
 Aplicación Angular 21 para SCRUM-18. Desde esta carpeta, con Node 24.11 y npm, ejecutar `npm ci`, `npm test` y `npm start`. Abrir http://127.0.0.1:4218 y elegir un rol. Solo datos ficticios. El servidor de pruebas conserva los cambios en memoria hasta reiniciarse. No desplegar demo.mjs.
-
-## SCRUM-74
-
-El perfil local se limita a 127.0.0.1. El servidor concede sesiones efímeras de prueba y verifica permisos en cada operación. Los ocho nombres de rol proceden de RolesPanel.cs. Política provisional hasta validar con Seguridad.
-
-En producción servir solo dist/panel/browser y proporcionar /runtime.json con demo false, authority (emisor HTTPS de WSO2), clientId y scope. Registrar la raíz del sitio para ingreso y salida. La SPA usa código OIDC con PKCE y mantiene el token en memoria. MFA se configura en WSO2. Las llamadas POST /bff con Bearer y {page,action,data} son una propuesta de contrato. session devuelve {role,name}. Panel.Bff debe validar los tokens, roles, titularidad y permisos en servidor. Sustituir este adaptador por el cliente generado cuando Backend publique OpenAPI. No hay verificación institucional todavía.

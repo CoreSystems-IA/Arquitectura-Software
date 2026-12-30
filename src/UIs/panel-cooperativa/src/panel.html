@@ -16,6 +16,9 @@
   <header><div class="brand"><i>J</i> July</div><span>Padre Julián Lorente</span>
     <div class="user">{{name}} @if(demo()){<b>Demo</b>}</div><button (click)="logout()">Salir</button></header>
   <nav>@for(item of menu;track item){<a [href]="'#'+item" [attr.aria-current]="page()===item?'page':null">{{item}}</a>}</nav>
+  @if(backend){
+    <live-panel [api]="backend" [page]="page()" [role]="role" [agency]="agency"/>
+  } @else {
   <main><div class="row"><h1>{{page()}}</h1><button class="outline" [disabled]="busy()" (click)="run()">Actualizar</button></div>
     @if(error()){<p role="alert">{{error()}}</p>}
     @if(busy()){<div role="status">Procesando…</div>}
@@ -176,4 +179,5 @@
       }
     }
   </main>
+  }
 }

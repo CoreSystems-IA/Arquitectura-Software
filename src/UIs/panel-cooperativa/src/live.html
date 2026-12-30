@@ -1,0 +1,184 @@
+<main>
+  <div class="row"><h1>{{page}}</h1><small>{{status()}}</small>
+    <button class="outline" [disabled]="busy()" (click)="load()">Actualizar</button></div>
+  @if(error()){<p role="alert">{{error()}}</p>}
+  @if(info()){<p role="status" class="green">{{info()}}</p>}
+  @if(changed()){<small>Hay cambios disponibles.</small>}
+  @if(busy()){<small role="status">Consultando el panel…</small>}
+  @if(page==='Agenda'){
+    <label>Semana desde · {{agency}} (Ecuador continental)<input type="date" [disabled]="busy()" [(ngModel)]="day" (change)="load()"></label>
+  }
+  @if(page==='Conocimiento'){
+    <form (ngSubmit)="key=lookup.trim();load()"><label>Clave del parámetro<input name="key" [(ngModel)]="lookup"></label>
+      <button [disabled]="busy() || !lookup.trim()">Consultar</button></form>
+  }
+  @if(page==='Plantillas'){
+    <label>Menú<select [disabled]="busy()" [ngModel]="type" (ngModelChange)="type=$event;load()"><option value="MENU">Principal</option><option value="MENU_BASICO">Básico</option></select></label>
+  }
+  @if(data();as d){
+    @if(d.faltan?.length){<p role="alert">Datos parciales. Falta {{d.faltan.join(', ')}}.</p>}
+    @if(d.counts){
+      <div class="metrics">@for(k of labels|keyvalue;track k.key){
+        <section>{{k.value}}<strong>{{d.counts[k.key]??'—'}}</strong></section>
+      }</div>
+      @if(page==='Tablero'){
+        <div class="dashboard">
+          <section><h2>Sin atender · {{d.waiting.length}}</h2>
+            <b class="red">Plazos vencidos · {{overdue}}</b>
+            @for(l of d.waiting;track l.idLead){
+              <div class="entry">{{l.numeroSeguimiento}} · {{l.linea}}
+                <b [class.red]="late(l.asignacion.venceEn)">{{late(l.asignacion.venceEn)?'Vencido':'En plazo'}} · {{l.asignacion.venceEn|date:'dd/MM HH:mm':'-0500'}}</b></div>
+            }@empty{<p>Sin asignaciones pendientes.</p>}
+          </section>
+          <section><h2>Fallos de CRM · {{d.failures.length}}</h2>
+            @for(f of d.failures;track f.idLead){
+              <div class="entry">{{f.idLead}} · {{f.intentos}} intentos
+                <button [disabled]="busy()" (click)="act('retry',f.idLead)">Reintentar</button></div>
+            }@empty{<p>Sin fallos pendientes.</p>}
+          </section>
+        </div>
+      }
+      <section><h2>Embudo comercial</h2>
+        @for(k of stages;track k){
+          <div class="bar"><div class="row"><strong>{{labels[k]}}</strong><span>{{d.counts[k]??'—'}}</span></div>
+            <div class="track"><div [style.width.%]="d.counts.conversaciones?100*d.counts[k]/d.counts.conversaciones:0"></div></div>
+          </div>
+        }
+      </section>
+    } @else if(page==='Conversaciones'){
+      <div class="split">
+        <section class="inbox"><h2>Conversaciones · {{d.length}}</h2>
+          @for(c of d;track c.idConversacion){
+            <button class="item" [disabled]="busy()" [attr.aria-pressed]="selected===c.idConversacion" (click)="select(c.idConversacion)">
+              {{c.numeroSeguimiento||c.canal}} · {{c.estado}}
+              <small>{{c.canal}} · {{c.fechaUltimaActividad|date:'dd/MM HH:mm':'-0500'}}</small>
+            </button>
+            @if(c.estado==='ACTIVA' && !c.idAsesor){
+              <button [disabled]="busy()" (click)="act('take',c.idConversacion)">Tomar conversación</button>
+            }
+          }@empty{<p>Sin conversaciones disponibles.</p>}
+        </section>
+        @if(detail();as c){
+          <section><h2>{{c.canal}} · {{c.estado}}</h2>
+            <div class="messages" role="log" aria-label="Historial">
+              @for(m of c.historial;track m.idMensaje){
+                <p class="copy"><strong>{{m.emisor}}</strong> · {{m.fechaHora|date:'dd/MM HH:mm':'-0500'}}<br>{{m.contenido}}</p>
+              }
+            </div>
+            @if(c.estado==='DERIVADA'){
+              <label>Respuesta<textarea maxlength="4096" [(ngModel)]="draft['reply'+c.idConversacion]"></textarea></label>
+              <button [disabled]="busy()||!draft['reply'+c.idConversacion]?.trim()" (click)="act('reply',c.idConversacion)">Enviar respuesta</button>
+            }
+          </section>
+        }@else{<section>Selecciona una conversación para ver los mensajes.</section>}
+      </div>
+    } @else if(page==='Bandeja'){
+      <div class="split">
+        <section class="inbox"><h2>Oportunidades · {{list.length}}</h2>
+          <input type="search" aria-label="Buscar oportunidad" placeholder="Código, línea o estado" [(ngModel)]="search">
+          <label>Ordenar por<select [(ngModel)]="order"><option value="priority">Prioridad</option><option value="due">Vencimiento</option></select></label>
+          @for(l of list;track l.idLead){
+            <button class="item" [disabled]="busy()" [attr.aria-pressed]="selected===l.idLead" (click)="select(l.idLead)">
+              <strong>{{l.numeroSeguimiento}}</strong><b>{{l.prioridad}}</b>
+              <small>{{l.linea}} · {{l.estado}}</small>
+              @if(l.estado==='ASIGNADO' && l.asignacion?.venceEn){<small [class.red]="late(l.asignacion.venceEn)">Vence {{l.asignacion.venceEn|date:'dd/MM HH:mm':'-0500'}}</small>}
+            </button>
+          }@empty{<p>Sin coincidencias.</p>}
+        </section>
+        @if(detail();as v){
+          <section>
+            @let l=v.lead;
+            @if(v.faltan?.length){<p role="alert">Ficha parcial. Falta {{v.faltan.join(', ')}}.</p>}
+            <small>{{l.numeroSeguimiento}} · {{l.estado}} · CRM {{l.idCrm?'sincronizado':'sin confirmación'}}</small>
+            <h2>{{v.ficha?.nombres||l.linea}}</h2>
+            <p>{{l.necesidad}}</p>
+            @if(v.ficha;as f){
+              <div class="grid"><div>Ingresos · {{f.ingresosOrigen}}<br>{{f.ingresosMensuales}} USD</div>
+                <div>Actividad · {{f.actividadOrigen}}<br>{{f.actividadEconomica}}</div></div>
+              <p>{{f.monto}} USD a {{f.plazo}} meses · {{f.resultado}}</p>
+              <small>{{f.correo}} · {{f.telefono}}</small>
+            }
+            @if(l.estado==='ASIGNADO'){<button [disabled]="busy()" (click)="act('accept',l.idLead)">Aceptar asignación</button>}
+            @if(l.estado==='EN_GESTION'){
+              <details><summary>Seguimiento y citas</summary>
+                @for(c of v.citas;track c.idCita){
+                  <p>{{c.agencia}} · {{c.fechaHora|date:'dd/MM/yyyy HH:mm':'-0500'}} · {{c.estado}}</p>
+                  <label>Recordatorio (Ecuador continental)<input type="datetime-local" [(ngModel)]="draft['remind'+c.idCita]"></label>
+                  <button [disabled]="busy()||!draft['remind'+c.idCita]" (click)="act('remind',c.idCita)">Programar recordatorio</button>
+                }@empty{<p>Sin citas disponibles.</p>}
+                @if(v.solicitud;as s){
+                  <h3>Solicitud · {{s.estado}}</h3><p>{{s.documentos?.join(', ')}}</p>
+                  @if(s.estado==='CONFIRMADA'){
+                    <label>Documento recibido<input [(ngModel)]="draft['document'+s.idSolicitud]"></label>
+                    <button [disabled]="busy()||!draft['document'+s.idSolicitud]?.trim()" (click)="act('document',s.idSolicitud)">Registrar documento</button>
+                    <button [disabled]="busy()||!s.documentos?.length" (click)="act('submit',s.idSolicitud)">Enviar a resolución</button>
+                  }
+                  @if(s.estado==='APROBADA'){<button [disabled]="busy()" (click)="act('funded',l.idLead)">Registrar desembolso efectuado</button>}
+                }
+                <label>Motivo de cierre por pérdida<textarea [(ngModel)]="draft['lost'+l.idLead]"></textarea></label>
+                <button [disabled]="busy()||!draft['lost'+l.idLead]?.trim()" (click)="act('lost',l.idLead)">Cerrar como perdida</button>
+              </details>
+            }
+            @if(v.conversacion;as c){
+              <h3>Conversación · {{c.canal}}</h3>
+              @if(c.estado==='DERIVADA'){<b class="green">Asesor activo · July en pausa</b>}
+              <div class="messages" role="log">@for(m of c.historial;track m.idMensaje){
+                <p class="copy"><strong>{{m.emisor}}</strong> · {{m.fechaHora|date:'dd/MM HH:mm':'-0500'}}<br>{{m.contenido}}</p>
+              }</div>
+              @if(l.estado==='EN_GESTION' && c.estado==='DERIVADA'){
+                <label>Respuesta<textarea maxlength="4096" [(ngModel)]="draft['reply'+c.idConversacion]"></textarea></label>
+                <button [disabled]="busy()||!draft['reply'+c.idConversacion]?.trim()" (click)="act('reply',c.idConversacion)">Enviar respuesta</button>
+              }
+            }@else if(l.estado==='EN_GESTION'){<p>Esperando la derivación. Actualiza la ficha para consultar el historial.</p>}
+          </section>
+        }@else{<section>Selecciona una oportunidad para consultar la ficha.</section>}
+      </div>
+    } @else if(page==='Agenda'){
+      <div class="grid">@for(c of d;track c.idCita){
+        <section><h2>{{c.fechaHora|date:'dd/MM HH:mm':'-0500'}}</h2><p>{{c.agencia}} · {{c.estado}}</p><small>{{c.idCita}}</small>
+          @if(c.estado!=='ATENDIDA'){<button [disabled]="busy()||!late(c.fechaHora)" (click)="act('attend',c.idCita)">Registrar atención</button>}
+        </section>
+      }@empty{<p>No hay citas esta semana.</p>}</div>
+    } @else if(page==='Auditoría'){
+      <section><h2>{{d.integra?'Bitácora íntegra':'Revisión necesaria'}}</h2><p>{{d.verificados}} registros verificados. {{d.problema}}</p></section>
+    } @else if(page==='Conocimiento'){
+      <section><h2>{{key}} · {{d.vigente?.version||'Sin versión vigente'}}</h2><p>{{d.vigente?.valor}}</p>
+        @if(role==='ADMINISTRADOR'){
+          <label>Valor propuesto<input [(ngModel)]="draft['propose'+key]"></label>
+          <button [disabled]="busy()||!draft['propose'+key]?.trim()" (click)="act('propose',key)">Proponer cambio</button>
+        }
+        @for(p of d.pendientes;track p.idParametro){
+          <div class="entry">{{p.version}} · {{p.valor}}
+            @if(role==='PRODUCTOS_CREDITO'){
+              <button [disabled]="busy()" (click)="act('approve',p.idParametro)">Aprobar</button>
+              <button [disabled]="busy()" (click)="act('reject',p.idParametro)">Rechazar</button>
+            }
+          </div>
+        }@empty{<p>Sin propuestas pendientes.</p>}
+      </section>
+    } @else {
+      <div class="split"><section><h2>Versión vigente</h2>
+        @for(v of versions;track $index){
+          <h3>{{v.nombre||v.tipo||page}} · {{v.version}}</h3>
+          @for(k of fields(v);track k){<p>{{fieldName(k)}} · {{(v.parametros||v)[k]}}</p>}
+          <button [disabled]="busy()" (click)="edit(v)">Preparar nueva versión</button>
+        }@empty{<p>Sin versiones vigentes.</p>}
+      </section>
+      @if(editing;as e){
+        <section><h2>Nueva versión</h2>
+          @let target=e.parametros||e;
+          @for(k of fields(e);track k){
+            <label>{{fieldName(k)}}
+              @if(isList(target[k])){
+                <textarea [ngModel]="target[k].join('\n')" (ngModelChange)="setLines(target,k,$event)"></textarea><small>Un valor por línea</small>
+              }@else if(typeof target[k]==='number'){<input type="number" step="any" [(ngModel)]="target[k]">}
+              @else{<textarea [(ngModel)]="target[k]"></textarea>}
+            </label>
+          }
+          <button [disabled]="busy()" (click)="publish()">Publicar</button>
+          <button class="outline" (click)="editing=null">Cancelar</button>
+        </section>
+      }</div>
+    }
+  }
+</main>
