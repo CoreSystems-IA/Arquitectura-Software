@@ -250,6 +250,11 @@ public sealed class LeadsApiTests : IAsyncLifetime
             "MS05.VALIDACION",
             Cancelacion
         );
+        await (await CerrarAsync(new { estado = "DESEMBOLSADO" })).DebeSerProblemaAsync(
+            HttpStatusCode.Conflict,
+            "MS05.SOLICITUD_NO_APROBADA",
+            Cancelacion
+        );
         var cerrado = await LeerAsync(await CerrarAsync(new { estado = "PERDIDO", motivo = "Sin ingresos" }));
         await (await CerrarAsync(new { estado = "DESEMBOLSADO" })).DebeSerProblemaAsync(
             HttpStatusCode.Conflict,

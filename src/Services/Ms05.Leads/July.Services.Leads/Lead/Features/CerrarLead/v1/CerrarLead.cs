@@ -48,6 +48,11 @@ public sealed class CerrarLeadManejador(ILeadRepositorio repositorio, IEventPubl
         "Solo se cierra un lead en gestión."
     );
 
+    private static readonly Error SinAprobar = Error.Conflicto(
+        "MS05.SOLICITUD_NO_APROBADA",
+        "El Comité de crédito no ha aprobado la solicitud."
+    );
+
     public async Task<Result<LeadDetalleDto>> HandleAsync(CerrarLeadComando comando, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(comando);
@@ -72,6 +77,11 @@ public sealed class CerrarLeadManejador(ILeadRepositorio repositorio, IEventPubl
             if (lead.Estado != EstadoLead.EnGestion)
             {
                 return NoCerrable;
+            }
+
+            if (comando.Estado == EstadoLead.Desembolsado && !lead.SolicitudAprobada)
+            {
+                return SinAprobar;
             }
 
             lead.ActualizarEstado(comando.Estado, motivo);

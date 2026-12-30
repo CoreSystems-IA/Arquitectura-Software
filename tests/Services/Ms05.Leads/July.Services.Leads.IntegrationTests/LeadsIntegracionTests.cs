@@ -15,6 +15,7 @@ using July.Services.Shared.Entrega;
 using July.Services.Shared.Enumeraciones;
 using July.Services.Shared.Leads;
 using July.Services.Shared.Precalificacion;
+using July.Services.Shared.Solicitudes;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -508,6 +509,27 @@ public sealed class LeadsIntegracionTests(OracleFixture oracle, RabbitMqFixture 
         await PublicarEventoAsync(evento);
 
         await EsperarAsync(async () => (await LeerAsync(lead.IdLead)).IntentosReactivacion == 2);
+    }
+
+    [Fact]
+    public async Task SolicitudResuelta_por_el_broker_marca_el_lead_solo_si_es_APROBADA()
+    {
+        var (aprobado, negado) = (Datos.Lead(), Datos.Lead());
+        await GuardarAsync(aprobado);
+        await GuardarAsync(negado);
+        var negada = new SolicitudResuelta(Guid.NewGuid(), negado.IdLead, EstadoSolicitud.Negada, Guid.NewGuid());
+        var aprobada = new SolicitudResuelta(Guid.NewGuid(), aprobado.IdLead, EstadoSolicitud.Aprobada, Guid.NewGuid());
+        await EsperarAsync(() => ConsumidorListoAsync($"ms05-leads.{SolicitudResuelta.Clave}"));
+
+        await PublicarEventoAsync(negada);
+        await PublicarEventoAsync(aprobada);
+
+        await EsperarAsync(async () =>
+            await ConsultarAsync(c => c.Inbox.CountAsync(m => m.EventoId == negada.Id || m.EventoId == aprobada.Id))
+            == 2
+        );
+        (await LeerAsync(aprobado.IdLead)).SolicitudAprobada.Should().BeTrue();
+        (await LeerAsync(negado.IdLead)).SolicitudAprobada.Should().BeFalse();
     }
 
     private static PrecalificacionEmitida Precalificacion(Guid idLead) =>

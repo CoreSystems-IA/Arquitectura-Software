@@ -57,7 +57,7 @@ channels:
                 idColaborador: { type: string, format: uuid }
   SolicitudResuelta:
     address: ms06.solicitud-resuelta
-    description: El Comité resolvió (paso 47). Lo consumen MS-12 y MS-14.
+    description: El Comité resolvió (paso 47). Lo consumen MS-05, MS-12 y MS-14.
     messages:
       SolicitudResuelta:
         traits:

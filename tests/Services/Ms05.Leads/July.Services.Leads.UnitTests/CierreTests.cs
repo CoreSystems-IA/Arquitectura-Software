@@ -1,6 +1,7 @@
 using July.BuildingBlocks.Core.Results;
 using July.Services.Leads.Dtos.V1;
 using July.Services.Leads.Features.CerrarLead.V1;
+using July.Services.Leads.Features.RegistrarDecision.V1;
 using July.Services.Leads.Models;
 using July.Services.Leads.TestShared;
 using July.Services.Shared.Enumeraciones;
@@ -113,9 +114,50 @@ public class CierreTests
     public void El_validador_pide_estado_final_y_motivo_en_perdido(string? estado, string? motivo, bool vale) =>
         new CerrarLeadValidador().Validate(new CerrarLeadPeticion(estado, motivo)).IsValid.Should().Be(vale);
 
-    private Lead Sembrar(EstadoLead estado)
+    [Fact]
+    public async Task Sin_la_aprobacion_del_Comite_no_se_desembolsa()
+    {
+        var lead = Sembrar(EstadoLead.EnGestion, aprobada: false);
+        var manejador = new RegistrarResolucionManejador(_repositorio);
+        Task<Result<bool>> ResolverAsync(Guid id, EstadoSolicitud estado) =>
+            manejador.HandleAsync(new(new(Guid.NewGuid(), id, estado, Guid.NewGuid())), Cancelacion);
+        async Task SigueSinAprobarAsync()
+        {
+            (await CerrarAsync(lead.IdLead, EstadoLead.Desembolsado, null))
+                .Error.Codigo.Should()
+                .Be("MS05.SOLICITUD_NO_APROBADA");
+            FluentActions
+                .Invoking(() => lead.ActualizarEstado(EstadoLead.Desembolsado, null))
+                .Should()
+                .Throw<InvalidOperationException>();
+            _publicador.Eventos.Should().BeEmpty();
+        }
+
+        await SigueSinAprobarAsync();
+        (await ResolverAsync(lead.IdLead, EstadoSolicitud.Negada)).Valor.Should().BeFalse();
+        await SigueSinAprobarAsync();
+        (await ResolverAsync(lead.IdLead, EstadoSolicitud.Aprobada)).Valor.Should().BeTrue();
+        (await ResolverAsync(lead.IdLead, EstadoSolicitud.Aprobada)).Valor.Should().BeFalse();
+        (await ResolverAsync(Guid.NewGuid(), EstadoSolicitud.Aprobada)).Error.Tipo.Should().Be(TipoError.NoEncontrado);
+        (await CerrarAsync(lead.IdLead, EstadoLead.Desembolsado, null)).Exito.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Perdido_no_necesita_la_aprobacion()
+    {
+        var lead = Sembrar(EstadoLead.EnGestion, aprobada: false);
+
+        (await CerrarAsync(lead.IdLead, EstadoLead.Perdido, "Sin ingresos")).Exito.Should().BeTrue();
+    }
+
+    private Lead Sembrar(EstadoLead estado, bool aprobada = true)
     {
         var lead = Datos.EnEstado(estado);
+        if (aprobada)
+        {
+            lead.RegistrarAprobacion();
+        }
+
         typeof(Lead).GetProperty(nameof(Lead.IdAsesor))!.SetValue(lead, Asesor);
         _repositorio.Leads.Add(lead);
         return lead;

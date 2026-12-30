@@ -115,6 +115,7 @@ public sealed class ContratosCierreTests
     }
 
     [Theory]
+    [InlineData("ms05-leads", true)]
     [InlineData("ms12-asignacion", true)]
     [InlineData("ms14-auditoria", true)]
     [InlineData("ms14-auditoria", false)]
@@ -151,7 +152,12 @@ public sealed class ContratosCierreTests
                     idLead = Id,
                     estado = Match.Regex("APROBADA", "^(APROBADA|NEGADA)$"),
                 },
-                consumidor == "ms12-asignacion" ? async e => await RecibirEnAsignacionAsync(e) : Traducir
+                consumidor switch
+                {
+                    "ms05-leads" => RecibirEnLeadsAsync,
+                    "ms12-asignacion" => async e => await RecibirEnAsignacionAsync(e),
+                    _ => Traducir,
+                }
             );
         }
         else
@@ -239,6 +245,24 @@ public sealed class ContratosCierreTests
             TimeProvider.System
         ).HandleAsync(new(evento), Cancelacion);
         fichas.Filas.Single().CerradoEn.Should().NotBeNull();
+    }
+
+    private static async Task RecibirEnLeadsAsync(SolicitudResuelta evento)
+    {
+        var repositorio = new Leads.RepositorioEnMemoria(new Leads.PublicadorEnMemoria());
+        var lead = Leads.Datos.Lead();
+        typeof(July.Services.Leads.Models.Lead)
+            .GetProperty(nameof(July.Services.Leads.Models.Lead.IdLead))!
+            .SetValue(lead, evento.IdLead);
+        repositorio.Leads.Add(lead);
+
+        (
+            await new July.Services.Leads.Features.RegistrarDecision.V1.RegistrarResolucionManejador(
+                repositorio
+            ).HandleAsync(new(evento), Cancelacion)
+        )
+            .Valor.Should()
+            .BeTrue();
     }
 
     private static async Task RecibirEnAsignacionAsync(IntegrationEvent evento)

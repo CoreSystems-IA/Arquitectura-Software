@@ -47,6 +47,7 @@ public static class LeadsExtensions
         builder.Services.AddHostedService<AsignacionAceptadaConsumidor<LeadsDbContext>>();
         builder.Services.AddHostedService<ReactivacionSolicitadaConsumidor<LeadsDbContext>>();
         builder.Services.AddHostedService<LeadSincronizadoConsumidor<LeadsDbContext>>();
+        builder.Services.AddHostedService<SolicitudResueltaConsumidor<LeadsDbContext>>();
         builder.Services.AddJulyJwtInterno(configuracion);
         return builder;
     }
@@ -65,6 +66,7 @@ public static class LeadsExtensions
         servicios.AddScoped<ICommandHandler<RegistrarAceptacionComando, bool>, RegistrarAceptacionManejador>();
         servicios.AddScoped<ICommandHandler<RegistrarReactivacionComando, bool>, RegistrarReactivacionManejador>();
         servicios.AddScoped<ICommandHandler<RegistrarCrmComando, bool>, RegistrarCrmManejador>();
+        servicios.AddScoped<ICommandHandler<RegistrarResolucionComando, bool>, RegistrarResolucionManejador>();
         servicios.AddScoped<IQueryHandler<ObtenerLeadConsulta, LeadDetalleDto>, ObtenerLeadManejador>();
         servicios.AddScoped<IQueryHandler<ListarLeadsConsulta, IReadOnlyList<LeadDetalleDto>>, ListarLeadsManejador>();
         servicios.AddSingleton<IValidator<ElegirLineaPeticion>, ElegirLineaValidador>();

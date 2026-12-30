@@ -4,7 +4,9 @@ using July.BuildingBlocks.Core.Results;
 using July.Services.Leads.Contracts;
 using July.Services.Shared.Asignacion;
 using July.Services.Shared.Entrega;
+using July.Services.Shared.Enumeraciones;
 using July.Services.Shared.Leads;
+using July.Services.Shared.Solicitudes;
 
 namespace July.Services.Leads.Features.RegistrarDecision.V1;
 
@@ -17,6 +19,8 @@ public sealed record RegistrarAsesorComando(AsesorAsignado Evento) : ICommand<bo
 public sealed record RegistrarAceptacionComando(AsignacionAceptada Evento) : ICommand<bool>;
 
 public sealed record RegistrarReactivacionComando(ReactivacionSolicitada Evento) : ICommand<bool>;
+
+public sealed record RegistrarResolucionComando(SolicitudResuelta Evento) : ICommand<bool>;
 
 /// <summary>
 /// <c>Lead</c> solo lo escribe MS-05: guarda lo que decidió MS-11. No guarda: lo hace el consumidor, con el inbox.
@@ -111,6 +115,19 @@ public sealed class RegistrarReactivacionManejador(ILeadRepositorio repositorio)
         var e = comando.Evento;
         var lead = await repositorio.ObtenerAsync(e.IdLead, cancelacion).ConfigureAwait(false);
         return lead is null ? Errores.NoEncontrado : lead.Reactivar(e.Intento);
+    }
+}
+
+/// <summary>La resolución del Comité (paso 47): sin APROBADA no se cierra como DESEMBOLSADO.</summary>
+public sealed class RegistrarResolucionManejador(ILeadRepositorio repositorio)
+    : ICommandHandler<RegistrarResolucionComando, bool>
+{
+    public async Task<Result<bool>> HandleAsync(RegistrarResolucionComando comando, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(comando);
+        var e = comando.Evento;
+        var lead = await repositorio.ObtenerAsync(e.IdLead, cancelacion).ConfigureAwait(false);
+        return lead is null ? Errores.NoEncontrado : e.Estado == EstadoSolicitud.Aprobada && lead.RegistrarAprobacion();
     }
 }
 

@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using July.Services.Agenda.Models;
@@ -261,9 +262,25 @@ internal static class Oportunidades
         var leida = await comite.LeerAsync($"solicitudes/{idSolicitud}");
         leida.GetProperty("estado").GetString().Should().Be("EN_RESOLUCION");
         leida.GetProperty("documentos").EnumerateArray().Select(d => d.GetString()).Should().Equal("Cédula");
+        var cierre = new Uri($"/v1/panel/leads/{o.IdLead}/cierre", UriKind.Relative);
+        var desembolso = new { estado = "DESEMBOLSADO" };
+        using (var antes = await asesor.PostAsJsonAsync(cierre, desembolso, Cancelacion))
+        {
+            antes.StatusCode.Should().Be(HttpStatusCode.Conflict);
+            (await antes.Content.ReadAsStringAsync(Cancelacion)).Should().Contain("MS05.SOLICITUD_NO_APROBADA");
+        }
+
         await comite.HacerAsync(HttpMethod.Post, $"solicitudes/{idSolicitud}/resolucion", new { estado = "APROBADA" });
         await asesor.AvisoAsync(o.IdLead.ToString(), "APROBADA");
-        await asesor.HacerAsync(HttpMethod.Post, $"leads/{o.IdLead}/cierre", new { estado = "DESEMBOLSADO" });
+        // La aprobación llega a MS-05 por evento: hasta entonces el cierre sigue dando 409.
+        await Plataforma.EsperarAsync(
+            async () =>
+            {
+                using var respuesta = await asesor.PostAsJsonAsync(cierre, desembolso, Cancelacion);
+                return respuesta.IsSuccessStatusCode;
+            },
+            "el lead no admitió el cierre como DESEMBOLSADO"
+        );
         // Paso 55: llega cuando el CRM ya tiene el estado final.
         await asesor.AvisoAsync(o.IdLead.ToString(), "el CRM está actualizado");
     }

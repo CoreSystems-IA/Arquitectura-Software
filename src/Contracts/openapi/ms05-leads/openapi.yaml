@@ -114,7 +114,8 @@ paths:
       description: >-
         EN_GESTION termina en DESEMBOLSADO o PERDIDO, este con motivo. Repetir el mismo cierre devuelve el lead;
         otro resultado es 409 MS05.LEAD_CERRADO y un lead que no está en gestión, 409 MS05.LEAD_NO_CERRABLE. El de
-        otro asesor es 404. Publica LeadCerrado, sin el motivo.
+        otro asesor es 404. DESEMBOLSADO exige que el Comité haya aprobado la solicitud (evento SolicitudResuelta de
+        MS-06): si no, 409 MS05.SOLICITUD_NO_APROBADA. Publica LeadCerrado, sin el motivo.
       requestBody:
         required: true
         content:

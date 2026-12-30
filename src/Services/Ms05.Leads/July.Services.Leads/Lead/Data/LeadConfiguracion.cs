@@ -41,6 +41,7 @@ public sealed class LeadConfiguracion : IEntityTypeConfiguration<Lead>
         builder.Ignore(l => l.AdmiteLinea);
         builder.Ignore(l => l.Cerrado);
         builder.Property(l => l.MotivoCierre).HasColumnName("MOTIVO_CIERRE").HasMaxLength(Lead.LargoMotivo);
+        builder.Property(l => l.SolicitudAprobada).HasColumnName("SOLICITUD_APROBADA");
         builder.Property(l => l.IdLead).HasColumnName("ID_LEAD").ValueGeneratedNever();
         builder
             .Property(l => l.NumeroSeguimiento)

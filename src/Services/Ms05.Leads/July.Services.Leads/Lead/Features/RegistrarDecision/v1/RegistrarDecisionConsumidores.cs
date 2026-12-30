@@ -4,6 +4,7 @@ using July.BuildingBlocks.Messaging.RabbitMQ;
 using July.BuildingBlocks.Persistence.Oracle;
 using July.Services.Shared.Asignacion;
 using July.Services.Shared.Entrega;
+using July.Services.Shared.Solicitudes;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -146,6 +147,34 @@ public sealed class ReactivacionSolicitadaConsumidor<TContexto>(
     {
         var resultado = await servicios
             .GetRequiredService<ICommandHandler<RegistrarReactivacionComando, bool>>()
+            .HandleAsync(new(evento), cancelacion)
+            .ConfigureAwait(false);
+        if (resultado.Fallo)
+        {
+            throw new InvalidOperationException(resultado.Error.Codigo);
+        }
+    }
+}
+
+public sealed class SolicitudResueltaConsumidor<TContexto>(
+    IServiceScopeFactory alcances,
+    ConexionRabbitMq conexion,
+    IOptions<OpcionesRabbitMq> opciones,
+    ILogger<SolicitudResueltaConsumidor<TContexto>> registro
+) : IdempotentConsumer<SolicitudResuelta, TContexto>(alcances, conexion, opciones, registro)
+    where TContexto : JulyDbContext
+{
+    protected override string ClaveEnrutamiento => SolicitudResuelta.Clave;
+
+    protected override async Task ProcesarAsync(
+        SolicitudResuelta evento,
+        TContexto contexto,
+        IServiceProvider servicios,
+        CancellationToken cancelacion
+    )
+    {
+        var resultado = await servicios
+            .GetRequiredService<ICommandHandler<RegistrarResolucionComando, bool>>()
             .HandleAsync(new(evento), cancelacion)
             .ConfigureAwait(false);
         if (resultado.Fallo)

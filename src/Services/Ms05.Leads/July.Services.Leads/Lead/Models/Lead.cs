@@ -54,6 +54,9 @@ public sealed class Lead
 
     public DateTimeOffset? CrmSincronizadoEn { get; private set; }
 
+    /// <summary>No está en DAT-02: MS-05 anota que el Comité aprobó la solicitud.</summary>
+    public bool SolicitudAprobada { get; private set; }
+
     /// <summary>Obligatorio en PERDIDO (PC-15). Nunca sale en eventos ni avisos.</summary>
     public string? MotivoCierre { get; private set; }
 
@@ -202,6 +205,18 @@ public sealed class Lead
         return true;
     }
 
+    /// <summary>El Comité aprobó la solicitud (paso 47). <c>false</c> si ya estaba anotado.</summary>
+    public bool RegistrarAprobacion()
+    {
+        if (SolicitudAprobada)
+        {
+            return false;
+        }
+
+        SolicitudAprobada = true;
+        return true;
+    }
+
     /// <summary>
     /// CLS-01 <c>actualizarEstado</c> (paso 51): EN_GESTION termina en DESEMBOLSADO o PERDIDO, este con motivo.
     /// </summary>
@@ -220,6 +235,10 @@ public sealed class Lead
         if (estado == EstadoLead.Perdido)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(motivo);
+        }
+        else if (!SolicitudAprobada)
+        {
+            throw new InvalidOperationException("El Comité de crédito no ha aprobado la solicitud.");
         }
 
         ArgumentOutOfRangeException.ThrowIfGreaterThan(motivo?.Length ?? 0, LargoMotivo, nameof(motivo));

@@ -177,6 +177,10 @@ namespace July.Services.Leads.Shared.Data.Migrations
                         .HasColumnType("TIMESTAMP(7) WITH TIME ZONE")
                         .HasColumnName("PRIORIDAD_EN");
 
+                    b.Property<bool>("SolicitudAprobada")
+                        .HasColumnType("BOOLEAN")
+                        .HasColumnName("SOLICITUD_APROBADA");
+
                     b.HasKey("IdLead");
 
                     b.HasIndex("Estado")
