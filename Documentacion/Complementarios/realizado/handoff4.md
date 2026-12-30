@@ -1,6 +1,6 @@
 # Handoff · Backend del flujo 3 (épica SCRUM-10)
 
-**ID:** REA-07 · **Versión:** 1.0 · **Fecha:** 2026-12-29 · **Estado:** Borrador  
+**ID:** REA-07 · **Versión:** 1.1 · **Fecha:** 2026-12-29 · **Estado:** Borrador  
 **Deriva de:** [PLA-04 · Prompt para desarrollar el backend por épicas](../planes/prompt-backend-por-epicas.md)
 
 Resumen para retomar el trabajo del 2026-12-29.
@@ -13,6 +13,7 @@ Decisiones del usuario:
 
 - Siguen vigentes las de [REA-06](handoff3.md): solo backend, nada en `main`, sin push, pull request, fusión ni cambios en Jira; los dos archivos sin versionar de `Documentacion/Complementarios/negocio/` no se agregan nunca y el `git stash` no se toca.
 - `StackExchange.Redis` sigue autorizado **solo para MS-01**.
+- Después del cierre (v1.1): implementar las dos decisiones que quedaban abiertas, el desembolso solo con la solicitud aprobada y el retiro del consentimiento que se reintenta solo.
 
 ## 2. Dónde me quedé
 
@@ -29,16 +30,27 @@ Decisiones del usuario:
 | SCRUM-46 | MS-10, 06, 05, 11, 12 y 02: cita, resolución y cierre | Terminada | `2b58850` |
 | SCRUM-93 | BFF del panel | Terminada | `03fc4a3` |
 | Cierre | Flujo 3 completo en `tests/E2E` | Terminado | `5230ff1` |
+| SCRUM-46 (v1.1) | MS-05: DESEMBOLSADO exige la solicitud aprobada | Terminada | `ad9b29f` |
+| SCRUM-33 (v1.1) | MS-02: el retiro del consentimiento no se pierde si MS-04 falla | Terminada | `1d0238b` |
 
-**Git.** Rama `SCRUM-10-backend-flujo-3`, creada desde `SCRUM-9-backend-flujo-2` (`e27a599`), que no está fusionada en `origin/main`. Último commit de código: `5230ff1`; después solo va el de este handoff. La rama es **solo local**. Sin confirmar solo quedan los dos archivos de `Complementarios/negocio/`.
-
-Para subirla, lo ejecuta el usuario (también falta subir lo último de `SCRUM-9-backend-flujo-2`, que en GitHub estaba hasta `b7b11ce`):
+**Git.** Rama `SCRUM-10-backend-flujo-3`, creada desde `SCRUM-9-backend-flujo-2` (`e27a599`), que no está fusionada en `origin/main`. Está en GitHub hasta `583ad07` (REA-07 v1.0), igual que `SCRUM-9-backend-flujo-2` hasta `e27a599`. Los commits de la v1.1 son **solo locales**; los sube el usuario:
 
 ```bash
-git push -u origin SCRUM-10-backend-flujo-3
+git push
 ```
 
-**Comprobaciones del cierre:**
+Sin confirmar solo quedan los dos archivos de `Complementarios/negocio/`.
+
+**Comprobaciones de la v1.1:**
+
+| Comprobación | Resultado |
+|---|---|
+| `dotnet csharpier check .` | 774 archivos, correcto |
+| `dotnet build July.slnx -p:TreatWarningsAsErrors=true` | 0 avisos, 0 errores |
+| `dotnet test --solution July.slnx` | 2082 pruebas: 2068 correctas y 14 fallidas en la última corrida completa, todas de integración de MS-08 porque agotó la espera del candado de Oracle con otra corrida en paralelo; repetidas solas, 14 de 14 dos veces. `tests/E2E` completa en verde |
+| `verificar-trazabilidad.py` | V1 a V10, V14 y V15 en OK |
+
+**Comprobaciones del cierre (v1.0):**
 
 | Comprobación | Resultado |
 |---|---|
@@ -80,10 +92,12 @@ La corrida completa se hizo sobre el contenido del commit de cierre, salvo tres 
 **Decisiones donde los documentos no alcanzan (para Arquitectura)**
 
 - Los contratos nuevos son propuestas (SCRUM-28). Las rutas de `/v1/panel` no están en CLS-01.
-- **Cierre.** DESEMBOLSADO no exige la solicitud APROBADA y el envío a resolución no exige documentos, porque CU-08 no lo pide. Registrar un documento no publica evento: no sale en la bitácora.
+- **Cierre.** Desde la v1.1, DESEMBOLSADO exige la solicitud APROBADA (409 `MS05.SOLICITUD_NO_APROBADA`) por decisión del usuario; CU-08 no lo pide y **falta que lo confirmen Arquitectura y el Comité de crédito**. La aprobación llega a MS-05 por evento: un cierre inmediato puede dar 409 y basta repetirlo. El envío a resolución no exige documentos, porque CU-08 no lo pide. Registrar un documento no publica evento: no sale en la bitácora.
 - **MS-12.** Si solo hay un asesor para una línea y deja vencer el plazo, no vuelve a recibir ese lead, tampoco a mano. Hasta que haya otro candidato, el anterior sigue viendo la ficha y el lead. Marcarse no disponible no reasigna lo que ya tiene. `PUT /colaboradores` exige el correo y las lecturas no lo devuelven.
 - **MS-11.** Dos leads de un prospecto comparten registro en el CRM: queda el último enviado.
 - **MS-10.** No hay forma de cancelar una cita. Reprogramar borra el recordatorio. No se registra la atención antes de la hora de la cita.
+- **MS-02, retiro del consentimiento (v1.1).** Si MS-04 no lo registra, queda en `RETIRO_PENDIENTE`, July lo confirma a la persona (también en DERIVADA) y un trabajo lo reintenta cada minuto sin descartarlo nunca. El siguiente mensaje de la persona lo completa primero. La tabla no está en DAT-02. **Falta que lo revisen Seguridad y el Delegado de protección de datos.**
+- **Consumidores (v1.1).** Lo que se hace al agotar los intentos (`AlAgotarAsync`) también se reintenta 3 veces.
 - **MS-02.** Los textos que valen como «confirmo» o «cambiar la cita» son una lista fija por acordar.
 - **MS-14.** No detecta que se borren las últimas filas de la bitácora si no se guarda fuera la última huella. Los mensajes no se vinculan a un lead.
 - **BFF.** El Jefe comercial ve ingresos y edad. El enmascarado de texto libre no reconoce nombres propios.
@@ -124,6 +138,8 @@ No se repitieron: ni en corridas con la CPU limitada a 1,5 y 0,8 núcleos, ni en
 
 **Límites conocidos**
 
+- Retiro por WhatsApp con MS-04 caído: solo se reconoce si lo dice con palabras claras («retiro mi consentimiento», «revoco la autorización»); si no, July pide repetirlo. Hasta que MS-04 vuelva, la conversación no cambia de paso.
+- El mensaje de un retiro pendiente va igual a fallidos: no se reprocesa a mano, porque volvería a retirar un consentimiento aceptado después.
 - WhatsApp con MS-04 caído: el aviso de fallo puede llegar a una conversación que ya atiende un asesor. Evitarlo exige guardar una huella del teléfono.
 - Mientras July espera la respuesta sobre la cita, un texto para el asesor que agote los intentos también recibe el aviso de fallo.
 - BFF: qué asesor tiene cada lead se recuerda en memoria. Tras reiniciar, un asesor no recibe en tiempo real los cambios de citas de sus leads hasta que otro evento lo nombre; al recargar, el panel sí los muestra.
@@ -133,12 +149,15 @@ No se repitieron: ni en corridas con la CPU limitada a 1,5 y 0,8 núcleos, ni en
 
 **No se comprobó**
 
+- `make check` se detiene en las pruebas de arquitectura: pasan las 69, pero el filtro devuelve el código 8 porque 47 proyectos no tienen ninguna. Ya ocurría en `583ad07`; sin corregir.
 - El AppHost de Aspire compila, pero no se arrancó; tampoco los `Program.cs` como procesos separados. `tests/E2E` compone los mismos servicios en un proceso y, para no esperar plazos, mueve fechas en Oracle.
 - Los pactos HTTP del BFF cubren una lectura por servicio; las demás rutas se comparan con el OpenAPI de su dueño. Los pactos de eventos del BFF usan el tipo del evento, no el código que lo publica.
 - `scripts/verificar-secretos.sh` no corre porque `gitleaks` no está instalado; solo se hizo una búsqueda manual en el diff. Los AsyncAPI no tienen validador.
 
 **Fallos de la sesión ya resueltos**
 
+- v1.1: el retiro del consentimiento se perdía si MS-04 fallaba tres veces seguidas; en DERIVADA July ni respondía. Reproducido con pruebas y corregido.
+- v1.1: `Dos_replicas_no_envian_dos_veces…` (integración de MS-11) falla o pasa según la carpeta donde esté el repositorio, porque de ella sale el orden de las pruebas: en `583ad07` falla 3 de 3 en la ruta del repositorio y pasa 2 de 2 en otra. El CRM falso repetía identificadores entre pruebas que comparten la base. Era de la prueba, no del servicio; ahora son únicos.
 - MS-02 no respondía nada al prospecto si otro servicio fallaba tres veces seguidas. Reproducido con tres pruebas de integración y corregido en `f7e88a9`; SCRUM-46 lo extendió a la confirmación de la cita.
 - MS-11: retirar el consentimiento dejaba datos personales en la ficha. Corregido en `aa8ea2f`.
 - MS-05: una precalificación que llegaba después de la asignación se perdía. Corregido en SCRUM-45.
