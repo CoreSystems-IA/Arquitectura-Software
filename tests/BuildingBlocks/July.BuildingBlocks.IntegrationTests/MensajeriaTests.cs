@@ -329,7 +329,7 @@ public sealed class MensajeriaTests(OracleFixture oracle, RabbitMqFixture rabbit
         await host.StopAsync(Cancelacion);
     }
 
-    private static async Task ReenviarAsync(TcpListener escucha, Uri destino, CancellationToken cancelacion)
+    internal static async Task ReenviarAsync(TcpListener escucha, Uri destino, CancellationToken cancelacion)
     {
         var conexiones = new List<Task>();
         try

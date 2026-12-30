@@ -32,7 +32,10 @@ public static class DependencyInjection
         return servicios;
     }
 
-    /// <summary>Aplica las migraciones pendientes. Los hosts lo llaman solo en desarrollo.</summary>
+    /// <summary>
+    /// Aplica las migraciones pendientes, tras esperar hasta 5 minutos a la base. Los hosts lo llaman solo en
+    /// desarrollo.
+    /// </summary>
     public static async Task MigrarAsync<TContexto>(
         this IServiceProvider servicios,
         CancellationToken cancelacion = default
@@ -41,6 +44,13 @@ public static class DependencyInjection
     {
         await using var alcance = servicios.CreateAsyncScope();
         var contexto = alcance.ServiceProvider.GetRequiredService<TContexto>();
+        // Aspire da Oracle por listo antes que sus esquemas; conectar como su usuario prueba que ya se creó.
+        var limite = DateTime.UtcNow.AddMinutes(5);
+        while (DateTime.UtcNow < limite && !await contexto.Database.CanConnectAsync(cancelacion).ConfigureAwait(false))
+        {
+            await Task.Delay(TimeSpan.FromSeconds(2), cancelacion).ConfigureAwait(false);
+        }
+
         await contexto.Database.MigrateAsync(cancelacion).ConfigureAwait(false);
     }
 }

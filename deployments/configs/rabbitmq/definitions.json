@@ -1,4 +1,5 @@
 {
+  "vhosts": [{ "name": "/" }],
   "exchanges": [
     { "name": "july.eventos", "vhost": "/", "type": "topic", "durable": true, "auto_delete": false, "internal": false, "arguments": {} },
     { "name": "july.fallidos", "vhost": "/", "type": "fanout", "durable": true, "auto_delete": false, "internal": false, "arguments": {} }

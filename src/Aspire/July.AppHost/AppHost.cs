@@ -19,8 +19,9 @@ var oracle = builder
     .WithLifetime(ContainerLifetime.Persistent);
 
 // Mismo exchange de eventos y misma política de mensajes fallidos que en docker-compose.
+// El usuario es el que crea rabbitmq.conf.
 var rabbitmq = builder
-    .AddRabbitMQ(NombresRecursos.RabbitMq)
+    .AddRabbitMQ(NombresRecursos.RabbitMq, userName: builder.AddParameter("rabbitmq-user", "july"))
     .WithManagementPlugin()
     .WithDataVolume()
     .WithBindMount(
@@ -195,6 +196,8 @@ IResourceBuilder<Aspire.Hosting.Dotnet.DotnetProjectResource> Servicio(
 {
     var servicio = builder
         .AddDotnetProject(nombre, ruta)
+        // Un puerto por servicio: sin él todos escuchan en el mismo y WithReference no da su dirección.
+        .WithHttpEndpoint()
         .WithEnvironment("ASPNETCORE_ENVIRONMENT", "Development")
         // Aún no hay Identity Server local: las llamadas responden 401 hasta que exista.
         .WithEnvironment("JwtInterno__Autoridad", "https://localhost:9443/oauth2/token")
