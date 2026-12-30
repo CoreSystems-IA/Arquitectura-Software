@@ -4,10 +4,12 @@ using July.BuildingBlocks.Core.Messaging;
 using July.BuildingBlocks.Core.Results;
 using July.BuildingBlocks.Persistence.Oracle;
 using July.Services.Catalogo.Contracts;
+using July.Services.Catalogo.Data;
 using July.Services.Catalogo.Dtos.V1;
 using July.Services.Catalogo.Features.AplicarTasa.V1;
 using July.Services.Catalogo.Features.PublicarLinea.V1;
 using July.Services.Catalogo.Models;
+using July.Services.Catalogo.Shared.Clients;
 using July.Services.Catalogo.Shared.Data;
 using July.Services.Catalogo.Shared.Extensions;
 using July.Services.Catalogo.TestShared;
@@ -19,15 +21,18 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Oracle.ManagedDataAccess.Client;
 using RabbitMQ.Client;
+using StackExchange.Redis;
 using Tests.Shared.Fixtures;
 
 [assembly: AssemblyFixture(typeof(OracleFixture))]
 [assembly: AssemblyFixture(typeof(RabbitMqFixture))]
+[assembly: AssemblyFixture(typeof(RedisFixture))]
 
 namespace July.Services.Catalogo.IntegrationTests;
 
 /// <summary>MS-08 tal como lo compone <c>AddCatalogo</c>, con Oracle y RabbitMQ reales.</summary>
-public sealed class CatalogoIntegracionTests(OracleFixture oracle, RabbitMqFixture rabbitmq) : IAsyncLifetime
+public sealed class CatalogoIntegracionTests(OracleFixture oracle, RabbitMqFixture rabbitmq, RedisFixture redis)
+    : IAsyncLifetime
 {
     private const string Cola = "ms08-catalogo.ms02.valor-publicado";
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -47,6 +52,7 @@ public sealed class CatalogoIntegracionTests(OracleFixture oracle, RabbitMqFixtu
             {
                 ["ConnectionStrings:ms08"] = _cadena,
                 ["ConnectionStrings:rabbitmq"] = rabbitmq.CadenaConexion,
+                ["ConnectionStrings:redis"] = redis.CadenaConexion,
                 ["RabbitMq:Servicio"] = "ms08-catalogo",
                 ["RabbitMq:IntervaloOutbox"] = "00:00:00.200",
                 ["RabbitMq:EsperaReintento"] = "00:00:00.100",
@@ -122,6 +128,53 @@ public sealed class CatalogoIntegracionTests(OracleFixture oracle, RabbitMqFixtu
         (await ConRepositorioAsync(r => r.BuscarVigenteAsync("NADA", Cancelacion))).Should().BeNull();
         (await ConRepositorioAsync(r => r.ObtenerVersionAsync(Guid.NewGuid(), Cancelacion))).Should().BeNull();
         (await ConRepositorioAsync(r => r.TasaAsync("NADA", Cancelacion))).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task La_consulta_sale_de_la_cache_hasta_que_se_confirma_un_cambio()
+    {
+        var codigo = Codigo();
+        await TasaAsync(codigo, 0.16m);
+        var publicada = await PublicarAsync(Datos.Peticion(codigo));
+        await LeidaAsync(codigo);
+
+        // Un cambio por fuera del servicio no invalida: lo que se lee viene de Redis.
+        await SqlAsync(
+            "UPDATE LINEA_CREDITO_VERSION SET CARGOS_FIJOS = 7 WHERE ID_LINEA_VERSION = {0}",
+            publicada.Valor.IdLineaVersion.ToByteArray()
+        );
+        var enCache = await LeidaAsync(codigo);
+        LineaDto.De(enCache).Should().BeEquivalentTo(publicada.Valor, o => o.WithStrictOrdering());
+
+        // La tasa llega por el camino que guarda el contexto sin pasar por GuardarAsync.
+        await TasaAsync(codigo, 0.18m);
+        var trasTasa = await LeidaAsync(codigo);
+        trasTasa.Tasa.Should().Be(0.18m);
+        trasTasa.CargosFijos.Should().Be(7);
+
+        await PublicarAsync(Datos.Peticion(codigo));
+        (await LeidaAsync(codigo)).Version.Should().Be("v3");
+    }
+
+    [Fact]
+    public async Task Sin_Redis_se_publica_y_se_lee_de_Oracle()
+    {
+        var codigo = Codigo();
+        await TasaAsync(codigo, 0.16m);
+        await using var caido = await ConnectionMultiplexer.ConnectAsync(
+            "localhost:1,abortConnect=false,connectTimeout=100"
+        );
+        await using var alcance = _host.Services.CreateAsyncScope();
+        var repositorio = ActivatorUtilities.CreateInstance<RepositorioConCache>(
+            alcance.ServiceProvider,
+            alcance.ServiceProvider.GetRequiredService<LineaRepositorio>(),
+            (IConnectionMultiplexer)caido
+        );
+        await PublicarAsync(Datos.Peticion(codigo), _ => repositorio);
+
+        var vigentes = await repositorio.VigentesAsync(Cancelacion);
+
+        vigentes.Select(v => v.Codigo).Should().Contain(codigo);
     }
 
     [Fact]
@@ -370,6 +423,10 @@ public sealed class CatalogoIntegracionTests(OracleFixture oracle, RabbitMqFixtu
         await using var alcance = _host.Services.CreateAsyncScope();
         return await consulta(alcance.ServiceProvider.GetRequiredService<CatalogoDbContext>());
     }
+
+    /// <summary>Lo que ven las consultas: las vigentes del repositorio, con su caché.</summary>
+    private async Task<LineaCredito> LeidaAsync(string codigo) =>
+        (await ConRepositorioAsync(r => r.VigentesAsync(Cancelacion))).Single(l => l.Codigo == codigo);
 
     private Task<List<LineaCredito>> VigentesDeAsync(string codigo) =>
         ConsultarAsync(c => c.Versiones.Where(v => v.Codigo == codigo && v.Vigente).ToListAsync(Cancelacion));

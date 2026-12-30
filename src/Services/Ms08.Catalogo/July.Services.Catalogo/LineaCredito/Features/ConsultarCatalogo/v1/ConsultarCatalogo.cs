@@ -2,6 +2,7 @@ using July.BuildingBlocks.Core.Cqrs;
 using July.BuildingBlocks.Core.Results;
 using July.Services.Catalogo.Contracts;
 using July.Services.Catalogo.Dtos.V1;
+using July.Services.Catalogo.Models;
 using July.Services.Shared.Enumeraciones;
 
 namespace July.Services.Catalogo.Features.ConsultarCatalogo.V1;
@@ -33,7 +34,7 @@ public sealed class ObtenerLineaManejador(ILineaRepositorio lineas) : IQueryHand
     public async Task<Result<LineaDto>> HandleAsync(ObtenerLineaConsulta consulta, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(consulta);
-        var linea = await lineas.BuscarVigenteAsync(consulta.Codigo, cancelacion).ConfigureAwait(false);
+        var linea = await lineas.VigenteAsync(consulta.Codigo, cancelacion).ConfigureAwait(false);
         return linea is null ? Errores.NoVigente : LineaDto.De(linea);
     }
 }
@@ -48,7 +49,7 @@ public sealed class ValidarCondicionesManejador(ILineaRepositorio lineas)
     )
     {
         ArgumentNullException.ThrowIfNull(consulta);
-        var linea = await lineas.BuscarVigenteAsync(consulta.Codigo, cancelacion).ConfigureAwait(false);
+        var linea = await lineas.VigenteAsync(consulta.Codigo, cancelacion).ConfigureAwait(false);
         return linea is null
             ? Errores.NoVigente
             : new CondicionesDto(linea.ValidarCondiciones(consulta.Monto, consulta.Plazo), LineaDto.De(linea));
@@ -65,10 +66,24 @@ public sealed class ConsultarRequisitosManejador(ILineaRepositorio lineas)
     )
     {
         ArgumentNullException.ThrowIfNull(consulta);
-        var linea = await lineas.BuscarVigenteAsync(consulta.Codigo, cancelacion).ConfigureAwait(false);
+        var linea = await lineas.VigenteAsync(consulta.Codigo, cancelacion).ConfigureAwait(false);
         return linea is null
             ? Result.Falla<IReadOnlyList<string>>(Errores.NoVigente)
             : Result.Ok(linea.RequisitosPara(consulta.Condicion));
+    }
+}
+
+internal static class Lecturas
+{
+    /// <summary>Sobre las vigentes, que son lo que se guarda en caché.</summary>
+    public static async Task<LineaCredito?> VigenteAsync(
+        this ILineaRepositorio lineas,
+        string codigo,
+        CancellationToken cancelacion
+    )
+    {
+        var vigentes = await lineas.VigentesAsync(cancelacion).ConfigureAwait(false);
+        return vigentes.SingleOrDefault(l => l.Codigo == codigo);
     }
 }
 

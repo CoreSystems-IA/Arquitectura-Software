@@ -77,9 +77,14 @@ Clases de prueba: `LineaCreditoTests`, `ManejadoresTests` (unitarias), `Catalogo
 | `CatalogoDbContext` (migración, restricciones) | `La_migracion…`, `Las_restricciones_de_DAT_02…`, `Solo_una_version…` | C1 |
 | Carrera entre publicar y cambiar la tasa | `Un_cambio_de_tasa_durante…`, `Una_publicacion_durante…`, `Dos_publicaciones_simultaneas…` | C1, C2 |
 | `GET /v1/lineas-credito` para MS-02 y MS-03; `ValorPublicado` | `MS08_cumple_el_pacto_con_MS02`, `…_MS03`, `MS02_publica_ValorPublicado…` | C2, C3 |
+| `RepositorioConCache` | `La_consulta_sale_de_la_cache…`, `Sin_Redis…` | — |
 | `AddCatalogo` | todo `CatalogoIntegracionTests` compone el servicio con ella | — |
 
 `Program.cs` no tiene prueba automática.
+
+## Caché
+
+Las cuatro consultas leen las líneas vigentes de Redis (`ms08:vigentes:<generación>`, 5 minutos). Cada publicación o cambio de tasa confirmado avanza la generación. Si Redis no responde, se lee de Oracle; `/health` no lo comprueba. MS-08 necesita `ConnectionStrings:redis`.
 
 ## Concurrencia
 
@@ -88,7 +93,6 @@ Publicar una versión y cambiar la tasa escriben la fila de `LINEA_TASA`, cuya c
 ## Pendiente para Arquitectura
 
 - `LINEA_TASA` no está en DAT-02. Las versiones no tienen `FK` a `colaborador` (otro esquema) y su inmutabilidad la da el modelo, sin el trigger de DAT-02.
-- **Sin caché en Redis**: el cliente de Redis solo está autorizado para MS-01.
 - `LineaCredito.buscar()` de CLS-01 no se construye: la coincidencia por palabras clave ya la hace MS-03.
 - No hay operación para retirar una línea sin sustituirla.
 - Dos líneas cuyos códigos solo cambian en los guiones bajos no pueden convivir.

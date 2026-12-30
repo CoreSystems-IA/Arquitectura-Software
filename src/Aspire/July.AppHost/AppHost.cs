@@ -63,6 +63,7 @@ var ms08 = Servicio(
     "../../Services/Ms08.Catalogo/July.Services.Catalogo.Api",
     NombresRecursos.Esquemas.Ms08
 );
+ms08.WithReference(redis).WaitFor(redis);
 
 var ms05 = Servicio(
     NombresRecursos.Servicios.Ms05Leads,
