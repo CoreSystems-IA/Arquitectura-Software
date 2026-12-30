@@ -47,13 +47,25 @@ def asegurar_aislamiento(contenedor):
         raise ValueError("Se requiere el Oracle efímero de SCRUM-49")
 
 
+def esperar_sql(proceso, sql):
+    # Comunicar una sola vez el SQL. Al reanudar el equipo solo se espera al mismo
+    # proceso, sin lanzar de nuevo una migración ni duplicar una carga.
+    for intento in range(12):
+        try:
+            return proceso.communicate(sql if intento == 0 else None, timeout=10)
+        except subprocess.TimeoutExpired:
+            if intento == 11:
+                proceso.kill()
+                proceso.communicate()
+                raise TimeoutError("SQL*Plus agotó la espera de 12 sondeos") from None
+
+
 def ejecutar(contenedor, esquema, sql):
-    resultado = subprocess.run(
-        ["docker", "exec", "-i", contenedor, "bash", "-c", SESION, "july", esquema],
-        input=sql.strip() + "\n", capture_output=True, encoding="utf-8", errors="replace",
-        timeout=120, check=False,
-    )
-    salida = resultado.stdout.strip()
+    comando = ["docker", "exec", "-i", contenedor, "bash", "-c", SESION, "july", esquema]
+    with subprocess.Popen(comando, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                          encoding="utf-8", errors="replace") as resultado:
+        salida, _ = esperar_sql(resultado, sql.strip() + "\n")
+    salida = salida.strip()
     errores = re.findall(r"(?:ORA|SP2|PLS|TNS)-\d+", salida)
     if resultado.returncode or errores or not salida.endswith("JULY_OK"):
         raise RuntimeError(f"{esquema}: SQL*Plus falló {errores}, código {resultado.returncode}")
