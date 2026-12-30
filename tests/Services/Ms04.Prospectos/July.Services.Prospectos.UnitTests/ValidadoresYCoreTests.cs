@@ -4,6 +4,8 @@ using July.Services.Prospectos.Features.RegistrarIdentidad.V1;
 using July.Services.Prospectos.Shared.Clients;
 using July.Services.Prospectos.TestShared;
 using July.Services.Shared.Enumeraciones;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Hosting.Internal;
 using Microsoft.Extensions.Options;
 
 namespace July.Services.Prospectos.UnitTests;
@@ -124,5 +126,20 @@ public class ValidadoresYCoreTests
         ajeno.Nombres.Should().BeNull();
     }
 
-    private static SistemaCoreSimulado Core(DatosSistemaCoreSimulado datos) => new(Options.Create(datos));
+    [Fact]
+    public async Task El_core_simulado_rechaza_todo_en_produccion()
+    {
+        var core = Core(new(), Environments.Production);
+        var prospecto = Datos.ConConsentimiento(Datos.Whatsapp(Datos.Telefono()));
+
+        await core.Invoking(c => c.ValidarCedulaAsync(Datos.Cedula(), Cancelacion))
+            .Should()
+            .ThrowAsync<InvalidOperationException>();
+        await core.Invoking(c => c.ConsultarSocioAsync(prospecto, Cancelacion))
+            .Should()
+            .ThrowAsync<InvalidOperationException>();
+    }
+
+    private static SistemaCoreSimulado Core(DatosSistemaCoreSimulado datos, string entorno = "Development") =>
+        new(Options.Create(datos), new HostingEnvironment { EnvironmentName = entorno });
 }

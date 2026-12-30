@@ -28,7 +28,8 @@ build: ## Compila la solución
 check: ## Las mismas comprobaciones que el hook y Jenkins (formato, analizadores, dependencias)
 	dotnet csharpier check .
 	dotnet build $(SOLUCION) -p:TreatWarningsAsErrors=true
-	dotnet test --solution $(SOLUCION) --no-build --filter-trait "Category=Dependencias"
+	@# Los proyectos sin pruebas de dependencias salen con código 8; el mínimo evita un verde sin ninguna prueba.
+	dotnet test --solution $(SOLUCION) --no-build --filter-trait "Category=Dependencias" --ignore-exit-code 8 --minimum-expected-tests 1
 	python3 Documentacion/Complementarios/revisiones/verificar-trazabilidad.py
 
 format: ## Aplica el formato de csharpier

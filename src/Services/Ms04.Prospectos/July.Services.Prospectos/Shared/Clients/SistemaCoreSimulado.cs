@@ -1,6 +1,7 @@
 using July.Services.Prospectos.Contracts;
 using July.Services.Prospectos.Models;
 using July.Services.Shared.Enumeraciones;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 
 namespace July.Services.Prospectos.Shared.Clients;
@@ -30,15 +31,20 @@ public sealed class SocioSimulado
     public string? Actividad { get; init; }
 }
 
-/// <summary>Sistema core simulado, sin red.</summary>
-public sealed class SistemaCoreSimulado(IOptions<DatosSistemaCoreSimulado> datos) : ISistemaCore
+/// <summary>Sistema core simulado, sin red. En producción rechaza todo: no hay todavía adaptador real.</summary>
+public sealed class SistemaCoreSimulado(IOptions<DatosSistemaCoreSimulado> datos, IHostEnvironment entorno)
+    : ISistemaCore
 {
-    public Task<bool> ValidarCedulaAsync(string cedula, CancellationToken cancelacion) =>
-        Task.FromResult(!datos.Value.CedulasNoValidas.Contains(cedula));
+    public Task<bool> ValidarCedulaAsync(string cedula, CancellationToken cancelacion)
+    {
+        Comprobar();
+        return Task.FromResult(!datos.Value.CedulasNoValidas.Contains(cedula));
+    }
 
     public Task<CondicionSocio> ConsultarSocioAsync(Prospecto prospecto, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(prospecto);
+        Comprobar();
 
         // Con cédula se busca solo por cédula: un teléfono ajeno no debe traer los datos de otro socio.
         var socio = datos.Value.Socios.Find(s =>
@@ -62,5 +68,13 @@ public sealed class SistemaCoreSimulado(IOptions<DatosSistemaCoreSimulado> datos
         }
 
         return Task.FromResult(prospecto.CondicionSocio);
+    }
+
+    private void Comprobar()
+    {
+        if (entorno.IsProduction())
+        {
+            throw new InvalidOperationException("El sistema core todavía no tiene adaptador real.");
+        }
     }
 }

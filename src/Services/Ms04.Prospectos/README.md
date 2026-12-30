@@ -1,6 +1,6 @@
 # MS-04 · Prospectos y consentimiento
 
-> **Estado:** **construido** (SCRUM-35) según [PLA-04](../../../Documentacion/Complementarios/planes/prompt-backend-por-epicas.md). El sistema core está simulado; los avisos los entrega MS-13.
+> **Estado:** **construido** (SCRUM-35) según [PLA-04](../../../Documentacion/Complementarios/planes/prompt-backend-por-epicas.md). El sistema core está simulado y en producción rechaza todo; los avisos los entrega MS-13.
 
 Registra el consentimiento con la versión del aviso, guarda la identidad y el contacto, valida la cédula y consulta al core si la persona es socia. MS-09 le pide edad, actividad y condición de socio; publica `ConsentimientoAceptado` y `SocioReconocido`.
 
@@ -76,7 +76,7 @@ Clases de prueba: `ProspectoTests`, `ManejadoresTests`, `ValidadoresYCoreTests` 
 | `CrearProspectoValidador` | `El_validador_de_alta…` | CA1 |
 | `ConsentimientoValidador` | `El_validador_de_consentimiento…` | CA1 |
 | `IdentidadValidador` | `El_validador_de_identidad…` | CA3 |
-| `SistemaCoreSimulado` | `El_core_simulado_valida…`, `El_core_simulado_completa…` | CA3, CA4 |
+| `SistemaCoreSimulado` | `El_core_simulado_valida…`, `El_core_simulado_completa…`, `El_core_simulado_rechaza_todo_en_produccion` | CA3, CA4 |
 | Los cinco endpoints | `El_recorrido_completo…`, `Una_peticion_no_valida…`, `Un_prospecto_que_no_existe…`, `Sin_consentimiento_es_409…`, `Si_el_core_no_responde…`, `Sin_token_es_401…`, `MS06_y_MS09_solo_pueden_leer`, `Los_endpoints_coinciden…` | CA1 a CA4 |
 | `ProspectoRepositorio.ObtenerAsync`, `GuardarAsync` | `Todas_las_columnas…`, `Un_prospecto_sin_datos…`, `El_cambio_y_el_evento…` | CA1, CA5 |
 | `ProspectoRepositorio.CrearAsync` | `Dos_altas_simultaneas…` | CA1 |
